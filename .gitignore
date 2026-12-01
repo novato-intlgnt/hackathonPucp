@@ -3,6 +3,19 @@ data/*
 !data/README.md
 *.npz
 *.csv
+!/experiments/registry.csv
+
+# Artefactos locales de datos, modelos y ejecuciones
+*.npy
+*.parquet
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+/checkpoints/
+/experiments/checkpoints/
+/.local-runs/
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz
@@ -17,4 +30,5 @@ venv/
 
 # Claves y entorno
 .env
+.env.*
 kaggle.json

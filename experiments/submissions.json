@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "submissions": [
+    {
+      "candidate_id": "S00",
+      "status": "GENERATED_PENDING_UPLOAD",
+      "reference_experiments": [
+        {
+          "experiment_id": "E00",
+          "run_id": "phase04-E00-F1",
+          "selected_epoch": 20
+        },
+        {
+          "experiment_id": "E00",
+          "run_id": "phase04-E00-F2",
+          "selected_epoch": 18
+        },
+        {
+          "experiment_id": "E00",
+          "run_id": "phase04-E00-F3",
+          "selected_epoch": 21
+        }
+      ],
+      "head": "99a4111524b3e09f5d66524feba6d7b8ed2934ca",
+      "source_hashes": {
+        "src/hackathonpucp/data_audit.py": "5b593249f5595cfdc770a540367c45658cf560f039e2144561428731d17d8293",
+        "src/hackathonpucp/eda.py": "dbb8f989f1cbede1ccc6be3274fffe7ccc4cd57da4679a4123390f93d6b72b34",
+        "src/hackathonpucp/pipeline.py": "d9a88f1df6621fbd13fd23df6de27c1a982096dbbf0bf1e6f724a864b53b75d2",
+        "src/hackathonpucp/starter_eval.py": "1c4aaf103ca17458c68469c6940131f7b3571ea2aa80a1509df68dca3ca09473",
+        "src/hackathonpucp/train_s00.py": "71dee606cd637963db395452160b49182342a6becb4650575582ac1b0113ef82",
+        "train/starter_notebook.ipynb": "53f8a287edc857071bd22a4da33b8cd390b68aee32a416c874b1fcd89ee52971",
+        "src/hackathonpucp/submission.py": "7deee39f36719dac2891269ac5f28e3144303e275bd0f6d169a11cbcdd602291"
+      },
+      "config": ".local-runs/phase04b-S00/config.json",
+      "checkpoint": ".local-runs/phase04b-S00/weights.pt",
+      "checkpoint_sha256": "48d75fc4df17f99775d209517fdf8397db86e5dff5e969dfcf778d8c579e1834",
+      "processing": ".local-runs/phase04b-S00/processing.npz",
+      "training_report": ".local-runs/phase04b-S00/training.json",
+      "export_report": ".local-runs/phase04b-S00-export/submission.json",
+      "csv": ".local-runs/phase04b-S00-export/submission.csv",
+      "csv_sha256": "9d1f7362f4b7d6df963d9bb61b98fb05f2e2c7c9e7dccc9938148deae37b4a8f",
+      "test_hours": 792,
+      "official_hours": 264,
+      "rows": 646800,
+      "rh_clipping": {
+        "below_zero": 1236,
+        "above_100": 4821,
+        "after": 0
+      },
+      "kaggle_submission_id": null,
+      "submitted_at_utc": null,
+      "public_score": null,
+      "private_score": null
+    }
+  ]
+}
