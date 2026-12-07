@@ -16,6 +16,11 @@ data/*
 /checkpoints/
 /experiments/checkpoints/
 /.local-runs/
+/models/*
+!/models/README.md
+
+# Caché local de Graphify
+/graphify-out/cache/
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz
@@ -24,6 +29,8 @@ salidas/
 # Python
 __pycache__/
 *.pyc
+*.pyo
+.pytest_cache/
 .ipynb_checkpoints/
 .venv/
 venv/
@@ -32,3 +39,6 @@ venv/
 .env
 .env.*
 kaggle.json
+*.key
+*.pem
+*.log
