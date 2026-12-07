@@ -140,29 +140,33 @@ def stat_context(train, test, cfg):
     return inputs[:n], inputs[n:]
 
 
-def predict_stats(folder, train, test, cfg):
+def load_stats(folder, cfg):
     info = read(folder / "training.json")
     if (info["fit_hours"] != 2935 or info["config"] != cfg
             or info["input_sha256"] != read(CONFIG)["input_sha256"]
             or info["sha256"] != hashes(folder, ["statistics.npz"])["statistics.npz"]):
         raise ValueError("Unexpected statistical bundle")
+    return audit.load_npz(folder / "statistics.npz"), info["feature_dimension"]
+
+
+def predict_stats(folder, train, test, cfg, *, loaded=None):
+    z, dimensions = load_stats(folder, cfg) if loaded is None else loaded
     xf, xv = stat_context(train, test, cfg)
-    if xf.shape[1] != info["feature_dimension"]:
+    if xf.shape[1] != dimensions:
         raise ValueError("Unexpected statistical feature dimension")
-    with np.load(folder / "statistics.npz", allow_pickle=False) as z:
-        np.testing.assert_array_equal(train["times"], z["dates"])
-        p.check_grid(z)
-        p.check_fields(test["X"], test["times"], z)
-        base = p.baseline_fields(test["X"], p.utc_hour(test["times"]), z,
-                                 z["gfs_climate"], z["wrf_climate"], "anomaly")
-        mean = xf.mean(0)
-        linear = ridge_weights(xf-mean, xv-mean, cfg["ridge_alpha_per_row"])
-        fields = ((linear @ torch.from_numpy(z["coefficients"]))
-                  @ torch.from_numpy(z["basis"]).T).numpy().reshape(base.shape)
-        ridge = base + (fields * z["eof_scale"] + z["eof_mean"])
-        kernel = ridge_weights(xf, xv, cfg["kernel_alpha_per_row"], kernel=True)
-        fields = (kernel @ torch.from_numpy(z["kernel_target"])).numpy().reshape(base.shape)
-        return dict(ridge_eof=ridge, kernel_residual=(fields + z["kernel_mean"]) + base)
+    np.testing.assert_array_equal(train["times"], z["dates"])
+    p.check_grid(z)
+    p.check_fields(test["X"], test["times"], z)
+    base = p.baseline_fields(test["X"], p.utc_hour(test["times"]), z,
+                             z["gfs_climate"], z["wrf_climate"], "anomaly")
+    mean = xf.mean(0)
+    linear = ridge_weights(xf-mean, xv-mean, cfg["ridge_alpha_per_row"])
+    fields = ((linear @ torch.from_numpy(z["coefficients"]))
+              @ torch.from_numpy(z["basis"]).T).numpy().reshape(base.shape)
+    ridge = base + (fields * z["eof_scale"] + z["eof_mean"])
+    kernel = ridge_weights(xf, xv, cfg["kernel_alpha_per_row"], kernel=True)
+    fields = (kernel @ torch.from_numpy(z["kernel_target"])).numpy().reshape(base.shape)
+    return dict(ridge_eof=ridge, kernel_residual=(fields + z["kernel_mean"]) + base)
 
 
 def prepare_stats(data, bundles, cfg):
@@ -172,8 +176,8 @@ def prepare_stats(data, bundles, cfg):
         train_stats(folder, load_fit(data, True), cfg["statistics"])
 
 
-def predict_net(folder, test, device):
-    bundle = cnn.load_bundle(folder, device)
+def predict_net(folder, test, device, *, loaded=None):
+    bundle = cnn.load_bundle(folder, device) if loaded is None else loaded
     model, arrays, config = bundle
     x, times = test["X"], test["times"]
     p.check_grid(arrays)
@@ -182,6 +186,8 @@ def predict_net(folder, test, device):
     hour = p.utc_hour(times)
     base = cnn.fields(x, times, arrays, config)
     predicted = cnn.predict(model, windows, hour, base, arrays, device, batch=128)
+    if loaded is not None:
+        return predicted, None
     model, arrays, _ = cnn.load_bundle(folder, device)
     # Retain the original full-size first batch for kernel and padding parity.
     probe = cnn.predict(model, windows[:128], hour[:128], base[:128], arrays, device, batch=128)

@@ -1,4 +1,6 @@
-# Contrato meteorológico · borrador v0.1
+# Contrato meteorológico · v0.1
+
+P01 implementa el contrato para el snapshot oficial de replay y objetivos elegibles de tres en tres horas UTC. El bloque conserva los huecos como metadatos. Los objetivos ausentes o fuera del soporte producen un error explícito. La adquisición Open-Meteo tiene identidad propia y se usa para verificar compatibilidad. [Implementación](phases/P01_weather_engine.md)
 
 `WeatherPredictor.predict(block, target_times) -> WeatherPrediction`. Adaptador con manifiesto cargado y verificado al inicio. Entrada física GFS `(N,17,13,4)`, salida física sobre grilla WRF `(M,70,35,4)` para M tiempos solicitados dentro de N. Con todos los tiempos elegibles y contexto aportado externamente, M=N. Orden RH (%) / T (K) / U (m/s positivo este) / V (m/s positivo norte). GFS filas norte→sur, WRF y DEM sur→norte, ambas columnas oeste→este. Ejes explícitos de la grilla congelada. Transportar tiempos ISO 8601 UTC; convertir `YYYYMMDDHH` en el borde científico y presentar hora Lima en UI. Conservar separadas emisión/ciclo, hora válida, horizonte y adquisición.
 

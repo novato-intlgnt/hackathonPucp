@@ -1,0 +1,9 @@
+{
+  "active": {"historical": "M03@1"},
+  "aliases": {"M03": "M03@1", "M02": "M02@1", "M00": "M00@1"},
+  "models": {
+    "M03@1": {"adapter": "frozen", "contract": "weather-v1", "approvals": {"historical": "legacy-replay"}},
+    "M02@1": {"adapter": "frozen", "contract": "weather-v1", "approvals": {"historical": "legacy-replay"}},
+    "M00@1": {"adapter": "frozen", "contract": "weather-v1", "approvals": {}}
+  }
+}

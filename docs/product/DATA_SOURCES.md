@@ -5,7 +5,7 @@ Mantener `data/` y los bundles competitivos en su ubicación actual. Ubicar insu
 | Fuente | Uso | Estado |
 |---|---|---|
 | NPZ oficiales locales | Auditoría/replay privado autorizado de Kaggle | SHA-256 cotejados con producción; versión remota aún pendiente. |
-| Open-Meteo GFS global | Vivo e histórico del producto | Adaptador starter disponible. Confirmar términos, atribución y almacenamiento, producto GFS, metadatos de ciclo y equivalencia física antes de habilitar IA en vivo. |
+| Open-Meteo NCEP GFS025 | Adquisición privada para cotejo vivo e histórico | P01 solicita el producto de 0,25° con celda más cercana y ajuste de elevación desactivado. Ciclo, emisión, horizontes, términos y equivalencia con el reto pendientes. |
 | NOAA GFS por ciclo | Control de procedencia en la prueba de compatibilidad | Fuente candidata solo para verificación del producto; Open-Meteo sigue como insumo del núcleo para el reto. |
 | Zonas, recorridos y observaciones | Piloto y validación del producto | Por acordar. Registrar autorización de uso, precisión, representatividad y acceso restringido para ubicaciones sensibles. |
 | Fixtures sintéticos | Demo y pruebas | Etiquetar claramente, con versión y procedencia sintética. |

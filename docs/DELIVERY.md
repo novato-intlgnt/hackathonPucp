@@ -50,6 +50,18 @@ Ambos reprodujeron exactamente 646.800 filas, 264 horas válidas, 2.450 celdas p
 
 La búsqueda de patrones comunes de credenciales en código e historial revisado no devolvió coincidencias. El mayor archivo candidato a Git fue el HTML del grafo (1,52 MB). La validación de enlaces resolvió las rutas Markdown en la copia local, incluidas las referencias a evidencia privada. El acceso externo a enlaces privados y la revisión de licencias siguen pendientes.
 
+## Integración P01 del producto
+
+El núcleo meteorológico incorpora contratos físicos, manifiestos transitivos y selección M03/M02/M00. M03 y M02 reprodujeron el SHA-256 de sus CSV congelados desde los arrays del núcleo. La exportación se conserva como control de regresión y el producto consume directamente los arrays físicos. [Validación GFS y bloqueos](product/phases/P01_weather_engine.md)
+
+## Evolución de modelos
+
+El registro versionado conserva M03@1 activo para replay y M02@1 como respaldo histórico. Los candidatos requieren evidencia y aprobación por modo. [Procedimiento y matriz de pruebas](product/MODEL_EVOLUTION.md)
+
+En `.local-runs/model-evolution-20261207-121516/` se reprodujeron los campos P01 de ambos modelos con igualdad exacta de tiempos, huella de insumo y valores físicos en las 264 horas. M03 ejecutó en 68,66 s con manifiesto `d0a7b2a0f5edb666812a2b2a86d386bcb95ab4dc5528928fe18bc15def86db0f`. M02 ejecutó en 67,64 s con manifiesto `e308008f8746fda52b4b84713c1f7e15a24314686b0a02eb74d978d51d000f90`. Se comprobó el render de una segunda hora desde la caché de M03. La evidencia de demostración y operación sigue pendiente.
+
+La suite pasó 32 pruebas. Se verificaron el rechazo de evidencia alterada y la separación de aprobaciones por modo. Graphify se actualizó.
+
 ## Checklist
 
 - [x] Conservar política competitiva, respaldo y trazabilidad científica.

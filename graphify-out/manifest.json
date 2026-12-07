@@ -414,9 +414,9 @@
     "semantic_hash": ""
   },
   "experiments/phase08b_production.py": {
-    "mtime": 1796273938.9028132,
-    "seen": 1796274039.4315207,
-    "ast_hash": "1609649fc2fc0102ecef3cb4f7cc7522",
+    "mtime": 1796657522.5458603,
+    "seen": 1796658753.452488,
+    "ast_hash": "b67dfe3cb6f7d8ebd6f10db259230646",
     "semantic_hash": ""
   },
   "experiments/phase08b_session5.py": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "experiments/phase08b_production_v2.py": {
-    "mtime": 1796299860.946361,
-    "seen": 1796346531.8210094,
-    "ast_hash": "9f3dc07b7d945a63747c00efe33e23e8",
+    "mtime": 1796657682.450119,
+    "seen": 1796658753.452488,
+    "ast_hash": "693750eb1ddb8ddfc582b503e5b5c36e",
     "semantic_hash": ""
   },
   "experiments/phase08b_session7.py": {
@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "experiments/phase08b_sk02.py": {
-    "mtime": 1796590803.775595,
-    "seen": 1796590906.3888595,
-    "ast_hash": "d0304855f73e0c61e3630481a11218a5",
+    "mtime": 1796657522.5473769,
+    "seen": 1796658753.452488,
+    "ast_hash": "b1248020721c48ba3e0c294a0333fef6",
     "semantic_hash": ""
   },
   "experiments/phase08b_s06.py": {
@@ -858,9 +858,9 @@
     "semantic_hash": ""
   },
   "experiments/phase08c_production.py": {
-    "mtime": 1796636339.2265239,
-    "seen": 1796642647.2833602,
-    "ast_hash": "6be1afc1ac94ae5c7932a4de6b951641",
+    "mtime": 1796657739.1628902,
+    "seen": 1796658753.452488,
+    "ast_hash": "d23d2b09cf1e9ff2af607ab2e9d0c907",
     "semantic_hash": ""
   },
   "docs/phases/08c/07_competitive_production.md": {
@@ -912,9 +912,9 @@
     "semantic_hash": ""
   },
   "app/pastoreo_andino.py": {
-    "mtime": 1796636339.2224667,
-    "seen": 1796642647.2833602,
-    "ast_hash": "280d969bdf67f09726f4c7672e833f85",
+    "mtime": 1796663745.6529202,
+    "seen": 1796663847.0003724,
+    "ast_hash": "b3be6e2fe6c9369be7d8b1c8d9657c91",
     "semantic_hash": ""
   },
   "experiments/phase08c_displacement.py": {
@@ -936,21 +936,21 @@
     "semantic_hash": ""
   },
   "docs/product/ARCHITECTURE.md": {
-    "mtime": 1796604511.1264262,
-    "seen": 1796606374.2195292,
-    "ast_hash": "462066b790d34a54a37e634421a99c46",
+    "mtime": 1796658773.7208006,
+    "seen": 1796659708.3618565,
+    "ast_hash": "beca96ed53a5101159c9a9dd3272a8bf",
     "semantic_hash": ""
   },
   "docs/product/DATA_SOURCES.md": {
-    "mtime": 1796604511.130449,
-    "seen": 1796606374.2195292,
-    "ast_hash": "292761fff1507a1aeb3cd870d7b56528",
+    "mtime": 1796658775.3245597,
+    "seen": 1796659708.3618565,
+    "ast_hash": "76323cb7e958544eba886f31640cac82",
     "semantic_hash": ""
   },
   "docs/product/DECISIONS.md": {
-    "mtime": 1796604511.1548765,
-    "seen": 1796606374.2195292,
-    "ast_hash": "706c4f18ecbeea2afc73f79085e0c7cf",
+    "mtime": 1796663875.8327196,
+    "seen": 1796663940.3334637,
+    "ast_hash": "c77b01da1dc65dca509db76dee9bf570",
     "semantic_hash": ""
   },
   "docs/product/GEO_DATA_CONTRACT.md": {
@@ -960,9 +960,9 @@
     "semantic_hash": ""
   },
   "docs/product/MODEL_INTEGRATION.md": {
-    "mtime": 1796606499.0769925,
-    "seen": 1796606523.232682,
-    "ast_hash": "12b5bc7d86904b10a5b7ada0c5de79b8",
+    "mtime": 1796663811.831581,
+    "seen": 1796663847.0016813,
+    "ast_hash": "d82ff12a4ea2ab5cd138bf8ce925c27d",
     "semantic_hash": ""
   },
   "docs/product/MVP.md": {
@@ -978,27 +978,27 @@
     "semantic_hash": ""
   },
   "docs/product/ROADMAP.md": {
-    "mtime": 1796604511.150838,
-    "seen": 1796606374.2195292,
-    "ast_hash": "e1cfd1524208ad3e4bf6a96adbbda356",
+    "mtime": 1796658770.5451453,
+    "seen": 1796659708.3618565,
+    "ast_hash": "c570bf2d98a7ec89b4730bb7c94a92ee",
     "semantic_hash": ""
   },
   "docs/product/STATUS.md": {
-    "mtime": 1796606499.0662923,
-    "seen": 1796606523.232682,
-    "ast_hash": "21a458a06a510fe2f4dc50533532e29b",
+    "mtime": 1796659701.3726766,
+    "seen": 1796659708.3618565,
+    "ast_hash": "ed8fcd81b6f1be8ae7509b7e87d8ee67",
     "semantic_hash": ""
   },
   "docs/product/VALIDATION.md": {
-    "mtime": 1796604511.1482987,
-    "seen": 1796606374.2195292,
-    "ast_hash": "39f2d561b34948220edc5a5fe0848c3d",
+    "mtime": 1796658778.4431305,
+    "seen": 1796659708.3618565,
+    "ast_hash": "b8bf3f1a8def071e2137dd4f6296d7df",
     "semantic_hash": ""
   },
   "docs/product/WEATHER_CONTRACT.md": {
-    "mtime": 1796604511.134204,
-    "seen": 1796606374.2195292,
-    "ast_hash": "be183566e91be6e92f76447dab952436",
+    "mtime": 1796658776.8958814,
+    "seen": 1796659708.3618565,
+    "ast_hash": "5ace2592734d2de2a48a121c7c4a01b5",
     "semantic_hash": ""
   },
   "experiments/configs/production.json": {
@@ -1020,9 +1020,9 @@
     "semantic_hash": ""
   },
   "docs/DELIVERY.md": {
-    "mtime": 1796643090.890171,
-    "seen": 1796643097.3616612,
-    "ast_hash": "8ec1f87e50666420ed6a38b046954983",
+    "mtime": 1796663935.7161207,
+    "seen": 1796663940.3334637,
+    "ast_hash": "fb13f479230d6d37eaf034b0b4a2ab37",
     "semantic_hash": ""
   },
   "docs/METHODOLOGY.md": {
@@ -1038,9 +1038,9 @@
     "semantic_hash": ""
   },
   "docs/REPRODUCIBILITY.md": {
-    "mtime": 1796642718.5713387,
-    "seen": 1796643097.3616612,
-    "ast_hash": "c1933dbf14ee790fce879bbeca41c942",
+    "mtime": 1796663747.036937,
+    "seen": 1796663847.0016813,
+    "ast_hash": "a9748329b97f946782c6b142e84149fb",
     "semantic_hash": ""
   },
   "docs/ROADMAP_HISTORY.md": {
@@ -1059,6 +1059,72 @@
     "mtime": 1796642719.415009,
     "seen": 1796643097.3616612,
     "ast_hash": "bd13ad85b0b2a39484873e4d833af073",
+    "semantic_hash": ""
+  },
+  "app/weather_engine.py": {
+    "mtime": 1796663744.0297165,
+    "seen": 1796663847.0003724,
+    "ast_hash": "8998368245a25f8d0657725fa9cadebe",
+    "semantic_hash": ""
+  },
+  "app/weather_sources.py": {
+    "mtime": 1796659197.5569296,
+    "seen": 1796659708.3608363,
+    "ast_hash": "b3c1d5a35830a271fdccc3b14de2710b",
+    "semantic_hash": ""
+  },
+  "experiments/configs/product_weather.json": {
+    "mtime": 1796663623.9247992,
+    "seen": 1796663847.0003724,
+    "ast_hash": "6fe3298026ef4f22178a9943e8a09df7",
+    "semantic_hash": ""
+  },
+  "tests/test_weather_engine.py": {
+    "mtime": 1796663906.730955,
+    "seen": 1796663940.3334637,
+    "ast_hash": "7a52088017a061029082045eefe03cf4",
+    "semantic_hash": ""
+  },
+  "docs/ARQUITECTURA_M03.md": {
+    "mtime": 1796649591.2672946,
+    "seen": 1796658753.452488,
+    "ast_hash": "5f9bce10887c159f64245e7d2a0c3b16",
+    "semantic_hash": ""
+  },
+  "docs/GUIA_EJECUCION_M03.md": {
+    "mtime": 1796647034.5673025,
+    "seen": 1796658753.452488,
+    "ast_hash": "a0c2197ff9d6203d60687cef4e82e6dd",
+    "semantic_hash": ""
+  },
+  "docs/product/phases/P01_weather_engine.md": {
+    "mtime": 1796659723.1676934,
+    "seen": 1796663847.0016813,
+    "ast_hash": "6bfafa59598f32c7093985e06aa8cf83",
+    "semantic_hash": ""
+  },
+  "docs/prompt.md": {
+    "mtime": 1796659269.9250119,
+    "seen": 1796659708.3618565,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "app/validate_weather_model.py": {
+    "mtime": 1796663683.8270054,
+    "seen": 1796663847.0003724,
+    "ast_hash": "6784a162142a11ca16644e8c30e1f1e8",
+    "semantic_hash": ""
+  },
+  "experiments/configs/weather_models.json": {
+    "mtime": 1796663622.6060977,
+    "seen": 1796663847.0003724,
+    "ast_hash": "33feb37074f8eb28d5ac5f7143575141",
+    "semantic_hash": ""
+  },
+  "docs/product/MODEL_EVOLUTION.md": {
+    "mtime": 1796663810.37582,
+    "seen": 1796663847.0016813,
+    "ast_hash": "0fd80ad9abc611bcf2b5c4973c7f228c",
     "semantic_hash": ""
   }
 }

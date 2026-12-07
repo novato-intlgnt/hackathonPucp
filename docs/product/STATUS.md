@@ -1,6 +1,6 @@
 # Estado · Pastoreo Andino
 
-**Replay privado de M03 verificado. Validación operativa y revisión del equipo pendientes.** Esta línea corre en paralelo a 00–08C. HEAD de referencia `697dcf8`; el árbol ya contenía cambios de investigación al iniciar P00.
+**P01 autorizado. Núcleo físico M03/M02 verificado en replay privado. Validación operativa y revisión del equipo pendientes.** Esta línea corre en paralelo a 00–08C. HEAD de referencia de P00 `697dcf8`.
 
 ## Evidencia P00
 
@@ -11,10 +11,10 @@
 ## Bloqueos y revisión
 
 - Cotejo autenticado de versión oficial, reglas, envíos y permisos de distribución de los componentes derivados. La autorización archivada de generación local no cubre su distribución.
-- Identidad y niveles del GFS de entrenamiento, ciclos, plazos, empalmes y tratamiento operativo de 00 UTC. Open-Meteo aún carece de una prueba pareada de compatibilidad.
+- Identidad y niveles del GFS de entrenamiento, ciclos, plazos, empalmes y tratamiento operativo de 00 UTC. Las sondas Open-Meteo revelaron diferencias de coordenadas con GFS global y falta de datos para los lotes GFS025 probados. Sigue pendiente el cotejo pareado.
 - Confirmación de comunidad, ovinos, zonas y recorridos, responsables y revisión lingüística.
 
-Siguiente decisión del equipo: aprobar o ajustar este alcance y autorizar P01. Primera entrega de P01: flujo físico reproducible en replay y dictamen de compatibilidad GFS, según sus puertas. [Inventario](ARCHITECTURE.md) · [Integración](MODEL_INTEGRATION.md) · [Controles](VALIDATION.md) · [Roadmap](ROADMAP.md) · [Decisiones](DECISIONS.md)
+P01 usa M03 por defecto, M02 como alternativa de menor costo y M00 como referencia. P02 queda pendiente. [Registro P01](phases/P01_weather_engine.md) · [Inventario](ARCHITECTURE.md) · [Controles](VALIDATION.md) · [Roadmap](ROADMAP.md) · [Decisiones](DECISIONS.md)
 
 
 ## Evidencia de integración

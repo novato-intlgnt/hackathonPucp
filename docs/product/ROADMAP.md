@@ -1,6 +1,6 @@
 # Roadmap del producto
 
-Cada transición requiere revisión del equipo. P01 está pendiente de autorización. La primera entrega funcional será el flujo meteorológico reproducible para consumo local, antes de ampliar la interfaz o integrar hardware.
+P01 fue autorizado y cuenta con replay físico reproducible. Su validación operativa y la revisión del equipo siguen pendientes. [Registro P01](phases/P01_weather_engine.md)
 
 | Fase | Alcance | Salida verificable | Responsable propuesto |
 |---|---|---|---|

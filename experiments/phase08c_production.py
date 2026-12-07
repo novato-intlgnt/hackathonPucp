@@ -50,7 +50,7 @@ def refit(name, data, out):
 
 
 @torch.inference_mode()
-def infer(folder, name, train, test, grid):
+def load_regional(folder, name, grid):
     report = uv8.read(folder / "training.json")
     cfg = uv8.read(uv8.ROOT / "experiments/configs/phase08c.json")
     if (report["bundle_sha256"] != uv8.hashes(folder, FILES)
@@ -67,12 +67,17 @@ def infer(folder, name, train, test, grid):
         raise ValueError("Bundle architecture differs")
     for key in grid:
         np.testing.assert_array_equal(fitted.grid[key], grid[key])
+    return task, fitted, model
+
+
+@torch.inference_mode()
+def predict_regional(bundle, train, test, rows):
+    task, fitted, model = bundle
     times = test["times"]
     context = np.r_[train["times"][-2:], times]
     values = np.concatenate((train["X"][-2:], test["X"]))
-    official = np.flatnonzero(uv8.p.utc_hour(times) % 3 == 0)
     dataset = task.dataset(fitted)(values, context, slopes=True)
-    loader = DataLoader(Subset(dataset, official + 2), batch_size=16)
+    loader = DataLoader(Subset(dataset, rows + 2), batch_size=16)
     scale = torch.as_tensor(fitted.residual_scaling.std)[None, :, None, None]
     mean = torch.as_tensor(fitted.residual_scaling.mean)[None, :, None, None]
     prediction = []
@@ -81,11 +86,19 @@ def infer(folder, name, train, test, grid):
         stamps.extend(batch.pop("timestamp"))
         residual = model(batch)[:, task.center]
         prediction.append((batch["baseline"] + residual * scale + mean).permute(0, 2, 3, 1).numpy())
-    np.testing.assert_array_equal(stamps, times[official])
+    np.testing.assert_array_equal(stamps, times[rows])
     fields = np.concatenate(prediction)
-    if fields.shape != (264, 70, 35, 4) or not np.isfinite(fields).all():
+    if fields.shape != (len(rows), 70, 35, 4) or not np.isfinite(fields).all():
         raise ValueError("Invalid physical RAL prediction")
-    return fields, times[official]
+    return fields, times[rows]
+
+
+@torch.inference_mode()
+def infer(folder, name, train, test, grid):
+    rows = np.flatnonzero(uv8.p.utc_hour(test["times"]) % 3 == 0)
+    if len(rows) != 264:
+        raise ValueError("Expected 264 official hours")
+    return predict_regional(load_regional(folder, name, grid), train, test, rows)
 
 
 def blend(which, sk02, members, zero, replacement):

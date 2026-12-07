@@ -53,32 +53,14 @@ def run(data, base, frozen, wind, out, bundle=None, *, retrained=False):
         assert uv8.read(bundle.parent / "policy.json") == policy
         assert uv8.read(bundle.parent / "validation.json")["bundle_sha256"] == uv8.hashes(bundle.parent, [bundle.name])[bundle.name]
 
-    fields = uv8.previous.predict_stats(folders["statistical"], train, test, stat)
-    for name in uv8.NETS:
-        device = uv8.read(folders[name] / "training.json").get("device", "cpu")
-        fields[name], _ = uv8.previous.predict_net(folders[name], test, device)
-    for name in uv8.WIND:
-        fields[name], _ = uv8.predict_wind(wind / name, test, cfg)
-    xf, xv = uv8.previous.stat_context(train, test, stat)
-    with np.load(bundle) as z:
-        np.testing.assert_array_equal(z["dates"], train["times"])
-        baseline = uv8.p.baseline_fields(test["X"], uv8.p.utc_hour(times), z,
-                                         z["gfs_climate"], z["wrf_climate"], "anomaly")
-        kernel = ridge_weights(xf, xv, stat["kernel_alpha_per_row"], kernel=True)
-        sk02 = baseline + ((kernel @ torch.from_numpy(z["target"])).numpy().reshape(baseline.shape) + z["mean"])
-    assert sk02.shape == (792, 70, 35, 4) and np.isfinite(sk02).all()
-    groups = uv8.p.utc_hour(times) // 6
-    official = uv8.p.utc_hour(times) % 3 == 0
-    original = np.empty(sk02.shape, dtype=np.float64)
-    candidate = np.empty_like(original)
-    for group in range(4):
-        rows = groups == group
-        vector = policy["weights"].get(str(group), policy["fallback"])
-        members = {name: field[rows] for name, field in fields.items()}
-        original[rows], _ = uv8.mix(members, vector, official[rows])
-        members["kernel_residual"] = sk02[rows]
-        candidate[rows], _ = uv8.mix(members, vector, official[rows])
+    devices = {name: uv8.read(folders[name] / "training.json").get("device", "cpu")
+               for name in uv8.NETS}
+    with np.load(bundle, allow_pickle=False) as z:
+        candidate, original = physical(train, test, folders, wind, cfg, stat, policy, z, devices,
+                                       loaded={}, control=True)
     template = pd.read_csv(data / "sample_submission.csv", dtype=str, keep_default_na=False)
+    if candidate.shape != (792, 70, 35, 4):
+        raise ValueError("Expected 792 official input frames")
     control = uv8.export_csv(out / "control_UV8_UTC.csv", template, original, times)
     if not retrained:
         assert control["csv_sha256"] == UV8_UTC_SHA256
@@ -88,6 +70,38 @@ def run(data, base, frozen, wind, out, bundle=None, *, retrained=False):
               bundle_sha256=uv8.hashes(bundle.parent, [bundle.name])[bundle.name],
               fit_seconds=fit_seconds, seconds=perf_counter()-started))
     return candidate, times
+
+
+def physical(train, test, folders, wind, cfg, stat, policy, z, devices, *, loaded, control=False):
+    times = test["times"]
+    fields = uv8.previous.predict_stats(folders["statistical"], train, test, stat, loaded=loaded.get("statistical"))
+    for name in uv8.NETS:
+        device = devices[name]
+        fields[name], _ = uv8.previous.predict_net(folders[name], test, device, loaded=loaded.get(name))
+    for name in uv8.WIND:
+        fields[name], _ = uv8.predict_wind(wind / name, test, cfg, loaded=loaded.get(name))
+    xf, xv = uv8.previous.stat_context(train, test, stat)
+    np.testing.assert_array_equal(z["dates"], train["times"])
+    baseline = uv8.p.baseline_fields(test["X"], uv8.p.utc_hour(times), z,
+                                     z["gfs_climate"], z["wrf_climate"], "anomaly")
+    kernel = ridge_weights(xf, xv, stat["kernel_alpha_per_row"], kernel=True)
+    sk02 = baseline + ((kernel @ torch.from_numpy(z["target"])).numpy().reshape(baseline.shape) + z["mean"])
+    assert sk02.shape == (len(times), 70, 35, 4) and np.isfinite(sk02).all()
+    groups = uv8.p.utc_hour(times) // 6
+    official = uv8.p.utc_hour(times) % 3 == 0
+    original = np.empty(sk02.shape, dtype=np.float64)
+    candidate = np.empty_like(original)
+    for group in range(4):
+        rows = groups == group
+        vector = policy["weights"].get(str(group), policy["fallback"])
+        members = {name: field[rows] for name, field in fields.items()}
+        if not rows.any():
+            continue
+        if control:
+            original[rows], _ = uv8.mix(members, vector, official[rows])
+        members["kernel_residual"] = sk02[rows]
+        candidate[rows], _ = uv8.mix(members, vector, official[rows])
+    return candidate, original
 
 
 if __name__ == "__main__":

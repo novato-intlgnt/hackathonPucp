@@ -3,10 +3,11 @@
 | ID | Estado | Decisión |
 |---|---|---|
 | P-D01 | En revisión | Línea Pastoreo Andino independiente y monolito modular. Mantener 00–08C y los runners como linaje científico. |
-| P-D02 | En revisión | M02 primero por costo medido; M03 alternativa. Preservar Z06 a las 00 UTC para paridad. La liberación live depende de evidencia operativa. |
+| P-D02 | Vigente en P01 | M03 es el candidato provisional predeterminado. M02 queda como alternativa de menor costo y M00 (SK02 + Z06) como referencia. Preservar Z06 a la hora válida 00 UTC. La liberación live depende de evidencia operativa. |
 | P-D03 | En revisión | Open-Meteo para el núcleo del producto del reto según bases 7d. Separar insumos de producto de Kaggle. Resolver permisos de redistribución por tipo de artefacto. |
 | P-D04 | Pendiente | Comunidad, especie, recorridos, métricas de campo, umbrales y material quechua. Ovinos es hipótesis. |
 | P-D05 | Pendiente | Umbrales de compatibilidad GFS, tratamiento de empalmes, versión distribuible del bundle y horizonte operativo. |
 | P-D06 | Pendiente | Persistencia compartida y Capacitor dependen de necesidades verificadas. Geocerca de aviso humano opcional. |
+| P-D07 | Implementada para replay privado | Identidad `modelo@versión`, selección por modo y aprobación explícita con evidencia fijada. M03@1 y M02@1 conservan el alcance histórico de P01. Demostración y operación siguen pendientes de revisión. [Procedimiento](MODEL_EVOLUTION.md) |
 
 [Decisiones científicas](../DECISIONS.md) · [Estado](STATUS.md)

@@ -12,6 +12,10 @@
 | `data/` | `train.npz`, `test.npz`, `static.npz`, `sample_submission.csv` presentes. Y de train es WRF, test carece de Y y sample es plantilla. |
 | Dependencias | `requirements.txt` trae NumPy, pandas, Matplotlib, requests, Torch y Jupyter. `pyproject.toml` fija Python ≥3.15 y otros mínimos y omite requests. P01 debe registrar un entorno reproducible de inferencia y acotar dependencias del servicio sin cambiar el de competición. |
 
+## Implementación P01
+
+`app/weather_engine.py` reúne contratos, proveedor de replay, registro, verificación de manifiestos, adaptador físico, almacén NPZ y servicio local. `app/weather_sources.py` adquiere GFS de Open-Meteo para cotejo. Las funciones científicas comparten código con los runners de regresión. El consumidor local selecciona la receta por configuración o con `--model`. [Registro P01](phases/P01_weather_engine.md)
+
 ## Monolito modular
 
 ```text

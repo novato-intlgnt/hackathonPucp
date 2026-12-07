@@ -35,6 +35,8 @@ uv run --locked python app/pastoreo_andino.py --out .local-runs/pastoreo-replay 
 
 Abrir `pastoreo-andino.png`. La etiqueta indica reconstrucción histórica y la hora se muestra en Lima.
 
+El aplicativo usa el núcleo físico P01. La selección histórica está en `experiments/configs/weather_models.json` y admite `--model M02@1`. La salida del aplicativo contiene NPZ, manifiesto, caché y mapa. La exportación de CSV permanece en el comando competitivo. [Registro, validación y reversión](product/MODEL_EVOLUTION.md)
+
 ## Entrenamiento
 
 Solo con presupuesto y aprobación explícitos. Abrir [el notebook oficial](../train/submission_notebook.ipynb) con el entorno instalado o ejecutar el mismo runner.

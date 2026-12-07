@@ -1,5 +1,7 @@
 # Integración M02/M03
 
+[Registro versionado, matriz de validación y reversión](MODEL_EVOLUTION.md)
+
 | Receta | Fuera de 00 UTC | Skill público comunicado |
 |---|---|---:|
 | M02 (C) | 0,75 SK02 + 0,25 C03 | 0.49212 |
@@ -19,4 +21,4 @@ Candidato para el replay y la entrega provisional: M03. En el perfil archivado b
 Manifiesto de producto por versión: receta, pesos, orden de operaciones, política de hora y huecos, hash de código/config/pesos/estática/escalas/referencias, versión de esquema, entorno y procedencia/autorización. Fallar si cambia una huella. P01 debe verificar carga confiable, portabilidad y equivalencia fuera de las horas competitivas antes de anunciar salida horaria. [Runner congelado](../../experiments/phase08c_production.py) · [SK02](../../experiments/phase08b_sk02.py) · [Replay previo](../phases/08c/09_final_competitive_sprint.md)
 
 
-El replay reconstruye desde los bundles y verifica el CSV completo antes de generar mapa y caché. [Evidencia](STATUS.md#evidencia-de-integración)
+El replay competitivo verifica el CSV completo. El núcleo P01 recarga los mismos bundles, reconstruye arrays físicos y entrega metadatos de manifiesto e insumo al mapa y a la caché. El control P01 coteja ambos CSV por separado. [Informe P01](phases/P01_weather_engine.md)

@@ -1,4 +1,4 @@
-﻿"""Freeze six-session policies on development, then export three production CSVs."""
+"""Freeze six-session policies on development, then export three production CSVs."""
 
 import argparse
 import shutil
@@ -143,7 +143,7 @@ def prepare_wind(data, bundles, cfg, device):
         print(f"{name} ready in {cost['seconds']:.1f}s", flush=True)
 
 
-def predict_wind(folder, test, cfg):
+def load_wind(folder, cfg, *, device=None):
     name = folder.name
     policy = cfg["specialist"][name]
     report = read(folder / "training.json")
@@ -151,19 +151,21 @@ def predict_wind(folder, test, cfg):
             or report["input_sha256"] != {key: cfg["input_sha256"][key] for key in ("train.npz", "static.npz")}
             or report["bundle_sha256"] != hashes(folder, (*CHECKPOINT, "epochs.jsonl"))):
         raise ValueError(f"Unexpected wind bundle: {folder}")
-    device = report["device"] if torch.cuda.is_available() else "cpu"
+    if device is None:
+        device = report["device"] if torch.cuda.is_available() else "cpu"
+    arrays = audit.load_npz(folder / "processing.npz")
+    p.check_grid(arrays)
+    model = cnn.network(arrays, device, architecture=policy["architecture"])
+    model.dec[-1] = nn.Conv2d(64, 2, 1, device=device)
+    model.load_state_dict(torch.load(folder / "weights.pt", map_location=device, weights_only=True))
+    return model.eval(), arrays, device
+
+
+def predict_wind(folder, test, cfg, *, loaded=None):
+    policy = cfg["specialist"][folder.name]
     x, dates = test["X"], test["times"]
-
-    def load():
-        arrays = audit.load_npz(folder / "processing.npz")
-        p.check_grid(arrays)
-        p.check_fields(x, dates, arrays)
-        model = cnn.network(arrays, device, architecture=policy["architecture"])
-        model.dec[-1] = nn.Conv2d(64, 2, 1, device=device)
-        model.load_state_dict(torch.load(folder / "weights.pt", map_location=device, weights_only=True))
-        return model.eval(), arrays
-
-    model, arrays = load()
+    model, arrays, device = load_wind(folder, cfg) if loaded is None else loaded
+    p.check_fields(x, dates, arrays)
     windows = cnn.prepare(x, dates, arrays, policy)
     hours = p.utc_hour(dates)
     base = cnn.fields(x, dates, arrays, policy)[..., 2:]
@@ -180,7 +182,9 @@ def predict_wind(folder, test, cfg):
         return np.concatenate(pieces)
 
     field = predict(model, arrays, len(dates))
-    probe = predict(*load(), policy["batch"])
+    if loaded is not None:
+        return field, None
+    probe = predict(*load_wind(folder, cfg)[:2], policy["batch"])
     np.testing.assert_allclose(field[:len(probe)], probe, atol=RELOAD_ATOL, rtol=0)
     return field, float(np.max(np.abs(field[:len(probe)] - probe)))
 

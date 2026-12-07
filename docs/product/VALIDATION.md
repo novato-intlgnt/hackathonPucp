@@ -10,4 +10,4 @@
 | P04 campo | Observaciones autorizadas con QC y comparación pareada IA/GFS por variable, plazo, altitud y hora. Publicar sesgo, MAE/RMSE, cobertura, tamaño muestral y representatividad. Revisar comprensión del plan y mensajes con el piloto. Acordar mínimos de cobertura y error antes de evaluar. |
 | P05–P06 | Pruebas de aviso humano y privacidad si se activa geocerca. E2E del piloto, revisión de permisos y decisión documentada de continuar. |
 
-Guardar resultados, negativos y versiones en el espacio de producto. Los resultados científicos previos conservan su propio registro. [Roadmap](ROADMAP.md)
+Los resultados P01 se registran en el [informe de fase](phases/P01_weather_engine.md). Mantener cerrada la puerta de IA con GFS externo hasta completar el cotejo pareado y la evaluación de Z06. Los resultados científicos previos conservan su propio registro. [Roadmap](ROADMAP.md)
