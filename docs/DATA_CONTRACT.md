@@ -4,7 +4,7 @@ Estado: auditado en la copia local, pendiente de revisión del equipo y cotejo d
 
 ## 2. Especificación del reto según fuentes documentales
 
-El README y la documentación del reto describen el formato esperado. El PDF local del reto corrobora la restricción de entrenamiento y las escalas. La versión oficial exacta, la fórmula y los permisos de distribución quedan pendientes de cotejo con Kaggle y las bases completas.
+El README y la documentación del reto describen el formato esperado. Las bases oficiales v1.3 exigen datos oficiales tanto para entrenar como para predecir en Kaggle y disponen la entrega de pesos en el repositorio público. La versión oficial exacta de los NPZ, la fórmula en Kaggle y los permisos para distribuir estadísticas y climatologías derivadas quedan pendientes. [Cotejo de fase 08](phases/08_final_evaluation.md#reglas-y-procedencia)
 
 Descarga desde la pestaña Data de Kaggle o, con credenciales configuradas localmente y aceptación de reglas:
 
@@ -144,3 +144,8 @@ En desarrollo RH permanece entre 0 y 100. WRF contiene cuatro ceros y 568242 val
 ## Implementación de fase 03
 
 La [interfaz común y su reproducción](phases/03_data_pipeline.md#interfaz-común) fijan el layout de muestras, las políticas de disponibilidad y edad, y el ajuste enmascarado de climatología y escala residual. A03 ejecuta los baselines en F1–F3 con cobertura común. El corte Final se verifica por timestamps y permanece reservado.
+
+
+## Compatibilidad GFS para Pastoreo Andino
+
+Los puntos solicitados por el starter coinciden exactamente con ambos ejes oficiales. Las coordenadas nativas devueltas y los niveles, ajuste por elevación, ciclos y horizontes operativos requieren cotejo por variable y hora válida. La documentación del proveedor describe resolución mixta para GFS Global. Los datos operativos se mantienen independientes de la competencia. [Contrato del producto](product/WEATHER_CONTRACT.md) · [Open-Meteo GFS](https://open-meteo.com/en/docs/gfs-api)

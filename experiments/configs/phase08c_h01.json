@@ -1,0 +1,28 @@
+{
+  "width": 32,
+  "epochs": 30,
+  "min_epochs": 25,
+  "lr": 0.002,
+  "wd": 0.01,
+  "threads": 4,
+  "ema": null,
+  "ema_warmup_epochs": 5,
+  "inner_start": {"F1": "2024031600", "F2": "2024041600", "F3": "2024051600"},
+  "model": {
+    "lags": [-2, -1, 0],
+    "horizons": [0],
+    "embedding": 8,
+    "dropout": 0.05,
+    "regional": true,
+    "specialized": true,
+    "formulation": "B",
+    "climatology": "original",
+    "linear": "interpolation"
+  },
+  "variants": {
+    "C02": {"film": true, "attention": "none"},
+    "C03": {"film": false, "attention": "cross"},
+    "H01": {"film": false, "attention": "cross", "linear": "anchored"},
+    "C03-mlp": {"film": false, "attention": "mlp"}
+  }
+}
