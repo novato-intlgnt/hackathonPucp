@@ -1,8 +1,5 @@
-# models/
+# Artefactos de modelo
 
-Aquí van los **pesos de tu modelo final**: los mismos que generaron tu submission de Kaggle y que carga tu producto.
+Los bundles para el replay se aprovisionan desde la copia privada del equipo bajo `.local-runs/`. M03 y M02 requieren miembros y auxiliares compartidos. [Rutas y controles](../docs/REPRODUCIBILITY.md) · [Inventario de integración](../docs/product/MODEL_INTEGRATION.md)
 
-- Guarda solo los pesos, sin el estado del optimizador. Por ejemplo, en PyTorch: `torch.save(model.state_dict(), "models/modelo.pt")`.
-- Si aun así pasan de **100 MB** (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README principal y aquí.
-
-Link a los pesos (solo si no están en esta carpeta): [pegar link]
+Las bases exigen publicar los pesos finales. El equipo debe resolver la redistribución de los recursos auxiliares y verificar el acceso externo antes de publicar. [Checklist](../docs/DELIVERY.md)

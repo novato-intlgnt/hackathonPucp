@@ -1,0 +1,65 @@
+# Consolidación de entrega
+
+**Estado: revisión del equipo.** M03 es la referencia competitiva, M02 el respaldo eficiente y Pastoreo Andino la demostración privada. [Comandos exactos](REPRODUCIBILITY.md)
+
+## Respaldo y trazabilidad
+
+- HEAD inicial `697dcf8529e2dcea76c3db13fc5ee1fe31e1da44`. Rama de respaldo `backup/pre-consolidacion-m03-697dcf8`. Rama de trabajo `delivery/consolidacion-m03`.
+- Copia privada en `.local-runs/delivery-backup-697dcf8/`. Su manifiesto lista 220 archivos (682.879.280 bytes), con SHA-256 de origen y copia cotejados. Incluye entradas, bundles transitivos SK02, producción 08C y cambios pendientes fuera del grafo generado. Esa copia protege frente a cambios del árbol de trabajo y reside en el mismo disco.
+- Se conservan las 1.379 filas del registro, con estructura completa y claves compuestas distintas. Todas las rutas de configuración y resultado declaradas resolvían en el entorno local auditado. Los 1.112 hashes de commit ausentes se mantienen sin atribución. [Índice experimental](research/README.md)
+
+| Commit local | Contenido |
+|---|---|
+| `08e1c57` | Fases 07/08, controles simbólicos y evaluación independiente |
+| `332cfff` | 08B, viento, ensembles, adaptación y arquitectura espacial |
+| `ac069a2` | 08C, RAL, REF01, negativos, diagnósticos, registros y producción histórica |
+| `cb69a3f` | Replay privado y documentación de Pastoreo Andino |
+| `d594089` | Política congelada, inferencia compartida, manifiesto de entrenamiento y prueba de composición |
+| `6cb7f73` | Notebook de entrenamiento canónico y referencias históricas |
+| `26e5357` | Exclusiones privadas y retiro de la caché generada del índice |
+
+La rama conserva los cambios en commits locales. `git log --oneline 697dcf8..HEAD` muestra también la implementación y los documentos de entrega.
+
+## Inventario y limpieza
+
+El árbol inicial tenía los mismos directorios principales y mezclaba instrucciones de plantilla, investigación y entrega. La estructura final conserva las rutas de importación y de evidencia e incorpora un punto de entrada activo, índices y política canónica. [Mapa final](ARCHITECTURE.md)
+
+| Categoría | Rutas y acción | Dependencias, regeneración y publicación |
+|---|---|---|
+| A–D · Entrenamiento, inferencia, producto y configuración | `src/`, runners documentados de `experiments/`, `app/`, `train/submission_notebook.ipynb`, `experiments/configs/`. Versionados | M03 y M02 comparten runner, RAL, SK02 y Z06. El producto llama al replay M03. Código y configuración sujetos a revisión de publicación |
+| E–G · Investigación y documentación | `experiments/phase*`, `docs/phases/`, `docs/research/`, notebooks históricos, documentos activos en `docs/`. Versionados | Parte de los runners históricos sigue siendo dependencia transitiva. Informes conservados como archivo; revisión de procedencia antes de liberar |
+| H–I · Pesos y auxiliares | `.local-runs/phase08c-production/`, `phase08b-production/bundles/`, `phase08/full/`, `phase08b-production-v2/bundles/`, `phase08b-production-sk02/` bajo `.local-runs/`. Ignorados y respaldados | M03 requiere C02 y C03, M02 usa C03. Ambos requieren SK02 y Z06. Regeneración integral pendiente. Distribución de climatologías, referencias Kernel Ridge, residuos y normalizaciones en revisión |
+| J–K · Resultados compactos y pesados | `experiments/registry.csv` y `submissions.json` versionados. JSON, logs, CSV, NPZ y checkpoints privados conservados bajo `.local-runs/` | CSV congelados y manifiesto son evidencias de paridad, demás corridas respaldan comparaciones. Regeneración variable por corrida |
+| L · Temporales | `.venv/`, cachés Python, salidas de producto y caché uv | Regenerables. Permanecen locales para conservar el entorno y evitar descartar evidencia por patrón |
+| M · Duplicado | `train/m03_training_reproduction.ipynb` retirado, 1.912 bytes | Coincidencia SHA-256 con `train/submission_notebook.ipynb`. Copia histórica conservada en Git y en el respaldo |
+| N · Instrucciones antiguas | Instantáneas `STATUS_HISTORY.md` y `ROADMAP_HISTORY.md`, starter intacto | Evidencia histórica. El producto usa Pastoreo Andino; el ejemplo Open-Meteo corresponde al starter |
+| O · Distribución pendiente | `data/`, bundles, CSV privados, derivados, bases archivadas y recursos de terceros | Los cuatro archivos oficiales están excluidos. Requieren acceso y términos de sus propietarios. Sin cambio de visibilidad ni licencia añadida |
+
+Espacio recuperado en el árbol por eliminación de duplicados: **1.912 bytes**. Se retiraron 90 archivos de caché de Graphify del índice (1.569.940 bytes en la copia local), conservando sus copias locales e historial. Se añadieron aproximadamente 683 MB de respaldo. Se preservaron los históricos pesados. La enumeración de `.local-runs/` observó al menos 11 GB y dos directorios auxiliares de PDF sin permiso de lectura.
+
+## Evidencia técnica
+
+| Replay CPU | SHA-256 del CSV | Tiempo |
+|---|---|---:|
+| M03 | `646bcebc54733bfe8143af3d9c8c6d9b1c10ea3c2aad9e0422f0b22c3f2cf1fd` | 65,62 s |
+| M02 | `a70a1fcbc93816138abb0410e7e7f5c72a7f72228dd456be074812bc68398463` | 64,22 s |
+
+Ambos reprodujeron exactamente 646.800 filas, 264 horas válidas, 2.450 celdas por hora, IDs únicos en orden de plantilla y RH/T/U/V en %, K y m/s, con orientación sur a norte y oeste a este. Los informes privados conservan los rangos, finitud, clipping y diferencia máxima de serialización de 0,0005. El NPZ de Pastoreo Andino tuvo la misma huella antes y después del cambio. El mapa de una segunda hora se generó desde caché. Evidencia local en `.local-runs/delivery-final-m03/` y `.local-runs/delivery-final-m02/`.
+
+`uv sync --locked` instaló el proyecto en un entorno Windows limpio. Pasaron las 24 pruebas originales y la prueba de composición congelada, 25 en total, en los dos entornos locales. Las celdas de inferencia del notebook, con rutas remapeadas a montajes locales, reprodujeron M03 en el entorno limpio (57,36 s). La prueba en un kernel hospedado queda pendiente.
+
+La búsqueda de patrones comunes de credenciales en código e historial revisado no devolvió coincidencias. El mayor archivo candidato a Git fue el HTML del grafo (1,52 MB). La validación de enlaces resolvió las rutas Markdown en la copia local, incluidas las referencias a evidencia privada. El acceso externo a enlaces privados y la revisión de licencias siguen pendientes.
+
+## Checklist
+
+- [x] Conservar política competitiva, respaldo y trazabilidad científica.
+- [x] Reproducir M03 y M02 desde los bundles en CPU local.
+- [x] Verificar replay privado y caché del producto.
+- [x] Instalar desde uv.lock en Windows limpio y ejecutar la suite.
+- [ ] Ejecutar la reconstrucción integral con presupuesto y autorización y verificar Kaggle/Colab. La estimación histórica es 16,6 h CPU.
+- [ ] Cotejar ID y huella remota, Guía, cupo y selección con acceso autenticado. [Registro de envíos](../experiments/submissions.json)
+- [ ] Verificar coordenadas, resolución nativa, variables, niveles, unidades, hora válida, ciclo, continuidad, distribución y transferencia Z06 antes de habilitar GFS operativo. [Contrato meteorológico](product/WEATHER_CONTRACT.md)
+- [ ] Confirmar redistribución de pesos y auxiliares, procedencia, licencias y acceso público real al remoto antes de publicar.
+- [ ] Confirmar integrantes, video, reporte y formulario. La convocatoria fija el 8 de diciembre a las 23:59. [Convocatoria DSC PUCP](https://luma.com/rdg0awcq) · [Bases enlazadas por la organización](https://drive.google.com/file/d/1O0cks2-KBW8M9Hs8cqAbpCTM1IK7_u6H/view)
+
+Las bases locales v1.3 conservaron su huella archivada. La convocatoria pública exige predicciones en Kaggle, GitHub público, producto y video. El acceso autenticado y la autorización para publicar derivados siguen pendientes. [Revisión de bases y evidencia](phases/08c/10_delivery_consolidation.md#admisibilidad-y-checklist)

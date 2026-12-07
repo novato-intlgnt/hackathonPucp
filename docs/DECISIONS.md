@@ -264,3 +264,7 @@ Adoptar selección interna y reajuste cronológico de prefijo completo para cand
 ### D069 — Diagnóstico vectorial y reserva de entrega
 
 **2026-12-06 · IN_REVIEW.** La traslación retrospectiva rígida recupera 0.13/0.31 % del MSE vectorial interior de M03 en F2/F3. M03 conserva menor RMSE de rapidez y MAE de dirección que sus miembros en ambos folds. Se difieren los nuevos entrenamientos, incluido el contraste aislado de ancho de C03. Las hipótesis quedan registradas y el plan reserva las últimas 12 h para verificación y entrega. [Resultados y plan](phases/08c/10_delivery_consolidation.md#diagnósticos-y-plan-de-entrega) · [Hipótesis](research/HYPOTHESES.md#08c--hipótesis-independientes-para-después-de-la-entrega)
+
+### D070 — Consolidación técnica de entrega
+
+**2026-12-07 · IN_REVIEW.** Centralizar la política de mezcla y compartir el replay de bundles entre CLI, notebook y producto. Conservar M03 y M02 tras reproducir sus CSV congelados. Mantener el índice histórico y los artefactos privados respaldados. La revisión de entrega y las puertas operativas siguen abiertas. [Informe](DELIVERY.md)
