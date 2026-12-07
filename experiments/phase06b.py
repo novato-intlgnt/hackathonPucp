@@ -24,7 +24,7 @@ def vapour(fields):
     return np.clip(fields[..., 0], 0, 100) * es / 100, es
 
 
-def analyze(data, runs, out, architectures, fold=None):
+def analyze(data, runs, out, architectures, fold=None, extension=None):
     torch.set_num_threads(4)
     out.mkdir(parents=True, exist_ok=False)
     x, y, dates, grid = p.load_training(data)
@@ -48,7 +48,7 @@ def analyze(data, runs, out, architectures, fold=None):
         bundles, predictions, costs, reports = {}, {}, {}, {}
         paths = {"E04": runs / f"phase05-anomaly-{fold}"}
         paths.update({name: runs / f"phase06b-{name}-{fold}" for name in architectures})
-        if not architectures:
+        if not architectures or extension is not None:
             paths["calibrated"] = runs / f"phase06-core-E04-calibrated-{fold}"
         for name, path in paths.items():
             model, arrays, config = bundles[name] = cnn.load_bundle(path, "cpu")
@@ -92,7 +92,7 @@ def analyze(data, runs, out, architectures, fold=None):
                   "environment": dict(python=python_version(), numpy=np.__version__,
                                       torch=torch.__version__, cpu_threads=torch.get_num_threads()),
                   "source_sha256": data_audit.inventory(Path(__file__))["sha256"]}
-        if not architectures:
+        if not architectures or extension is not None:
             other = predictions["calibrated"]
             pair = ("E04", "calibrated")
             result["fixed_weight_calibrated"] = .5
@@ -202,6 +202,9 @@ def analyze(data, runs, out, architectures, fold=None):
                 latency_ms=np.percentile(latency, [50, 95]).tolist(),
                 bundle_bytes=sum(costs[member]["bytes"] for member in members),
                 parameters=sum(reports[member]["parameters"] for member in members))
+        if extension is not None:
+            result["phase07"] = extension(result, predictions, single, x[val], truth, times, grid,
+                                           climate, official, strong, context, x, anchor)
         (out / f"{fold}.json").write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
 
 

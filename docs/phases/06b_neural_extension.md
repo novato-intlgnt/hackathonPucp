@@ -1,6 +1,6 @@
 # Fase 06B — Extensión selectiva
 
-**IN_REVIEW.** E16 50/50 propuesto para revisión del equipo. E04 peso 1 sigue como referencia individual. Fase 07 pendiente de autorización.
+**TECHNICAL_COMPLETE.** E16 50/50 aprobado como candidato de desarrollo tras cotejo. E04 peso 1 sigue como referencia individual. E00 común es el control histórico. [D022](../DECISIONS.md#d022--aprobación-de-06b-y-apertura-de-07)
 
 ## Preguntas y controles
 
@@ -89,6 +89,8 @@ Las seis corridas completaron 25 épocas y reprodujeron métricas oficiales y al
 
 **Convergencia.** E04 eligió las épocas 16/16/14 en F1–F3. Dilatada eligió 20/16/16 y U-Net 20/17/13. Ambas variantes alcanzaron más tarde su mejor Skill local en F1. En F2, la dilatada superó el Skill local de E04 en la época 12 (0,2222 vs 0,2184), y terminó por debajo (0,2280 vs 0,2360). En F3, las tres redes terminaron por debajo de su mejor Skill local. Las trazas están en `.local-runs/phase06b-<arquitectura>-<fold>/epochs.jsonl` y la figura en `.local-runs/phase06b-architectures/curvas.png`. La pérdida registrada corresponde al último lote de cada época. Parte del entrenamiento fue concurrente y sus tiempos no aíslan el costo de cada arquitectura.
 
-## Decisión para revisión
+## Decisión propuesta al cerrar 06B
 
 Proponer E16 50/50 como candidato de 06B por mejora en F1–F3 y costo medido de 3,07 MB y mediana CPU inferior a 19 ms en los casos medidos. Conservar E04 peso 1 como referencia individual y E00 común como control histórico. ConvLSTM y CNN temporal se mantienen en QUICK por prioridad de cómputo. E05 en F3 y el decoder especializado se aplazan por alcance selectivo. Permanecen reservados el holdout final y la autorización de fase 07. [D021](../DECISIONS.md#d021--candidatura-de-06b-para-revisión)
+
+El cotejo de fase 07 reprodujo las métricas de los bundles, la detección y el Brier, y verificó que E16 gana en Skill y reduce el RMSE de las cuatro variables en F1–F3. La mejora observada corresponde a combinar predicciones neuronales parcialmente complementarias. [Cotejo posterior](07_symbolic_support.md)
