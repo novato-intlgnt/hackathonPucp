@@ -60,7 +60,7 @@ foreach ($model in 'E00', 'E04', 'calibrated') {
 
 Usar una ruta nueva para cada repetición. La continuación ejecuta las pruebas, la apertura, la recarga exacta en otro proceso y los benchmarks. El entrenamiento con train completo y la regeneración del CSV se habilitan mediante el informe de aceptación y la recarga del holdout. Los bundles guardan config, pesos, normalización y una sonda fija. El manifiesto previo a las etiquetas vincula hashes de entradas, config, fuentes, bundles y predicciones. El exportador verifica alineación con los IDs de la plantilla y valores serializados. La reproducción final exige los mismos datos y código y registra el entorno. Al repetir se conserva el primer informe canónico y se guardan los nuevos resultados en la ruta elegida. No se ha autorizado un envío a Kaggle.
 
-La ejecución histórica pasó 20 pruebas y controles sintéticos de evaluación (aceptación y rechazo esperados) y exportación (646.800 IDs, orden invertido por grilla, clipping y orientación). El [notebook de entrega](../../train/submission_notebook.ipynb) reutiliza el ajuste completo y el exportador de fase 08 sin abrir el holdout. Parte de rutas relativas al repositorio, comprueba hashes y usa CPU, cuatro hilos intraop, uno interop, algoritmos deterministas y semilla 0 para NumPy y PyTorch en cada ajuste. La ruta por defecto prepara los datos de train completo, recalcula estadísticas, entrena ambos miembros hasta época 16, recarga los pesos con control de hash y sonda, promedia en unidades físicas y exporta. La ruta de recarga genera el CSV desde los bundles congelados.
+La ejecución histórica pasó 20 pruebas y controles sintéticos de evaluación (aceptación y rechazo esperados) y exportación (646.800 IDs, orden invertido por grilla, clipping y orientación). El [notebook de entrega](../../train/e16_training_archive.ipynb) reutiliza el ajuste completo y el exportador de fase 08 sin abrir el holdout. Parte de rutas relativas al repositorio, comprueba hashes y usa CPU, cuatro hilos intraop, uno interop, algoritmos deterministas y semilla 0 para NumPy y PyTorch en cada ajuste. La ruta por defecto prepara los datos de train completo, recalcula estadísticas, entrena ambos miembros hasta época 16, recarga los pesos con control de hash y sonda, promedia en unidades físicas y exporta. La ruta de recarga genera el CSV desde los bundles congelados.
 
 HEAD de referencia `697dcf8`. La fase se ejecuta con cambios locales sin commit. El manifiesto previo a las etiquetas registra los hashes del código usado.
 
@@ -165,7 +165,7 @@ Rutas desde la raíz del repositorio.
 | Bundle E04 peso 1, 2.935 h | `.local-runs/phase08/full/E04/` |
 | Bundle calibrado, 2.935 h | `.local-runs/phase08/full/calibrated/` |
 | CSV canónico | `.local-runs/phase08/submission/submission.csv` |
-| Notebook | `train/submission_notebook.ipynb` |
+| Notebook | `train/e16_training_archive.ipynb` |
 | Protocolo congelado | `experiments/configs/phase08.json` |
 | Informe científico y registro | `docs/phases/08_final_evaluation.md`, `experiments/registry.csv` |
 | Informes de ajuste y manifiestos de bundle | `.local-runs/phase08/full/E04/training.json`, `.local-runs/phase08/full/calibrated/training.json` |
