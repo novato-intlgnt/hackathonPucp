@@ -1,41 +1,41 @@
-# Reporte del producto · [Nombre del equipo]
+# Pastoreo Andino · tokenPanik
 
-> **Plantilla.** Copia este archivo a la raíz del repositorio de tu equipo y responde cada sección. Sé breve y concreto: 1 a 2 párrafos por pregunta, con números donde puedas. El jurado lo lee durante la preselección.
+**Integrantes:** pendiente de confirmar con el equipo.
 
-**Integrantes:** [Nombre 1], [Nombre 2], [Nombre 3], [Nombre 4]
-**Producto:** [link al aplicativo o "se ejecuta en local, ver README"]
-**Video pitch:** [link]
+**Producto:** replay privado reproducible según el README. Integración operativa pendiente.
 
----
+**Video pitch:** enlace pendiente.
 
-## 1. ¿Qué modelo o arquitectura usaron?
+## 1. Modelo
 
-Describe tu modelo de downscaling: arquitectura (por ejemplo, CNN, U-Net, ConvLSTM, transformer), qué entradas usa (horas del GFS, relieve, variables extra creadas a partir de la data oficial), la función de pérdida y cómo validaste (qué corte temporal).
+M03 combina 75 % SK02, 12,5 % C02 FiLM y 12,5 % C03 con atención cruzada. Z06 reemplaza el campo de las 00 UTC. El sistema combina predictores estadísticos y neuronales con climatologías congeladas. Usa GFS oficial, relieve y coordenadas oficiales. C02/C03 usan ventanas causales, pérdida cuadrática ponderada L01 y un reajuste de 29/26 épocas respectivamente.
 
-| | |
+| Medición | Resultado |
 |---|---|
-| Arquitectura | |
-| Parámetros / tamaño de los pesos | |
-| Score en el leaderboard público | |
-| Score en tu validación local | |
-| Tiempo de inferencia (24 horas de pronóstico) y hardware | |
+| Parámetros de C03 | 643.776. M03 incluye más miembros y estadísticos. |
+| Bundles C02 y C03 | 3.469.752 y 3.576.260 bytes. El inventario incluye los componentes de SK02 y Z06. |
+| Skill público M03 | 0.49238 |
+| Skill local M03 | F2 0.443813, F3 0.491022, agregado 0.459092 |
+| Latencia operativa de 24 h | Pendiente. El replay mide el lote histórico completo en CPU. |
 
-## 2. ¿Para quién es y qué problema le resuelve?
+[Producción y validación](docs/phases/08c/07_competitive_production.md) · [Inventario](docs/product/MODEL_INTEGRATION.md)
 
-¿Quién es tu usuario concreto (agricultor, guía de montaña, municipalidad…)? ¿Qué decisión/accion/etc toma hoy sin buena información y qué decide/toma/etc distinto con tu producto?
+## 2. Usuario y problema
 
-## 3. ¿Cuál es la propuesta de valor del producto?
+Pastores de la Cordillera Blanca que comparan rutas y horarios conocidos. El relieve puede generar contrastes de temperatura y viento dentro de una celda GFS. El mapa permite revisar si conviene cambiar la hora de salida o preferir una alternativa con menor exposición prevista. Falta validar el flujo de trabajo con una comunidad piloto.
 
-En una o dos frases: qué gana el usuario al usar tu producto. Si puedes, cuantifícalo (tiempo, dinero, riesgo evitado, alcance).
+## 3. Propuesta de valor
 
-## 4. ¿Por qué tu producto es diferente a algo usual?
+Mostrar en una misma vista cómo cambian la temperatura y la exposición al viento a lo largo del dominio. La escala nominal de grilla pasa de unos 27 km a unos 3 km. El ahorro de tiempo o reducción de riesgo aún no se ha medido.
 
-¿Qué lo distingue de una app de clima común o de un mapa con el pronóstico? ¿Qué hace que el usuario lo prefiera?
+## 4. Diferencia
 
-## 5. ¿Cómo usa el producto la salida de tu modelo?
+El mapa usa el mismo ensemble que compitió en Kaggle y representa patrones locales condicionados por relieve y flujo. La resolución de 3 km describe la grilla de salida. La habilidad local frente a estaciones y la precisión sobre senderos requieren validación propia.
 
-Explica el flujo de punta a punta: de dónde sale el GFS, cómo pasa por tu modelo y qué hace el producto con los mapas de 3 km. Si agregaste otras herramientas alrededor (LLM, traducción, alertas, otras fuentes de datos), di qué aporta cada una.
+## 5. Uso de la salida
 
-## 6. Limitaciones y próximos pasos
+Pastoreo Andino representa temperatura en °C y rapidez calculada a partir de U/V en m/s, con coordenadas de la grilla oficial y hora de Lima. La reconstrucción privada usa los pesos y la política congelada, verifica la identidad del CSV y guarda un lote local por huella para cambiar de hora sin recalcular el modelo.
 
-¿Dónde falla o es menos confiable tu modelo o tu producto (zonas, variables, horas)? ¿Que podrías agregarle al producto? ¿Qué harían con más tiempo?
+## 6. Limitaciones
+
+El replay usa insumos oficiales históricos. El uso con datos actuales depende de verificar niveles, rejilla, unidades, distribución y ciclos de Open-Meteo frente a las entradas de entrenamiento y validar el régimen 00 UTC. Los permisos para distribuir los estadísticos auxiliares y las pruebas con usuarios y observaciones siguen pendientes. [Contrato y estado](docs/product/WEATHER_CONTRACT.md) · [Checklist de entrega](docs/phases/08c/10_delivery_consolidation.md)

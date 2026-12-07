@@ -1,0 +1,7 @@
+# Contrato geográfico v0.1
+
+API GeoJSON WGS84, orden longitud/latitud en grados. Geometrías con ID y versión: punto, zona Polygon/MultiPolygon y recorrido LineString. Ejes originales GFS/WRF y DEM mantienen su orientación. Confirmar alineación física y geográfica con metadatos y controles antes del piloto. Reproyectar para áreas y longitudes con CRS proyectado local verificado. Preservar CRS de origen y transformación en catálogo.
+
+Punto: celda más cercana dentro del dominio de centros y desempate determinista por índice. Grilla: recorte por bbox sobre centros. Polígono: áreas de intersección con celdas delimitadas por puntos medios de los ejes, pesos por área y cobertura respecto del polígono total. Resumir min/media/máx y fracción cubierta, indicando resolución y número de celdas. Recorrido: muestreo por longitud a intervalo acordado y resumen de segmentos cubiertos; una línea se consulta como ruta de plan, con los mismos campos trazables. Acordar cobertura mínima antes de evaluar reglas.
+
+Validar rangos, geometría, intersección, orientación y límites. Sectores fuera de dominio reciben estado sin cobertura y no se extrapolan. Viento escalar se deriva por celda de U/V antes del agregado cuando se pida rapidez media. Geocerca opcional con consentimiento, precisión estimada y deduplicación de avisos. Mantener geometrías sensibles con acceso restringido. [Meteorología](WEATHER_CONTRACT.md)

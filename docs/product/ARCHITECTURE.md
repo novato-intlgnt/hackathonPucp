@@ -1,0 +1,28 @@
+# Arquitectura y auditoría del repositorio
+
+## Inventario P00
+
+| Ubicación | Hallazgo y destino |
+|---|---|
+| `app/` | `gfs_forecast.py` consulta Open-Meteo en vivo e histórico, convierte °C a K y dirección/velocidad a U/V. Útil como referencia de adquisición. Su caché por edad y ruta carece de identidad del ciclo; revisar correspondencia de puntos, tiempos por lote, valores nulos y continuidad. `make_windows` y `ejemplo_producto.py` son del starter. El ejemplo interpola y corrige T por altura con DEM; sirve de control de demostración. |
+| `src/hackathonpucp/` | Reusar validadores, grillas, ventanas y normalización en `pipeline.py`, arquitectura propia en `ral.py` y modelos de `neural_models.py`. Mantener el orden físico y el procesamiento congelado. |
+| `train/` | Starter, notebooks de EDA, entregas 08B/08C, reproducción M03 y CSV histórico de predicciones. Se conservan como evidencia. |
+| `models/` | `modelo.pt` del starter según README y archivo README. Los pesos y estados definitivos de la mezcla viven en varias rutas locales. |
+| `experiments/` | Runners, recetas, registro y exportación competitiva. Fuente de paridad y linaje. La API de producto necesita entrada por bloque, independiente del runner. |
+| `data/` | `train.npz`, `test.npz`, `static.npz`, `sample_submission.csv` presentes. Y de train es WRF, test carece de Y y sample es plantilla. |
+| Dependencias | `requirements.txt` trae NumPy, pandas, Matplotlib, requests, Torch y Jupyter. `pyproject.toml` fija Python ≥3.15 y otros mínimos y omite requests. P01 debe registrar un entorno reproducible de inferencia y acotar dependencias del servicio sin cambiar el de competición. |
+
+## Monolito modular
+
+```text
+Adquisición GFS / replay / demo → bloque validado e inmutable
+                               → servicio meteorológico → adaptador WeatherPredictor
+                               → almacén de campos → consultas espaciales → API FastAPI
+API → React / TypeScript / Vite / Leaflet → PWA e IndexedDB
+```
+
+FastAPI y Pydantic en el borde HTTP. Núcleo científico propio NumPy/PyTorch. Módulos de adquisición, inferencia, consultas espaciales, reglas de planificación y persistencia. Preferir Shapely para geometrías cuando se necesite, PyProj para proyecciones, Rasterio para rasters y NetworkX si el piloto exige análisis de redes. PostgreSQL/PostGIS cuando haga falta persistir y consultar datos compartidos. Capacitor opcional para Android y Supabase opcional para autenticación/sincronización. Mantener un proceso inicial, sin microservicios, Kubernetes, Redis ni mapas 3D.
+
+Cachear adquisición por modo, proveedor, ciclo o snapshot, cobertura, grilla y huella del bloque. Cachear inferencia por huella del bloque y contexto, grilla, versión/hash del manifiesto y política de inferencia. Un trabajo por clave en vuelo dentro del proceso, con caché reconsultada antes de ejecutar, espera compartida, publicación atómica al terminar y liberación de la clave tras error. Si se añaden procesos, se requiere coordinación compartida antes de prometer la misma garantía. Consultas espaciales leen campos ya materializados. Los clientes guardan plan, procedencia y caducidad. La cola offline usa ID de operación estable, revisión base y deduplicación transaccional.
+
+Referencia conceptual BurrosMX app-fusion, registrada como app/fusion en 08C. Los patrones adoptados tendrán implementación propia. La revisión pública del commit archivado quedó inaccesible en P00. Aplican las restricciones 7c/7d. Código, pesos, interfaz y artefactos de otros equipos se mantienen fuera de la implementación. [Referencia registrada](../phases/08c/01_architecture_redesign.md) · [Fuentes y permisos](DATA_SOURCES.md)
