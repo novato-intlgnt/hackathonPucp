@@ -147,6 +147,16 @@ class FoldTests(unittest.TestCase):
         self.assertEqual(row["residual_normalized"][0, 0, 0], 0)
         np.testing.assert_allclose(fit.x_scaling.restore(fit.x_scaling.normalize(self.x)), self.x, atol=1e-5)
 
+    def test_prefiltered_fit_matches_chronological_fold(self):
+        train, _ = fold_masks(self.times, "Final")
+        historical = FittedFold.fit(self.x, self.y, self.times, self.grid, "Final",
+                                    baseline="anomaly_calibrated")
+        prefiltered = FittedFold.fit(self.x[train], self.y[train], self.times[train], self.grid,
+                                     None, baseline="anomaly_calibrated")
+        for key in ("wrf_climate", "gfs_climate", "anomaly_weights"):
+            np.testing.assert_array_equal(getattr(historical, key), getattr(prefiltered, key))
+        np.testing.assert_array_equal(historical.residual_scaling.std, prefiltered.residual_scaling.std)
+
 
 class MetricsTests(unittest.TestCase):
     def test_global_rmse_reference_mask_and_bias(self):

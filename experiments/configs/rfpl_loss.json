@@ -1,0 +1,1 @@
+{"seed": 0, "epochs": 2, "width": 8, "batch": 32, "lr": 0.002, "wd": 0.01, "threads": 2, "loss": "L01", "folds": ["F1"], "variants": [["integrated", "anomaly"]], "loss_cases": [["L00", null], ["L01", null], ["L02", null], ["L03", null], ["L01", 0.999]]}

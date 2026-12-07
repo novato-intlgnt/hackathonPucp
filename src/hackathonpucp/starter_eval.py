@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NOTEBOOK = ROOT / "train/starter_notebook.ipynb"
 
 
-def network(grid, device, *, terrain=False, architecture="starter"):
+def network(grid, device, *, terrain=False, architecture="starter", context_channels=0):
     if terrain and architecture == "unet":
         raise ValueError("U-Net and terrain features are separate ablations")
     # Reuse the verified notebook's network definition and its static tensors.
@@ -35,9 +35,9 @@ def network(grid, device, *, terrain=False, architecture="starter"):
         model.dec[3] = torch.nn.Identity()
     if architecture == "unet":
         model.dec = neural_models.UNetDecoder().to(device)
-    if architecture in ("temporal_cnn", "convlstm"):
+    if context_channels or architecture in ("temporal_cnn", "convlstm"):
         model = neural_models.TemporalModel(model, scope["GRID"], scope["DEM"],
-                                            architecture == "convlstm").to(device)
+                                            architecture == "convlstm", context_channels).to(device)
     if terrain:
         slopes = p.terrain_features(grid, slopes=True)[1:]
         scale = slopes.std((1, 2), keepdims=True)

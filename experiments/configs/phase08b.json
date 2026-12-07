@@ -1,0 +1,21 @@
+{
+  "threads": 4,
+  "eof_ranks": [8, 16, 32, 64, 128, 256],
+  "ridge_eof_rank": 64,
+  "ridge_alpha_per_row": 0.1,
+  "kernel_alpha_per_row": 0.01,
+  "lags_hours": [2, 1, 0],
+  "internal_cut": ["2024031600", "2024040100"],
+  "members": {
+    "E04": "phase05-anomaly-{fold}",
+    "calibrated": "phase06-core-E04-calibrated-{fold}",
+    "dilated": "phase06b-dilated-{fold}",
+    "unet": "phase06b-unet-{fold}"
+  },
+  "ensembles": {
+    "E16": ["E04", "calibrated"],
+    "mix3_dilated": ["E04", "calibrated", "dilated"],
+    "mix3_unet": ["E04", "calibrated", "unet"],
+    "mix4": ["E04", "calibrated", "dilated", "unet"]
+  }
+}

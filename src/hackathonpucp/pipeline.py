@@ -38,12 +38,16 @@ class Windows:
                         x[np.maximum(self.source, 0)], 0)
 
 
-def windows(times, length=3, *, policy="previous", max_age=1):
+def windows(times, length=3, *, policy="previous", max_age=1, lags=None):
     """Signed age is requested time minus source time. Absent slots have NaN age."""
     if length < 1 or max_age < 0 or policy not in ("starter", "previous", "exact"):
         raise ValueError("Invalid window configuration")
     index = hourly_index(times)
-    requested = index[:, None] - np.arange(length - 1, -1, -1)
+    offsets = np.arange(1 - length, 1) if lags is None else np.asarray(lags)
+    if (offsets.ndim != 1 or not len(offsets) or offsets.dtype.kind != "i"
+            or offsets[-1] != 0 or np.any(np.diff(offsets) <= 0)):
+        raise ValueError("Expected increasing integer causal lags ending at zero")
+    requested = index[:, None] + offsets
     previous = np.searchsorted(index, requested, side="right") - 1
     age = requested - index[np.maximum(previous, 0)]
     exact = (previous >= 0) & (age == 0)
@@ -142,7 +146,7 @@ def utc_hour(times):
 
 @dataclass(frozen=True)
 class FittedFold:
-    fold: str
+    fold: str | None
     variant: str
     baseline_name: str
     grid: dict
@@ -158,9 +162,10 @@ class FittedFold:
             raise ValueError(f"Unknown baseline: {baseline}")
         hourly_index(times)
         check_grid(grid)
-        select, _ = fold_masks(times, fold)
-        # Slice at the boundary before reading values into fit calculations.
-        x, y, times = x[select], y[select], times[select]
+        if fold is not None:
+            select, _ = fold_masks(times, fold)
+            # Slice at the boundary before reading values into fit calculations.
+            x, y, times = x[select], y[select], times[select]
         check_fields(x, times, grid, y)
         hour = utc_hour(times)
         valid = supervision(times, y, variant)
@@ -182,10 +187,10 @@ class FittedFold:
         return baseline_fields(x, utc_hour(times), self.grid, self.gfs_climate,
                                self.wrf_climate, name or self.baseline_name, self.anomaly_weights)
 
-    def dataset(self, x, times, y=None, *, length=3, policy="previous", max_age=1, slopes=False):
+    def dataset(self, x, times, y=None, *, length=3, policy="previous", max_age=1, slopes=False, lags=None):
         """Use one source partition per call. Prior GFS in that partition may supply context."""
         check_fields(x, times, self.grid, y)
-        return Samples(self, x, times, y, windows(times, length, policy=policy, max_age=max_age),
+        return Samples(self, x, times, y, windows(times, length, policy=policy, max_age=max_age, lags=lags),
                        terrain_features(self.grid, slopes=slopes))
 
 

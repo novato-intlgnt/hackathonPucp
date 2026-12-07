@@ -1,0 +1,164 @@
+{
+  "input_sha256": {
+    "train.npz": "f5120b7a7cf5661e8e4143a726f2d22d13905d11d878afb60c8ff5cd02444844",
+    "static.npz": "0e181ff372a9a33fdbbcede81da6ddd2da8208f15b94594d78d3f10464852165",
+    "test.npz": "97894492e5caae72e45b09f0d4d8bd87e03c12e5029f33d276b353870aa5c0bd",
+    "sample_submission.csv": "507d20c815b09f253b43696dc611312355672f1552d2b313e940b32f7f0ca6a7"
+  },
+  "common": {
+    "processing": "common",
+    "architecture": "starter",
+    "width": 64,
+    "variant": "D0",
+    "window": "starter",
+    "lags": [
+      2,
+      1,
+      0
+    ],
+    "loss": "mse",
+    "seed": 0,
+    "epochs": 25,
+    "batch": 32,
+    "prediction_batch": 128,
+    "optimizer": "AdamW",
+    "lr": 0.002,
+    "weight_decay": 0.0001,
+    "scheduler": "OneCycleLR",
+    "device": "cpu",
+    "threads": 4,
+    "interop_threads": 1
+  },
+  "frozen_members": {
+    "E00": {
+      "baseline": "climatology",
+      "historical_epochs": [
+        20,
+        18,
+        21
+      ],
+      "selected_epoch": 20
+    },
+    "E04": {
+      "baseline": "anomaly",
+      "historical_epochs": [
+        16,
+        16,
+        14
+      ],
+      "selected_epoch": 16
+    },
+    "calibrated": {
+      "baseline": "anomaly_calibrated",
+      "historical_epochs": [
+        20,
+        16,
+        14
+      ],
+      "selected_epoch": 16
+    }
+  },
+  "frozen_hashes": {
+    "calibrated": {
+      "config.json": "f878eed4961968d3ec82a75ba86ee8aec1c934809433b042b245438d99edca25",
+      "epochs.jsonl": "d579ab479f409b6d438569af9ade75a060dc3551e77218b558bb27851c17e5d4",
+      "probe.npy": "e2f3a64e5736b750ff991586b320b469cc39b8e9c6881eb2b49526fcaad5a43c",
+      "processing.npz": "c91ce8231787f89c4fc1c2ce23f5338ecda3d45e9b94eaaae3fa186f5d7a36f3",
+      "training.json": "3c73cddef871218c1eadde7174928115a260586add0bc89f64d13cfd1fc3478b",
+      "weights.pt": "a87922e38fa732080d1482d53d1ac5eaf6e999990dacb0ff1088c2d7b387d8ff"
+    },
+    "E04": {
+      "config.json": "61010196ec6fe795d8980e1b0a21824c5469c97a3bf683444abfceb9d223d566",
+      "epochs.jsonl": "7e5a334b9766a332630041865dd2ab98f26e5db91e34c3d7aad41b7d314fe5fc",
+      "probe.npy": "e701c6ebd8087ea961bf3ec47c046e52a9da4b7e8dd331f7d6c4e0b6f41c71e1",
+      "processing.npz": "04fa106acba3613828711d226411eed5304f84dc81733a2624b2902945123467",
+      "training.json": "bf8c65b36d48d3e30b1870732e96d53d39d4829b92338f8da6a2118a7b5eb897",
+      "weights.pt": "24e68dc0dbe0a4b08cc0217588a4b2fbb58534d016e17e3d8a88ddd12f1195a9"
+    }
+  },
+  "neural": {
+    "dilated": {
+      "epochs": 25,
+      "seed": 0,
+      "processing": "common",
+      "variant": "D0",
+      "baseline": "anomaly",
+      "window": "starter",
+      "loss": "mse",
+      "architecture": "dilated",
+      "batch": 32,
+      "prediction_batch": 128,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "scheduler": "OneCycleLR",
+      "max_lag_age_hours": 1,
+      "lags": [
+        2,
+        1,
+        0
+      ],
+      "checkpoint_selection": "fixed development median",
+      "width": 64,
+      "historical_epochs": [
+        20,
+        16,
+        16
+      ],
+      "selected_epoch": 16
+    },
+    "unet": {
+      "epochs": 25,
+      "seed": 0,
+      "processing": "common",
+      "variant": "D0",
+      "baseline": "anomaly",
+      "window": "starter",
+      "loss": "mse",
+      "architecture": "unet",
+      "batch": 32,
+      "prediction_batch": 128,
+      "lr": 0.002,
+      "weight_decay": 0.0001,
+      "scheduler": "OneCycleLR",
+      "max_lag_age_hours": 1,
+      "lags": [
+        2,
+        1,
+        0
+      ],
+      "checkpoint_selection": "fixed development median",
+      "width": 64,
+      "historical_epochs": [
+        20,
+        17,
+        13
+      ],
+      "selected_epoch": 17
+    }
+  },
+  "statistics": {
+    "ridge_eof_rank": 64,
+    "ridge_alpha_per_row": 0.1,
+    "kernel_alpha_per_row": 0.01,
+    "lags_hours": [
+      2,
+      1,
+      0
+    ]
+  },
+  "B": {
+    "calibrated": 0.1875,
+    "E04": 0.1875,
+    "dilated": 0.0625,
+    "unet": 0.0625,
+    "ridge_eof": 0.25,
+    "kernel_residual": 0.25
+  },
+  "C_RH_T": {
+    "E04": 0.5,
+    "calibrated": 0.5
+  },
+  "fit_hours": 2935,
+  "csv_atol": 0.000501,
+  "reload_atol": 0.0001
+}

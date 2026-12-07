@@ -1,0 +1,13 @@
+{
+  "ridge_alpha": 1,
+  "uv_box": 7,
+  "uv_alpha": [0.20, 0.24],
+  "scale_ridge": 0.10,
+  "beta": [[1, 1, 1], [1.2, 1.2, 0.95], [1.1, 1.1, 1.1], [1.1, 1.1, 1.1]],
+  "analog_lags": [6, 3, 0],
+  "gfs_box": 3,
+  "neighbors": 15,
+  "sigma": 6,
+  "analog_alpha": [0.40, 0, 0.22, 0.30]
+}
+
