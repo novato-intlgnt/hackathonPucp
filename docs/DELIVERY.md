@@ -39,6 +39,8 @@ Espacio recuperado en el árbol por eliminación de duplicados: **1.912 bytes**.
 
 ## Evidencia técnica
 
+La revisión de la guía M03 confirmó la CLI con el entorno local, las cuatro huellas de entrada contra la configuración versionada y 32 pruebas. Queda pendiente ejecutar el reajuste completo con solo el dataset en una máquina limpia y comparar su CSV con la referencia congelada.
+
 | Replay CPU | SHA-256 del CSV | Tiempo |
 |---|---|---:|
 | M03 | `646bcebc54733bfe8143af3d9c8c6d9b1c10ea3c2aad9e0422f0b22c3f2cf1fd` | 65,62 s |

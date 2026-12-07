@@ -18,6 +18,8 @@ M03 combina SK02, C02 y C03 con pesos de 75 %, 12,5 % y 12,5 %. Z06 reemplaza el
 
 [Comandos de Pastoreo Andino, instalación y reconstrucción](docs/REPRODUCIBILITY.md) · [Reporte del producto](REPORTE_PRODUCTO.md)
 
+Para entrenar M03 a partir del dataset oficial, sigue la [guía de ejecución](docs/GUIA_EJECUCION_M03.md).
+
 ## Construcción y organización
 
 - `src/hackathonpucp/` contiene el núcleo de datos y modelos. `experiments/` conserva runners, configuración congelada y el [registro experimental](experiments/registry.csv). [Arquitectura](docs/ARCHITECTURE.md)

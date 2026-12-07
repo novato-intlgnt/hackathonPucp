@@ -39,6 +39,8 @@ El aplicativo usa el núcleo físico P01. La selección histórica está en `exp
 
 ## Entrenamiento
 
+Para partir del dataset oficial en una máquina nueva, sigue la [guía de ejecución de M03](GUIA_EJECUCION_M03.md).
+
 Solo con presupuesto y aprobación explícitos. Abrir [el notebook oficial](../train/submission_notebook.ipynb) con el entorno instalado o ejecutar el mismo runner.
 
 ```console

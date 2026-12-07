@@ -1,6 +1,6 @@
 ﻿# Guía de ejecución del modelo M03
 
-Usa el entrenamiento completo para generar pesos y auxiliares a partir del dataset oficial. Usa el replay si ya tienes los bundles congelados y quieres reconstruir el CSV de referencia. Ejecuta los comandos desde la raíz del repositorio.
+Para ejecutar M03 en otra máquina necesitas el repositorio, un entorno compatible y los cuatro archivos del dataset oficial. El entrenamiento reconstruye los pesos y auxiliares en CPU a partir de esos archivos. Está pendiente verificar el entrenamiento completo en un clon limpio. Ejecuta los comandos desde la raíz del repositorio.
 
 ## 1  Preparar el entorno y los datos
 
@@ -9,7 +9,7 @@ uv sync --locked
 uv run --locked python -m unittest discover -s tests -v
 ```
 
-El entorno verificado fue Windows con Python 3.15.2 y PyTorch 2.15.0 CPU. Descarga el dataset desde la pestaña Data de Kaggle con acceso autorizado. Coloca estos cuatro archivos directamente en data/.
+Instala uv y usa una máquina con Python 3.15 y paquetes compatibles con `uv.lock`. Se verificó la instalación y el replay en Windows con Python 3.15.2 y PyTorch 2.15.0 CPU. Descarga el dataset oficial desde la pestaña Data de Kaggle con acceso autorizado o usa la copia compartida si conserva las huellas originales. Coloca estos cuatro archivos directamente en `data/`.
 
 - `train.npz`  ·  GFS, objetivos WRF y horas UTC para el ajuste.
 
@@ -53,11 +53,11 @@ Conserva los pesos junto con configuraciones, normalizaciones, climatologías y 
 Get-FileHash .local-runs/reajuste-m03/submission.csv
 ```
 
-SHA-256 esperado de M03
+SHA-256 del CSV congelado de referencia. El reajuste registra la coincidencia en `matches_frozen_csv`. La igualdad byte a byte tras entrenar en otra máquina queda por verificar.
 
 `646bcebc54733bfe8143af3d9c8c6d9b1c10ea3c2aad9e0422f0b22c3f2cf1fd`
 
-## 4  Regenerar el CSV desde bundles congelados
+## 4  Replay opcional con bundles congelados
 
 Restaura del respaldo autorizado las rutas de producción SK02 y 08C bajo .local-runs/ según docs/product/MODEL_INTEGRATION.md. Mantén los cuatro archivos oficiales en data/. El comando verifica los paquetes y escribe `m03-regression.csv` y `validation.json` en una salida nueva.
 
