@@ -6,10 +6,9 @@ import numpy as np
 import pandas as pd
 
 import phase08b_sk02 as sk02
-from phase08c_production import blend, corners, fit_z06, infer, predict_local_ridge, refit, uv8
-
-
-FROZEN_M03_SHA256 = "646bcebc54733bfe8143af3d9c8c6d9b1c10ea3c2aad9e0422f0b22c3f2cf1fd"
+from phase08c_production import (
+    FROZEN_M03_SHA256, blend, corners, fit_z06, infer, predict_local_ridge, refit, uv8,
+)
 
 
 def run(data, out):
@@ -45,6 +44,11 @@ def run(data, out):
     result["frozen_m03_sha256"] = FROZEN_M03_SHA256
     result["matches_frozen_csv"] = result["csv_sha256"] == FROZEN_M03_SHA256
     uv8.write(out / "validation.json", result)
+    files = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
+    hashes = uv8.hashes(out, files)
+    (out / "manifest.sha256").write_text(
+        "".join(f"{sha}  {name}\n" for name, sha in hashes.items()), encoding="ascii"
+    )
     return path
 
 

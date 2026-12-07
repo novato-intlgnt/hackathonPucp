@@ -1,7 +1,6 @@
 """Private Pastoreo Andino replay with the frozen M03 model and official inputs."""
 import argparse
 from pathlib import Path
-from time import perf_counter
 
 import matplotlib
 matplotlib.use("Agg")
@@ -9,47 +8,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import phase08b_sk02 as sk02
-from phase08c_m03_reproduction import FROZEN_M03_SHA256
-from phase08c_production import blend, corners, infer, predict_local_ridge, uv8
+from phase08c_production import FROZEN_M03_SHA256, replay, uv8
 
 
 def run(out):
-    tick = perf_counter()
-    data, runs = uv8.ROOT / "data", uv8.ROOT / ".local-runs"
-    production = runs / "phase08c-production"
-    manifest = production / "manifest.sha256"
-    if uv8.hashes(production, [manifest.name])[manifest.name] != "47cebf25e2f52949cb36024bd05cc4b29c532269c441e2cac3bf80dcd518d711":
-        raise ValueError("El manifiesto congelado de M03 cambió")
-    entries = dict(tuple(reversed(line.split(maxsplit=1))) for line in manifest.read_text().splitlines())
-    if uv8.hashes(production, entries) != entries:
-        raise ValueError("Los artefactos locales de M03 cambiaron")
-    uv8.inputs(data, uv8.read(uv8.CONFIG))
-    out.mkdir(parents=True)
-    archive = runs / "phase08b-production-sk02"
-    sk, times = sk02.run(data, runs / "phase08b-production/bundles", runs / "phase08/full",
-                         runs / "phase08b-production-v2/bundles", out / "sk02", archive / "sk02.npz")
-    train = uv8.audit.load_npz(data / "train.npz", "X", "times")
-    test = uv8.audit.load_npz(data / "test.npz", "X", "times")
-    grid = uv8.audit.load_npz(data / "static.npz")
-    np.testing.assert_array_equal(times, test["times"])
-    keep = uv8.p.utc_hour(times) % 3 == 0
-    times = times[keep]
-    zero = uv8.p.utc_hour(times) == 0
-    members = {}
-    for name in ("C02", "C03"):
-        members[name], stamps = infer(production / name, name, train, test, grid)
-        np.testing.assert_array_equal(times, stamps)
-    with np.load(production / "Z06.npz", allow_pickle=False) as z:
-        midnight = predict_local_ridge(corners(test["X"][keep][zero], grid),
-                                       tuple(z[f"arr_{i}"] for i in range(3)))
-    field = blend("B", sk[keep], members, zero, midnight)
-    field[..., 0] = field[..., 0].clip(0, 100)
-    template = pd.read_csv(data / "sample_submission.csv", dtype=str, keep_default_na=False)
-    validation = uv8.export_csv(out / "m03-regression.csv", template, field, times)
-    if validation["csv_sha256"] != FROZEN_M03_SHA256:
-        raise ValueError("El replay no reproduce el CSV congelado")
-    seconds = perf_counter() - tick
+    field, times, grid, seconds = replay("B", uv8.ROOT / "data", uv8.ROOT / ".local-runs", out)
     np.savez_compressed(out / "pastoreo-andino.npz", times=times, prediction=field,
                         source="Kaggle 2024 · replay privado", model="M03", sha256=FROZEN_M03_SHA256)
     uv8.write(out / "replay-cache.json", dict(seconds=seconds, hours=len(times), sha256=uv8.hashes(

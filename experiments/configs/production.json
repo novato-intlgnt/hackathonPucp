@@ -1,0 +1,22 @@
+{
+  "weights_outside_00_utc": {
+    "A": {
+      "SK02": 1
+    },
+    "B": {
+      "SK02": 0.75,
+      "C02": 0.125,
+      "C03": 0.125
+    },
+    "C": {
+      "SK02": 0.75,
+      "C03": 0.25
+    }
+  },
+  "csv_sha256": {
+    "A": "63732c1fa84ea4df39733240760f1d782a71f9b0b04b876b8be709f092d05c1d",
+    "B": "646bcebc54733bfe8143af3d9c8c6d9b1c10ea3c2aad9e0422f0b22c3f2cf1fd",
+    "C": "a70a1fcbc93816138abb0410e7e7f5c72a7f72228dd456be074812bc68398463"
+  },
+  "manifest_sha256": "47cebf25e2f52949cb36024bd05cc4b29c532269c441e2cac3bf80dcd518d711"
+}

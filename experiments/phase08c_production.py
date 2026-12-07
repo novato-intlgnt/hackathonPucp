@@ -9,6 +9,7 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader, Subset
 
+import phase08b_sk02 as sk02_runner
 from phase08b_sk02 import uv8
 from phase08b_z06 import export_candidate, export_csv, submission
 from phase08b_session12 import corners, fit_local_ridge, predict_local_ridge
@@ -17,6 +18,9 @@ from phase08c import RegionalTask, load_bundle
 
 SK02_HASH = "9abac62500cb114f76f3f4c960e5d75fe2c6535c425fc4c3fc12a96188da10cc"
 NAMES = {"A": "SK02_Z06", "B": "M03", "C": "M02"}
+POLICY = uv8.read(uv8.ROOT / "experiments/configs/production.json")
+WEIGHTS = POLICY["weights_outside_00_utc"]
+FROZEN_M03_SHA256 = POLICY["csv_sha256"]["B"]
 EPOCHS = {"C02": [30, 29, 25], "C03": [28, 25, 26]}
 FILES = ("model.pt", "model_config.json", "processing.npz")
 
@@ -85,11 +89,11 @@ def infer(folder, name, train, test, grid):
 
 
 def blend(which, sk02, members, zero, replacement):
-    field = sk02.copy() if which == "A" else .75 * sk02
-    if which == "B":
-        field += .125 * members["C02"].astype("float64")
-    if which != "A":
-        field += (.125 if which == "B" else .25) * members["C03"].astype("float64")
+    weights = WEIGHTS[which]
+    field = sk02.copy() if which == "A" else weights["SK02"] * sk02
+    for name, weight in weights.items():
+        if name != "SK02":
+            field += weight * members[name].astype("float64")
     field[zero] = replacement
     return field
 
@@ -144,7 +148,7 @@ def export(which, data, sk02_path, archive, production, out, rules_review, team_
 
     out.mkdir(parents=True, exist_ok=True)
     members = {}
-    for name in {"A": (), "B": ("C03", "C02"), "C": ("C03",)}[which]:
+    for name in reversed(tuple(WEIGHTS[which])[1:]):
         tick = perf_counter()
         destination = out / f"{name}-physical.npz"
         evidence = out / f"{name}-inference.json"
@@ -189,12 +193,12 @@ def export(which, data, sk02_path, archive, production, out, rules_review, team_
     t = pd.Index(times.astype(int)).get_indexer(indices[:, 0])
     ix = (t, indices[:, 1], indices[:, 2])
     expected = sk02[ix].copy()
-    if which == "B":
-        expected = .75 * expected + .125 * members["C02"][ix].astype("float64")
-    if which == "C":
-        expected *= .75
+    weights = WEIGHTS[which]
     if which != "A":
-        expected += (.125 if which == "B" else .25) * members["C03"][ix].astype("float64")
+        expected *= weights["SK02"]
+    for name, weight in weights.items():
+        if name != "SK02":
+            expected += weight * members[name][ix].astype("float64")
     at_zero = zero[t]
     expected[at_zero] = replacement[np.cumsum(zero)[t[at_zero]] - 1,
                                     ix[1][at_zero], ix[2][at_zero]]
@@ -212,15 +216,63 @@ def export(which, data, sk02_path, archive, production, out, rules_review, team_
     return path
 
 
+def replay(which, data, runs, out):
+    """Rebuild physical fields and verify the frozen CSV from trusted local bundles."""
+    weights = WEIGHTS[which]
+    tick = perf_counter()
+    production = runs / "phase08c-production"
+    manifest = production / "manifest.sha256"
+    if uv8.hashes(production, [manifest.name])[manifest.name] != POLICY["manifest_sha256"]:
+        raise ValueError("El manifiesto congelado de M03 cambió")
+    entries = dict(tuple(reversed(line.split(maxsplit=1))) for line in manifest.read_text().splitlines())
+    if uv8.hashes(production, entries) != entries:
+        raise ValueError("Los artefactos locales de M03 cambiaron")
+    uv8.inputs(data, uv8.read(uv8.CONFIG))
+    out.mkdir(parents=True)
+    archive = runs / "phase08b-production-sk02"
+    sk, times = sk02_runner.run(data, runs / "phase08b-production/bundles", runs / "phase08/full",
+                         runs / "phase08b-production-v2/bundles", out / "sk02", archive / "sk02.npz")
+    train = uv8.audit.load_npz(data / "train.npz", "X", "times")
+    test = uv8.audit.load_npz(data / "test.npz", "X", "times")
+    grid = uv8.audit.load_npz(data / "static.npz")
+    np.testing.assert_array_equal(times, test["times"])
+    keep = uv8.p.utc_hour(times) % 3 == 0
+    times = times[keep]
+    zero = uv8.p.utc_hour(times) == 0
+    members = {}
+    for name in tuple(weights)[1:]:
+        members[name], stamps = infer(production / name, name, train, test, grid)
+        np.testing.assert_array_equal(times, stamps)
+    with np.load(production / "Z06.npz", allow_pickle=False) as z:
+        midnight = predict_local_ridge(corners(test["X"][keep][zero], grid),
+                                       tuple(z[f"arr_{i}"] for i in range(3)))
+    field = blend(which, sk[keep], members, zero, midnight)
+    field[..., 0] = field[..., 0].clip(0, 100)
+    template = pd.read_csv(data / "sample_submission.csv", dtype=str, keep_default_na=False)
+    validation = uv8.export_csv(out / f"{NAMES[which].lower()}-regression.csv", template, field, times)
+    if validation["csv_sha256"] != POLICY["csv_sha256"][which]:
+        raise ValueError("El replay no reproduce el CSV congelado")
+    seconds = perf_counter() - tick
+    uv8.write(out / "validation.json", dict(validation, candidate=NAMES[which], seconds=seconds,
+                                           manifest_sha256=POLICY["manifest_sha256"]))
+    return field, times, grid, seconds
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("stage", choices=(*EPOCHS, *NAMES))
     cli.add_argument("--data", type=Path, default=uv8.ROOT / "data")
     cli.add_argument("--out", required=True, type=Path)
+    cli.add_argument("--replay", action="store_true", help="Reconstruct from frozen bundles")
+    cli.add_argument("--runs", type=Path, default=uv8.ROOT / ".local-runs")
     cli.add_argument("--rules-review", default="")
     cli.add_argument("--team-review", default="")
     args = cli.parse_args()
-    if args.stage in EPOCHS:
+    if args.replay:
+        if args.stage not in NAMES:
+            cli.error("--replay requires a candidate A, B or C")
+        replay(args.stage, args.data, args.runs, args.out)
+    elif args.stage in EPOCHS:
         refit(args.stage, args.data, args.out / args.stage)
     else:
         archive = (uv8.ROOT / ".local-runs/phase08b-production-sk02"
