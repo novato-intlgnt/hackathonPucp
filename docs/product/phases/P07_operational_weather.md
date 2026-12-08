@@ -1,5 +1,11 @@
 # P07 · Viabilidad meteorológica operativa
 
+**Cierre de adquisición satisfactorio, viabilidad predictiva condicionada.** El commit `a4a1099` registra seis GRIB2 adquiridos directamente de NOAA NOMADS de un mismo ciclo, 24 mensajes RH/T/U/V validados, grilla 17 × 13 con centros exactos y dos ventanas completas. Una ventana se observó disponible antes de su hora objetivo. Sigue vigente el 503 de P02 en modo operativo sin snapshot autorizado.
+
+Siguen abiertos linaje oficial de 2024, equivalencia meteorológica, validación por ciclo y horizonte, generalización de Z06, inferencia operativa, redistribución y validación de campo.
+
+Preguntas para revisión del equipo antes de cualquier contacto: ¿qué producto, versión, niveles y unidades GFS corresponden a cada variable de 2024? ¿Se pueden obtener ciclos, plazos y metadatos por hora, incluidos empalmes y ajustes? ¿Qué artefactos pueden redistribuirse y bajo qué términos?
+
 **Dictamen del 7 de diciembre de 2026 (Lima).** NOAA entregó un recorte GFS por ciclo para todo el dominio de entrada. La viabilidad predictiva de M03@1 queda pendiente. El dataset oficial identifica GFS vía Open-Meteo, pero el contrato y los NPZ no aportan linaje por hora suficiente para verificar niveles, producto y versión exactos, ciclos, plazos, empalmes ni procesamiento de 2024. El predictor exige además la huella del bloque histórico oficial. La prueba termina en adquisición y validación de insumos. [Contrato de datos](../../DATA_CONTRACT.md) · [P01](P01_weather_engine.md) · [Predictor](../../../app/weather_engine.py)
 
 P03 conserva su alcance de PWA y planificación. Esta intervención autorizada toma P07 en `develop-backend`. Inicio en `develop` y cambio a backend con ambos en `e21d731`, igual que frontend. Se verificaron `integration/i01=03eb92e`, merge `f32b1d0`, `main=697dcf8` y worktree M04 `bad1ea3`. Se conservaron cambios locales de hooks, grafo, skills, Impeccable y matriz histórica. [Flujo Git](../GIT_WORKFLOW.md) · [I01](I01_git_audit.md)
