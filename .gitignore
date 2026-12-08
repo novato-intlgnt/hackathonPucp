@@ -70,3 +70,4 @@ Desktop.ini
 .vscode/
 *.swp
 *.tmp
+/app/frontend/public/terrain-pilot/

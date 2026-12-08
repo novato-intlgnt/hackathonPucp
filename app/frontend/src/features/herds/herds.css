@@ -77,3 +77,6 @@
 .herd-panel h2, .herd-panel h3, .herd-list li { overflow-wrap: anywhere; }
 .herd-history { margin-top: 1.5rem; }
 .herd-history li { padding-block: .65rem; }
+.herd-map .terrain-canvas { height: 16rem; max-height: 55dvh; background: var(--color-moss); }
+.terrain-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.terrain-controls .button[aria-pressed=true] { background: var(--color-land); color: white; }
