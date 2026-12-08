@@ -1,0 +1,64 @@
+export const mocksEnabled = import.meta.env.VITE_ENABLE_MOCKS === 'true'
+
+type ErrorKind = 'http' | 'network' | 'timeout' | 'response' | 'pending'
+type RequestOptions = {
+  signal?: AbortSignal
+  query?: Record<string, string | number>
+  fixture?: string
+  body?: unknown
+}
+
+export class ApiError extends Error {
+  constructor(readonly kind: ErrorKind, message: string, readonly status?: number, readonly code?: string) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+export function apiUrl(path: string, origin: string) {
+  const base = (import.meta.env.VITE_API_BASE_URL?.trim() || '/api').replace(/\/+$/, '')
+  return new URL(base + path, origin)
+}
+
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const url = apiUrl(path, window.location.origin)
+  for (const [key, value] of Object.entries(options.query ?? {})) url.searchParams.set(key, String(value))
+  const timeout = new AbortController()
+  const timer = setTimeout(() => timeout.abort(), 8_000)
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout.signal]) : timeout.signal
+  const headers = new Headers({ Accept: 'application/json' })
+  if (mocksEnabled && options.fixture) headers.set('X-Pastoreo-Fixture', options.fixture)
+  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+
+  try {
+    const response = await fetch(url, {
+      signal, headers, cache: 'no-store',
+      method: options.body === undefined ? 'GET' : 'POST',
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    })
+    if (response.status === 202) {
+      throw new ApiError('pending', 'El pronóstico todavía se está preparando.', 202)
+    }
+    const body: unknown = await response.json().catch((error: unknown) => {
+      if (signal.aborted) throw error
+      return undefined
+    })
+    if (!response.ok) {
+      const failure = body as { code?: unknown; detail?: unknown } | undefined
+      throw new ApiError('http',
+        typeof failure?.detail === 'string' ? failure.detail : 'El servicio no pudo completar la consulta.',
+        response.status, typeof failure?.code === 'string' ? failure.code : undefined)
+    }
+    if (body === null || typeof body !== 'object') {
+      throw new ApiError('response', 'El servicio devolvió una respuesta ilegible.')
+    }
+    return body as T
+  } catch (error) {
+    if (options.signal?.aborted) throw options.signal.reason
+    if (timeout.signal.aborted) throw new ApiError('timeout', 'La consulta tardó demasiado.')
+    if (error instanceof ApiError) throw error
+    throw new ApiError('network', 'No se pudo establecer conexión con el servicio.')
+  } finally {
+    clearTimeout(timer)
+  }
+}

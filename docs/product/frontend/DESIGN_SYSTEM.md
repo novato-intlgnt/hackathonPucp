@@ -1,0 +1,17 @@
+# Sistema visual inicial
+
+El fondo claro, el verde de ladera y el acento de arcilla definen la identidad. La cabecera meteorológica usa curvas de nivel decorativas en CSS. El logo, la iconografía y las métricas se sirven localmente. Se usa tipografía de sistema para lectura y Georgia para títulos y cifras, evitando solicitudes de fuentes.
+
+| Grupo | Tokens y patrón |
+|---|---|
+| Superficies y texto | `paper`, `surface`, `ink`, `muted`, `land`, `moss`, `clay`, `line` |
+| Estado | `sand` y `warning` con icono y mensaje, `offline` con texto explícito, `ring` para foco |
+| Forma | Escala de 4 px, radios `card` y `control`, sombra `card` |
+| Tipografía | Sans de sistema para interfaz, serif local para jerarquía y cifras |
+| Interacción | Foco visible, controles principales de 48 px, destino activo con atributo accesible y borde |
+
+En móvil se usa barra inferior con etiquetas y área segura, y desde 48 rem una barra lateral. Las tarjetas se ajustan al espacio. Los títulos pueden ocupar varias líneas. El orden de lectura sigue el contenido. Hay enlace de salto, foco al cambiar de ruta y anuncios de carga y error. Modos, advertencias y conectividad se leen en texto. El movimiento se limita al desplazamiento directo.
+
+Componentes de F01: shell, indicador de conexión, navegación, secciones de destino, pantalla meteorológica, métricas, mensajes de carga/ausencia/error y accesos rápidos. Se usan componentes nativos con estilos compartidos. Se evaluará shadcn/ui cuando aparezcan patrones interactivos que justifiquen sus primitivas.
+
+En el visor, hora y variable se eligen con controles nativos de 48 px. La leyenda presenta intervalos fijos, unidad y muestra gris con etiqueta «Sin dato». La disponibilidad, la vigencia y las advertencias tienen texto. La consulta por coordenadas ofrece una alternativa al toque del mapa. Ajustar cobertura y cambiar de grilla prescinden de transiciones.

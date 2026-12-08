@@ -1,0 +1,109 @@
+import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from 'react'
+import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
+import { CalendarDays, House, Map, Mountain, Settings, Sprout, Wifi, WifiOff } from 'lucide-react'
+import { mocksEnabled } from '../api/http'
+import { WeatherHome } from '../features/weather/WeatherHome'
+import { scenarios } from '../features/weather/fixtures-config'
+
+const WeatherMapPage = lazy(() => import('../features/weather/WeatherMapPage'))
+
+const destinations = [
+  { to: '/', text: 'Inicio', icon: House },
+  { to: '/mapa', text: 'Mapa', icon: Map },
+  { to: '/planificador', text: 'Planificador', icon: CalendarDays },
+  { to: '/rebano', text: 'Mi rebaño', icon: Sprout },
+  { to: '/ajustes', text: 'Ajustes', icon: Settings },
+]
+
+function subscribeConnection(notify: () => void) {
+  window.addEventListener('online', notify)
+  window.addEventListener('offline', notify)
+  return () => {
+    window.removeEventListener('online', notify)
+    window.removeEventListener('offline', notify)
+  }
+}
+
+function ConnectivityIndicator() {
+  const online = useSyncExternalStore(subscribeConnection, () => navigator.onLine)
+  const Icon = online ? Wifi : WifiOff
+  return <span role="status" className="connection" data-online={online}><Icon size={17} aria-hidden="true" />
+    {online ? 'En línea' : 'Sin conexión'}
+  </span>
+}
+
+function AppShell() {
+  const { pathname, search } = useLocation()
+  const previousPath = useRef(pathname)
+  const main = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (previousPath.current !== pathname) {
+      previousPath.current = pathname
+      main.current?.focus()
+      window.scrollTo(0, 0)
+    }
+  }, [pathname])
+
+  return <div className="shell">
+    <a href="#contenido" className="skip-link" onClick={(event) => {
+      event.preventDefault()
+      main.current?.focus()
+    }}>Ir al contenido</a>
+    <header className="brand-bar">
+      <Link to="/" className="brand">
+        <span className="brand-mark"><Mountain size={27} strokeWidth={1.8} aria-hidden="true" /></span>
+        <span>Pastoreo<span className="brand-accent"> Andino</span></span>
+      </Link>
+      <div className="mobile-connection"><ConnectivityIndicator /></div>
+    </header>
+    <nav className="navigation" aria-label="Navegación principal">
+      {destinations.map(({ to, text, icon: Icon }) => (
+        <NavLink key={to} to={to === '/' || to === '/mapa' ? { pathname: to, search } : to} end={to === '/'} className="nav-link">
+          <Icon size={21} aria-hidden="true" /><span>{text}</span>
+        </NavLink>
+      ))}
+    </nav>
+    <div className="workspace">
+      <div className="desktop-connection"><ConnectivityIndicator /></div>
+      <main ref={main} id="contenido" className="content" tabIndex={-1}><Outlet /></main>
+    </div>
+  </div>
+}
+
+function SectionPage({ title, description }: { title: string; description: string }) {
+  return <>
+    <h1>{title}</h1>
+    <section className="surface mt-6 p-6">
+      <p>{description}</p>
+      <Link className="button mt-5" to="/">Consultar el tiempo</Link>
+    </section>
+  </>
+}
+
+function Preferences() {
+  return <>
+    <h1>Ajustes</h1>
+    <section className="surface mt-6 p-6">
+      <h2>Fuente de datos</h2>
+      <p>{mocksEnabled ? 'Los escenarios de prueba usan valores simulados.' : 'Consultas al servicio meteorológico configurado.'}</p>
+      {mocksEnabled && <ul className="scenario-links">
+        {Object.entries(scenarios).map(([key, text]) => (
+          <li key={key}><Link className="button" to={`/?escenario=${key}`}>{text}</Link> <Link className="button" to={`/mapa?escenario=${key}`}>Mapa<span className="sr-only"> · {text}</span></Link></li>
+        ))}
+      </ul>}
+    </section>
+  </>
+}
+
+export function App() {
+  return <Routes>
+    <Route element={<AppShell />}>
+      <Route index element={<WeatherHome />} />
+      <Route path="mapa" element={<Suspense fallback={<p role="status">Cargando visor…</p>}><WeatherMapPage /></Suspense>} />
+      <Route path="planificador" element={<SectionPage title="Planificador" description="La comparación de horarios y recorridos estará disponible en una próxima fase." />} />
+      <Route path="rebano" element={<SectionPage title="Mi rebaño" description="Aquí podrás consultar perfiles, seguimiento, geocercas e historial cuando estén disponibles." />} />
+      <Route path="ajustes" element={<Preferences />} />
+      <Route path="*" element={<SectionPage title="Página no encontrada" description="Revisa la dirección o vuelve al inicio." />} />
+    </Route>
+  </Routes>
+}

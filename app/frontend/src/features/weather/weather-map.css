@@ -1,0 +1,29 @@
+.weather-map { display: grid; gap: 1rem; }
+.map-panel { display: grid; gap: .75rem; padding: clamp(.75rem, 2vw, 1.25rem); min-width: 0; }
+.map-controls, .map-actions, .map-hour-buttons { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.map-controls > label { display: grid; gap: .25rem; min-width: 0; max-width: 100%; font-weight: 650; }
+.map-controls select, .map-controls input {
+  max-width: 100%; min-width: 0; min-height: 48px; padding: .5rem .75rem; border: 1px solid var(--color-muted);
+  border-radius: var(--radius-control); color: var(--color-ink); background: var(--color-surface);
+}
+.map-controls input { width: 9rem; }
+.map-panel button:disabled { opacity: .55; cursor: default; }
+.map-frame { isolation: isolate; border: 1px solid var(--color-line); border-radius: var(--radius-control); overflow: hidden; }
+.map-frame .leaflet-container { height: clamp(19rem, 52svh, 32rem); background: var(--color-moss); }
+.map-frame .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 48px; }
+.map-frame .leaflet-control-attribution a { text-decoration: underline; }
+.map-legend ul { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: .5rem 0; }
+.map-legend li { display: flex; align-items: center; gap: .35rem; }
+.map-legend li span { width: 1rem; height: 1rem; border: 1px solid var(--color-muted); border-radius: .125rem; }
+.map-provenance { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .5rem 1rem; }
+.map-provenance dt { font-weight: 700; }
+.map-provenance dd { overflow-wrap: anywhere; }
+.map-panel summary { cursor: pointer; font-weight: 700; padding-block: .6rem; }
+.weather-map .simulation { margin: 0; }
+.weather-map h1 { font-size: clamp(1.8rem, 5vw, 3.5rem); }
+.map-hour-buttons .button { width: 48px; height: 48px; padding: 0; justify-content: center; }
+@media (max-width: 40rem) {
+  .map-toolbar { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .map-toolbar > label:first-child { grid-column: 1 / -1; }
+}
+.map-panel .metrics { margin-block: .5rem; }
