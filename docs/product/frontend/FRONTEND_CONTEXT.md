@@ -19,3 +19,6 @@ I02 mantiene un modo real con P02 y P09 y un modo demo explícito de F03. Los bo
 F04 incorpora evaluación histórica, elección y consulta de planes por UUID. El público exterior y la conectividad intermitente son hipótesis de diseño. La integración con servicios combinados en navegador y la persistencia offline pertenecen a puertas posteriores. [Informe F04](phases/F04_planning_workspace.md)
 
 I03 verificó la compilación real en preview con los listeners locales. El planificador lista planes por rebaño y conserva la consulta por UUID. [Informe I03](../phases/I03_planning_integration.md)
+
+
+F05.3 considera jornadas a pie, conexión intermitente y uso al sol como hipótesis. La emulación ejercita tamaños y estados. La prueba de campo requiere HTTPS controlado, consentimiento y equipos autorizados. [Informe GPS](phases/F05_3_gps.md)

@@ -41,7 +41,7 @@ I03 incorporó el listado de planes y cerró la integración técnica local. F05
 
 ### F05 · Propuesta para revisión
 
-F05.1 integró shell PWA, borradores y copias explícitas. F05.2 implementa el primer tramo de la cola y conciliación en la rama frontend. La ampliación de mutaciones depende de la revisión de F05.2. [Informe F05.2](frontend/phases/F05_2_sync.md)
+F05.1 integró shell PWA, borradores y copias explícitas. F05.2 integró Outbox localmente. F05.3 registra recorridos observados en el navegador y espera revisión. F05.3.1 propone validar relieve territorial. [Cierre F05.2](frontend/phases/F05_2_acceptance.md) · [F05.3](frontend/phases/F05_3_gps.md) · [Relieve](frontend/phases/F05_3_terrain.md)
 
 | Entrega | Dependencia | Criterio de aceptación |
 | --- | --- | --- |
@@ -49,7 +49,8 @@ F05.1 integró shell PWA, borradores y copias explícitas. F05.2 implementa el p
 | Borradores e identidades | Política de privacidad y caducidad | IndexedDB versionada por operador/dispositivo. Recuperar, vencer y borrar borradores. Probar reinicio, migración, cuota y limpieza. |
 | Cola y conciliación | Contratos de borrador e idempotencia | Cada operación guarda UUID y cuerpo estable. Reintentar al volver el backend, confirmar el recibo y resolver conflictos de revisión con decisión explícita. |
 | Planes y meteorología disponibles offline | Política de retención, permisos de redistribución y espacio | Selección explícita, caducidad y borrado. Conservar huella P02, ventana y procedencia GFS. Mostrar disponibilidad y antigüedad. |
-| GPS y geocercas | Consentimiento y validación en dispositivos y campo | Flujo usable con permiso denegado, posiciones imprecisas y alertas reproducibles. Revisar por separado seguimiento en segundo plano y retención de coordenadas. |
+| F05.3 · GPS | Consentimiento y validación en dispositivos y campo | Consulta explícita, incertidumbre visible, almacenamiento local y recuperación de tramos. |
+| F05.4 · Geocercas | Revisión de F05.3 y nueva autorización | Pertenencia con incertidumbre, histéresis, permanencia y pruebas de falsos cruces. |
 | Internacionalización y quechua | Variante y revisores acordados con usuarios | Catálogo de textos, formatos locales, revisión humana y pruebas de legibilidad y desborde. |
 
 La caída de Internet puede dejar disponible el backend loopback. La caída del backend habilita solo el contenido retenido de manera explícita. Un backend disponible puede carecer del snapshot solicitado y seguir devolviendo evaluaciones históricas guardadas. Probar los tres estados por separado.

@@ -31,3 +31,6 @@ En I03 se comprob? la disposici?n del plan consultado en escritorio, m?vil y tab
 ### Planes guardados
 
 Dentro del planificador, usar un selector etiquetado y una lista de filas con separadores. Mantener objetivos táctiles de 48 px, controles nativos y estados de carga, vacío y error visibles. Mostrar por separado la fecha de guardado y la ventana histórica. Usar enlaces directos y conservar rebaño y cursor en el regreso desde el detalle.
+
+
+En Recorridos, usar acciones explícitas, precisión en metros, fecha de captura y estados de sesión en texto. Conservar los controles táctiles del sistema y dejar el centrado a la persona. Marcar los puntos aislados y dibujar cada tramo independiente. [Movilidad](phases/F05_3_gps.md)

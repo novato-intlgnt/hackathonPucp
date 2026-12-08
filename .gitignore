@@ -14,7 +14,10 @@ data/*
 *.safetensors
 /checkpoints/
 /experiments/checkpoints/
+# Incluye trayectorias/GPX privados, DEM, teselas, perfiles, bases y métricas de QA.
 /.local-runs/
+/.private-mobility/
+/.private-terrain/
 /.local/
 /benchmarks/results/
 /docs/private/

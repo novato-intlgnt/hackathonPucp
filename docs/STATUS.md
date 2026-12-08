@@ -20,4 +20,4 @@ F04 implementó el planificador histórico en `develop-frontend`, con verificaci
 
 I03 integra P03 y F04 en una rama local de revisión. [Informe I03](product/phases/I03_planning_integration.md)
 
-I03 incorporó el historial paginado y verificó recuperación tras reinicio sin replay. F05.1 pasó la verificación local y quedó integrada en develop. F05.2 incorpora la cola de trabajo en develop-frontend y tiene criterios de QA pendientes. [Informe F05.2](product/frontend/phases/F05_2_sync.md)
+I03 incorporó el historial paginado y verificó recuperación tras reinicio sin replay. F05.1 pasó la verificación local y quedó integrada en develop. F05.2 quedó integrada localmente en develop en d1e735c. F05.3 incorpora movilidad local y queda en revisión en develop-frontend. [Cierre F05.2](product/frontend/phases/F05_2_acceptance.md) · [Informe F05.3](product/frontend/phases/F05_3_gps.md)
