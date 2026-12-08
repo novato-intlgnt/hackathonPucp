@@ -21,9 +21,11 @@ const proxy = (req, res, next) => {
   }
 
   const plans = /^\/domain-api\/v1\/plans(?:\/|$)/.test(pathname)
-  const planWrite = pathname === '/domain-api/v1/plans' || pathname === '/domain-api/v1/plans/compare'
-  if (plans && req.method !== (planWrite ? 'POST' : 'GET')) {
-    res.setHeader('Allow', planWrite ? 'POST' : 'GET')
+  const planMethods = pathname === '/domain-api/v1/plans' ? ['GET', 'POST']
+    : pathname === '/domain-api/v1/plans/compare' ? ['POST'] : ['GET']
+  const planWrite = plans && planMethods.includes('POST')
+  if (plans && !planMethods.includes(req.method)) {
+    res.setHeader('Allow', planMethods.join(', '))
     return fail(405, 'method_not_allowed', 'Método no permitido.')
   }
   const write = domain && (req.method === 'POST' || req.method === 'PUT')

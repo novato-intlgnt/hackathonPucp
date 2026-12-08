@@ -60,3 +60,8 @@ def migrate_v3(db):
         result TEXT NOT NULL
     ) STRICT""")
     db.execute("PRAGMA user_version = 3")
+
+
+def migrate_v4(db):
+    db.execute("CREATE INDEX plans_herd_date ON plans(herd_id, evaluated_at DESC, id DESC)")
+    db.execute("PRAGMA user_version = 4")

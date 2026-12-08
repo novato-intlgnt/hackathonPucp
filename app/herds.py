@@ -9,7 +9,7 @@ from uuid import UUID
 
 from app.domain_geometry import geometry
 from app.domain_records import record_input
-from app.domain_schema import migrate_v2, migrate_v3
+from app.domain_schema import migrate_v2, migrate_v3, migrate_v4
 
 TERRITORIES = {"zones": "Polygon", "routes": "LineString"}
 COLLECTIONS = {"herds", "records", *TERRITORIES}
@@ -83,7 +83,9 @@ class HerdStore:
                     self.save(db, "create:herds", original["id"], request, original)
             if version in (0, 1, 2):
                 migrate_v3(db)
-            elif version != 3:
+            if version in (0, 1, 2, 3):
+                migrate_v4(db)
+            elif version != 4:
                 raise ValueError("Versión SQLite de rebaños incompatible.")
 
     def connect(self):

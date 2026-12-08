@@ -43,6 +43,8 @@ def pagination(query, collection, parent):
     allowed = {"after", "limit"}
     if collection == "routes":
         allowed.add("zone_id")
+    if collection == "plans":
+        allowed.add("herd_id")
     params = parse_qs(query, keep_blank_values=True, max_num_fields=len(allowed), errors="strict")
     if params.keys() - allowed or any(len(values) != 1 for values in params.values()):
         raise ValueError("Parámetros de listado inválidos o repetidos.")
@@ -50,6 +52,8 @@ def pagination(query, collection, parent):
     if not re.fullmatch(r"[1-9][0-9]?|100", limit):
         raise ValueError("limit debe estar entre 1 y 100.")
     after = herd_id(params["after"][0]) if "after" in params else ""
+    if collection == "plans":
+        return after, int(limit), herd_id(params.get("herd_id", [""])[0])
     return after, int(limit), params["zone_id"][0] if "zone_id" in params else parent
 
 
@@ -170,11 +174,14 @@ def server(store, port, replay=None):
             return (201 if created else 200), row
 
         def plan(self, key, query):
+            self.allowed = "GET, POST" if key is None else "POST" if key == "compare" else "GET"
+            if self.command not in self.allowed.split(", "):
+                return 405, dict(code="method_not_allowed", detail="Método no permitido.")
+            if key is None and self.command == "GET":
+                after, limit, parent = pagination(query, "plans", None)
+                return 200, plans.list(parent, after, limit)
             if query:
                 raise ValueError("La operación no admite parámetros.")
-            self.allowed = "POST" if key in (None, "compare") else "GET"
-            if self.command != self.allowed:
-                return 405, dict(code="method_not_allowed", detail="Método no permitido.")
             if self.command == "GET":
                 return 200, plans.get(key)
             status, payload = self.body(32768)

@@ -153,6 +153,36 @@ class PlanStore:
                              for role, item in territories.items()})
         return resolved
 
+    def list(self, parent, after, limit):
+        with closing(self.domain.connect()) as db:
+            db.execute("BEGIN")
+            self.domain.row(db, "herds", parent)
+            boundary = ()
+            condition = ""
+            if after:
+                cursor = db.execute(
+                    "SELECT evaluated_at FROM plans WHERE id = ? AND herd_id = ?", (after, parent)
+                ).fetchone()
+                if cursor is None:
+                    raise ValueError("Cursor fuera del listado.")
+                condition = "AND (evaluated_at, id) < (?, ?)"
+                boundary = (cursor["evaluated_at"], after)
+            rows = db.execute(f"""
+                SELECT id, herd_id, evaluated_at,
+                    json_extract(request, '$.alternatives[0].zone.id') AS zone_id,
+                    json_extract(request, '$.alternatives[0].from') AS "from",
+                    json_extract(request, '$.alternatives[0].to') AS "to",
+                    json_extract(request, '$.snapshot_id') AS forecast_id,
+                    json_extract(result, '$.results[0].status') AS status
+                FROM plans WHERE herd_id = ? {condition}
+                ORDER BY evaluated_at DESC, id DESC LIMIT ?
+                """, (parent, *boundary, limit + 1)).fetchall()
+        loaded = self.replay.id if self.replay is not None else None
+        return {
+            "plans": [dict(row, snapshot_available=loaded == row["forecast_id"]) for row in rows[:limit]],
+            "next_cursor": rows[limit - 1]["id"] if len(rows) > limit else None,
+        }
+
     def get(self, key):
         with closing(self.domain.connect()) as db:
             row = db.execute("SELECT * FROM plans WHERE id = ?", (herd_id(key),)).fetchone()
