@@ -9,3 +9,5 @@ Bloque: modo, proveedor y producto, snapshot/ciclo, grilla, tiempos estrictament
 Resultado: arreglo físico, ejes, tiempos, disponibilidad/motivo por hora, modo, fuente, huella de entrada, versión de modelo/receta/preprocesamiento/grilla y política temporal. Clip final RH [0,100], conservar precisión antes de serializar. GFS original y GFS interpolado para comparación se identifican de forma explícita. [Contrato científico](../DATA_CONTRACT.md) · [Receta](MODEL_INTEGRATION.md)
 
 P02 lee la salida física P01 sin correcciones adicionales. WRF es referencia de entrenamiento y evaluación y aporta la grilla de salida. GFS oficial 2024 aporta las entradas del replay. Los valores HTTP son predicciones experimentales M03@1 en modo histórico. La adquisición GFS externa y los pronósticos operativos tienen una puerta de validación propia. Los fixtures MSW se activan de forma explícita. [Contrato HTTP](API_CONTRACT.md)
+
+P03 consume el Replay residente de P02 por SHA-256. Los tiempos válidos y los campos físicos siguen en su representación original; la conversión y los resúmenes pertenecen al planificador. [Modelo de planificación](backend/PLANNING_MODEL.md)

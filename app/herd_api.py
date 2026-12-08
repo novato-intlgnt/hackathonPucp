@@ -11,10 +11,15 @@ from urllib.parse import parse_qs, urlsplit
 from app.domain_geometry import TopologyUnavailable
 from app.herds import HerdConflict, HerdStore, MissingRecord, TERRITORIES, herd_id
 
+from app.planning import EvaluationTimeout
+from app.planning_store import PlanStore, SnapshotUnavailable
+
 ROUTE = "/api/v1/herds"
 PREFIX = "/api/v1/"
 RESOURCE = re.compile(r"/api/v1/(herds|zones|routes)(?:/([^/]+)(/records)?)?")
+PLANS = re.compile(r"/api/v1/plans(?:/([^/]+))?")
 CONFLICTS = {
+    "territory_link_conflict": "El recorrido pertenece a otro rebaño o pastura.",
     "id_conflict": "El ID ya identifica otra operación o registro.",
     "revision_conflict": "La revisión base está desactualizada.",
     "archived_record": "El registro está archivado.",
@@ -47,7 +52,9 @@ def pagination(query, collection, parent):
     return after, int(limit), params["zone_id"][0] if "zone_id" in params else parent
 
 
-def server(store, port):
+def server(store, port, replay=None):
+    plans = PlanStore(store, replay)
+
     # shortcut: local single-user HTTP, replace or harden the edge before network deployment.
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -76,6 +83,10 @@ def server(store, port):
                     status, reply = 409, dict(code=exc.code, detail=CONFLICTS[exc.code])
                 except MissingRecord:
                     status, reply = 404, dict(code="not_found", detail="Registro o ruta inexistente.")
+                except EvaluationTimeout:
+                    status, reply = 503, dict(code="evaluation_timeout", detail="Reduzca las alternativas o la ventana.")
+                except SnapshotUnavailable:
+                    status, reply = 503, dict(code="snapshot_unavailable", detail="Snapshot histórico no disponible.")
                 except TopologyUnavailable:
                     status, reply = 503, dict(code="topology_unavailable", detail="Instale el soporte de topología de pasturas.")
                 except TimeoutError:
@@ -108,6 +119,9 @@ def server(store, port):
             target = urlsplit(self.path)
             if target.scheme or target.netloc or target.fragment:
                 raise ValueError("Ruta inválida.")
+            plan = PLANS.fullmatch(target.path)
+            if plan:
+                return self.plan(plan[1], target.query)
             match = RESOURCE.fullmatch(target.path)
             if match is None:
                 raise MissingRecord
@@ -145,6 +159,27 @@ def server(store, port):
                 self.location = f"{PREFIX}{collection}/{row['id']}"
             return (201 if created else 200), row
 
+        def plan(self, key, query):
+            if query:
+                raise ValueError("La operación no admite parámetros.")
+            self.allowed = "POST" if key in (None, "compare") else "GET"
+            if self.command != self.allowed:
+                return 405, dict(code="method_not_allowed", detail="Método no permitido.")
+            if self.command == "GET":
+                return 200, plans.get(key)
+            status, payload = self.body(32768)
+            if status != 200:
+                return status, payload
+            # Saved requests may still be replayed when the NPZ is unavailable.
+            if replay is None and key == "compare":
+                raise SnapshotUnavailable
+            if key == "compare":
+                return 200, plans.execute(payload)
+            created, plan = plans.execute(payload, save=True)
+            if created:
+                self.location = f"{PREFIX}plans/{plan['id']}"
+            return (201 if created else 200), plan
+
         def body(self, limit):
             if self.headers.get_content_type() != "application/json":
                 return 415, dict(code="unsupported_media_type", detail="Use application/json UTF-8.")
@@ -169,12 +204,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=Path(".local-runs/pastoreo-domain/herds.sqlite3"))
     parser.add_argument("--port", type=int, default=8001)
+    parser.add_argument("--replay", type=Path, help="NPZ histórico autorizado de M03@1.")
     args = parser.parse_args()
     try:
         store = HerdStore(args.database)
     except (OSError, sqlite3.Error, ValueError):
         parser.exit(1, "No se pudo abrir o inicializar la base de dominio.\n")
-    with server(store, args.port) as http:
+    replay = None
+    if args.replay:
+        try:
+            from app.weather_api import Replay
+
+            replay = Replay(args.replay)
+        except (ImportError, OSError, ValueError, KeyError):
+            parser.exit(1, "No se pudo cargar el replay histórico autorizado.\n")
+    with server(store, args.port, replay) as http:
         print(f"Dominio en http://127.0.0.1:{http.server_port}{PREFIX}", flush=True)
         try:
             http.serve_forever()

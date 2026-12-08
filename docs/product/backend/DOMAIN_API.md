@@ -58,7 +58,7 @@ Las rutas de la tabla llevan el prefijo `/api`. Listados y detalles siguen las r
 | /v1/herds/{id} | PUT cambia `name` o archiva. La cantidad se actualiza mediante un registro de manejo |
 | /v1/herds/{id}/records | GET `{records,next_cursor}` aun con el rebaño archivado. POST `id,kind,observed_at`, más `head_count,base_version` para `count` o `text` para `observation` |
 
-Territorio conserva `Versioned<Geometry>` / `Versioned<Line>`, con revisión decimal positiva en cadena, fechas de ciclo de vida y `source: 'manual'`. Los vínculos omitidos equivalen a null. Las altas territoriales repiten semántica y Location de P08. El filtro `domain` se difiere a P03 y hoy devuelve 422. [Validación y alcance geográfico](../GEO_DATA_CONTRACT.md)
+Territorio conserva `Versioned<Geometry>` / `Versioned<Line>`, con revisión decimal positiva en cadena, fechas de ciclo de vida y `source: 'manual'`. Los vínculos omitidos equivalen a null. Las altas territoriales repiten semántica y Location de P08. El filtro `domain` continúa diferido y devuelve 422. [Validación y alcance geográfico](../GEO_DATA_CONTRACT.md)
 
 PUT recibe exactamente `{operation_id,base_version,changes}`. La revisión tiene el mismo tipo que la del recurso. Los cambios incluyen uno o más campos editables, o exclusivamente `{archived:true}`. Éxito 200 con el registro resultante. Los reintentos reconocidos devuelven su resultado original aunque haya revisiones posteriores. Un registro archivado conserva detalle y referencias. Nuevos vínculos hacia destinos archivados reciben `archived_record`.
 
@@ -70,4 +70,4 @@ Host debe coincidir con `127.0.0.1:<puerto>` y Origin, si está presente, con el
 
 ## Operaciones propuestas y diferidas
 
-La planificación reserva `/v1/plans` y `/v1/plans/compare` como propuestas. P03 conserva el filtro territorial `domain`, las referencias a revisiones de pasturas y recorridos, y los snapshots meteorológicos. I02 consume las operaciones P08 y P09 de las tablas anteriores por `/domain-api/v1/` en Vite local. La API del dominio conserva `/api/v1/` en el listener P09. [Integración I02](../phases/I02_livestock_integration.md)
+P03 implementa `POST /v1/plans`, `POST /v1/plans/compare` y `GET /v1/plans/{id}` con soporte histórico y persistencia local. [Contrato P03](PLANNING_API.md) I02 consume las operaciones P08 y P09 de las tablas anteriores por `/domain-api/v1/` en Vite local. La API del dominio conserva `/api/v1/` en el listener P09. [Integración I02](../phases/I02_livestock_integration.md)

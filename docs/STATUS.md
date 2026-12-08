@@ -13,3 +13,5 @@ Cotejar Kaggle con acceso autenticado y resolver permisos de pesos y derivados a
 I02 integró F03 y P09 en `develop` después de verificar el proxy, el replay privado y la persistencia ganadera y territorial en local. [Informe P09](product/phases/P09_livestock_persistence.md)
 
 [Estado de integración I02](product/phases/I02_livestock_integration.md)
+
+P03 queda en revisión técnica de equipo con planificación histórica, comparación y planes locales. [Informe P03](product/phases/P03_planning_engine.md)

@@ -35,3 +35,5 @@ Un registro de manejo guarda `observed_at` aportado por la persona, separado de 
 | Programar, comparar alternativas, sincronizar, obtener trazas | P03 para planificación y datos offline de planes. F05 se reserva para recuperar necesidades de sincronización frontend, con alcance por acordar. GPS sujeto a piloto |
 
 La creación conserva ID durante reintentos. SQLite guarda la solicitud normalizada y la respuesta original en la misma transacción que cada alta. Para mutaciones futuras, deduplicar por ámbito e ID de operación en la misma transacción que verifica la revisión y escribe los cambios. Tras un 409 el cliente conserva las entradas y pide resolver la revisión. Las fechas del dispositivo carecen de autoridad sobre la revisión. La futura base offline del navegador es independiente de SQLite en el servidor.
+
+El plan guardado P03 tiene UUID v4 inmutable y fecha UTC. Conserva solicitud, proyección territorial, versiones y evaluación en SQLite v3. El rebaño permanece referenciado por ID y revisión; su número de cabezas queda fuera de las variables. [API P03](PLANNING_API.md)

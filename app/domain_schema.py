@@ -48,3 +48,15 @@ def migrate_v2(db):
     for statement in V2:
         db.execute(statement)
     db.execute("PRAGMA user_version = 2")
+
+
+def migrate_v3(db):
+    db.execute("""CREATE TABLE plans (
+        id TEXT PRIMARY KEY NOT NULL,
+        herd_id TEXT NOT NULL REFERENCES herds(id),
+        evaluated_at TEXT NOT NULL,
+        request TEXT NOT NULL,
+        inputs TEXT NOT NULL,
+        result TEXT NOT NULL
+    ) STRICT""")
+    db.execute("PRAGMA user_version = 3")
