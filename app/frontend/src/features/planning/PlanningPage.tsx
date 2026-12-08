@@ -81,6 +81,19 @@ function SavedPlans({ fixture }: { fixture?: string }) {
       {herdCursor && <button className="button" onClick={() => setHerdCursor(null)}>Primeros rebaños</button>}
       {herds.data?.next_cursor && <button className="button" onClick={() => setHerdCursor(herds.data.next_cursor)}>Más rebaños</button>}
     </div>
+    <details>
+      <summary>Buscar un rebaño por identificador</summary>
+      <form onSubmit={(event) => {
+        event.preventDefault()
+        const id = String(new FormData(event.currentTarget).get('herd') ?? '')
+        if (uuidV4.test(id)) browse(id)
+      }}>
+        <label>Identificador del rebaño activo o archivado
+          <input name="herd" required pattern={uuidV4.source} spellCheck={false} autoCapitalize="none" />
+        </label>
+        <button className="button">Consultar sus planes</button>
+      </form>
+    </details>
     {herd && !uuidV4.test(herd) && <p role="alert">Elige un identificador de rebaño válido.</p>}
     {page.isLoading && <p role="status">Consultando planes…</p>}
     {page.isError && <><p role="alert">{planningError(page.error)}</p>
