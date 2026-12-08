@@ -26,6 +26,16 @@ async function mount() {
       </QueryClientProvider>
     </StrictMode>,
   )
+
+  if (import.meta.env.PROD && !mocksEnabled && 'serviceWorker' in navigator) {
+    const manifest = document.createElement('link')
+    manifest.rel = 'manifest'
+    manifest.href = '/manifest.webmanifest'
+    document.head.append(manifest)
+    void navigator.serviceWorker.register('/pastoreo-worker.js', { updateViaCache: 'none' }).catch((error: unknown) => {
+      console.warn('No se pudo preparar la apertura sin conexión.', error)
+    })
+  }
 }
 
 mount().catch(() => {
