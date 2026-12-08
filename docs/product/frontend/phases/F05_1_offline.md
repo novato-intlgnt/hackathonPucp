@@ -1,5 +1,7 @@
 # F05.1 · Aplicación y trabajo local
 
+**Integrada localmente en `3e9109f`.** La auditoría de entrada a F05.2 repitió las verificaciones críticas en un árbol dedicado antes del fast-forward de develop y develop-backend. [Cierre y evidencias](F05_2_sync.md#qa-y-alcance-de-revisión)
+
 Base I03: `c47f990` en `develop-frontend`. Alcance de un operador en un origen estable. P03 conserva su alcance original.
 
 ## Capacidades

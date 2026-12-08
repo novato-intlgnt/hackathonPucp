@@ -2,6 +2,8 @@
 
 F05.1 adopta almacenamiento explícito en el navegador y mantiene SQLite como fuente de verdad del dominio. [Decisión F05.1](product/frontend/phases/F05_1_offline.md)
 
+F05.2 registra la intención confirmada en IndexedDB antes de escribir. El operador decide cuándo volver a enviar y el cliente usa el recibo idempotente para conciliar. El estado vigente se consulta mediante GET. [Decisión F05.2](product/frontend/phases/F05_2_sync.md)
+
 | ID | Estado | Decisión | Justificación / evidencia |
 |---|---|---|---|
 | D001 | ACCEPTED | Priorizar aprendizaje residual espacio-temporal | Dirección del equipo; starter residual climatológico. No implica superioridad demostrada. |

@@ -2,6 +2,8 @@
 
 El build real F05.1 emite un worker de shell con inventario cerrado. La demo usa otro origen. Las copias se guardan en IndexedDB por acción explícita. [Contrato local](phases/F05_1_offline.md#contrato-local)
 
+F05.2 agrega un almacén Outbox en IndexedDB v2. Las escrituras habilitadas esperan la transacción local y conservan los bytes del POST. Ajustes permite conciliar resultados inciertos con los recibos existentes. [Contrato Outbox](phases/F05_2_sync.md#contrato-local)
+
 | Ruta bajo `app/frontend/` | Responsabilidad |
 |---|---|
 | `src/app/` | Arranque, providers, shell, rutas y tokens CSS |

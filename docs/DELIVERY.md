@@ -103,3 +103,5 @@ La validación combinada de planificación queda registrada en el [informe I03](
 El historial I03 usa SQLite v4 y conserva el replay privado y el núcleo científico. La evidencia de integración y los criterios pendientes se registran en el [informe I03](product/phases/I03_planning_integration.md).
 
 F05.1 registra compilaciones, desconexión, privacidad y límites de revisión en [el informe frontend](product/frontend/phases/F05_1_offline.md).
+
+F05.1 quedó integrada localmente en `3e9109f`. F05.2 registra matriz contractual, Outbox, migración IndexedDB v2 y QA de conciliación en su rama frontend. [Informe F05.2](product/frontend/phases/F05_2_sync.md)

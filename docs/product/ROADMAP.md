@@ -41,7 +41,7 @@ I03 incorporó el listado de planes y cerró la integración técnica local. F05
 
 ### F05 · Propuesta para revisión
 
-F05.1 reúne shell PWA, borradores y copias explícitas. Su verificación está en curso. F05.2 conserva la cola y conciliación como propuesta separada. [Informe F05.1](frontend/phases/F05_1_offline.md)
+F05.1 integró shell PWA, borradores y copias explícitas. F05.2 implementa el primer tramo de la cola y conciliación en la rama frontend. La ampliación de mutaciones depende de la revisión de F05.2. [Informe F05.2](frontend/phases/F05_2_sync.md)
 
 | Entrega | Dependencia | Criterio de aceptación |
 | --- | --- | --- |
