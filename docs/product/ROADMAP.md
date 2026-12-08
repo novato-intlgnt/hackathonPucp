@@ -37,7 +37,7 @@ Alternar frontend, backend e integración según necesidades verificadas. Manten
 
 **Frontend · F04.** Flujo histórico de evaluación, comparación y consulta por UUID. Revisión local del equipo antes de una eventual autorización I03. [F04](frontend/phases/F04_planning_workspace.md)
 
-I03 incorporó el listado de planes y sigue en revisión. F05 requiere el cierre de I03 y autorización propia. [Informe I03](phases/I03_planning_integration.md)
+I03 incorporó el listado de planes y cerró la integración técnica local. F05 requiere autorización propia. [Informe I03](phases/I03_planning_integration.md)
 
 ### F05 · Propuesta para revisión
 

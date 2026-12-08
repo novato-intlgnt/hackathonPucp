@@ -1,6 +1,6 @@
 # I03 · Integración local de planificación histórica
 
-**Estado en revisión.** Planes guardados por rebaño, recuperación tras reinicio y reintento idempotente verificados con servicios locales. Se resolvieron los avisos npm. En la prueba hipotética a 128 kbps, la comparación grande agotó el timeout de cliente con y sin gzip.
+**Cierre técnico local completado.** Planes guardados por rebaño, recuperación tras reinicio y reintento idempotente verificados con servicios locales. Se resolvieron los avisos npm. En la prueba hipotética a 128 kbps, la comparación grande agotó el timeout de cliente con y sin gzip.
 
 La rama `integration/i03` reúne P02, P03, P09, F04 y SQLite v3. El frontend compilado emplea el proxy de origen común. P02 escucha en 8000 y el dominio en 8001, ambos en loopback. Preview en 4173 sirve para QA local. El dominio lee el NPZ fijado de M03@1 y conserva la huella de P02, la procedencia GFS y la evaluación persistida.
 
@@ -97,4 +97,6 @@ Base `6faefe0`, I02 `b5015d5`, backend `cec8717`, frontend `2b49527`, main `697d
 
 Commits locales de contrato y backend `562280a`, interfaz `c7d0698`, regresiones `0b1626a`, foco `fefb6cd` y `19cbad8`, búsqueda de archivados `f9ea17d`, dependencias `d6868d1` y rendimiento `726dc49`.
 
-Impeccable guió la extensión del planificador con el sistema existente. Ponytail guió la reutilización de SQLite, proxy y negociación HTTP. Quedan comprobaciones de accesibilidad, validación de campo, CI remoto y ejecución nativa macOS Intel, Apple Silicon y Linux. I03 sigue en revisión y no habilita F05. Merge a develop y sincronización sujetos a aceptación.
+Impeccable guió la extensión del planificador con el sistema existente. Ponytail guió la reutilización de SQLite, proxy y negociación HTTP. `develop` integró `9334c3f` por fast-forward desde `6faefe0`. En ese árbol pasaron 58 pruebas Python con el replay autorizado, instalación npm limpia, 37 pruebas frontend, build real y smokes de preview, I02 y F04. En Chrome se repitió el guardado, reintento idempotente, listado y detalle. Se recuperaron dos planes tras reiniciar sin replay y SQLite pasó integridad y claves foráneas. Evidencia en `develop-9334c3f.txt` y `list-b52vlC/`. La apertura de 2.450 celdas tomó 119 ms en esta pasada. Los listeners de QA se cerraron.
+
+`develop-frontend` y `develop-backend` se sincronizaron por fast-forward. Se conservaron los cambios locales de sus árboles. `main` permanece en `697dcf8`. El prompt y los artefactos de QA siguen excluidos. La revisión del equipo, validación con productores, hardware móvil, zoom nativo, lector de pantalla, CI remoto, verificación nativa macOS Intel, Apple Silicon y Linux, y meteorología operativa siguen pendientes. F05 queda preparada para revisión y requiere autorización propia antes de comenzar.
