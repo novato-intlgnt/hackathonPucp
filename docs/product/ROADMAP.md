@@ -17,6 +17,7 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 2. **Backend · P02.** Servicio HTTP de replay privado validado en I01 para catálogo, grilla y punto sobre la salida física de P01. [Estado backend](backend/STATUS.md)
 3. **Integración · I01.** Integración vertical de replay histórico con evidencia en navegador. [Informe I01](phases/I01_weather_integration.md)
 4. **Intervención propuesta · Meteorología operativa.** Cotejar GFS, estática y Z06 bajo autorización separada. Coordinar la puerta de permisos y la validación de campo.
+5. **Frontend · F03.** Mi rebaño implementa alta y consultas según P08. Pasturas y Recorridos tienen prototipos de sesión en demo. Revisar la experiencia y acordar el alcance de I02 bajo autorización propia. [Informe F03](frontend/phases/F03_livestock_workspace.md)
 
 Frontend usa `develop-frontend`, backend usa `develop-backend` y las integraciones usan `integration/*`. `develop` recibe integraciones aceptadas. [Flujo Git](GIT_WORKFLOW.md)
 

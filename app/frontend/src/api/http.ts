@@ -2,6 +2,7 @@ export const mocksEnabled = import.meta.env.VITE_ENABLE_MOCKS === 'true'
 
 type ErrorKind = 'http' | 'network' | 'timeout' | 'response' | 'pending'
 type RequestOptions = {
+  urlFor?: typeof apiUrl
   signal?: AbortSignal
   query?: Record<string, string | number>
   fixture?: string
@@ -20,8 +21,13 @@ export function apiUrl(path: string, origin: string) {
   return new URL(base + path, origin)
 }
 
+export function domainUrl(path: string, origin: string) {
+  const base = (import.meta.env.VITE_DOMAIN_API_BASE_URL?.trim() || '/api').replace(/\/+$/, '')
+  return new URL(base + path, origin)
+}
+
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const url = apiUrl(path, window.location.origin)
+  const url = (options.urlFor ?? apiUrl)(path, window.location.origin)
   for (const [key, value] of Object.entries(options.query ?? {})) url.searchParams.set(key, String(value))
   const timeout = new AbortController()
   const timer = setTimeout(() => timeout.abort(), 8_000)

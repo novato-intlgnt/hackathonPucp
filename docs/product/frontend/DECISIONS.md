@@ -1,5 +1,7 @@
 # Decisiones frontend · en revisión
 
+- F03 mantiene cinco destinos y reúne las vistas ganaderas y territoriales en Mi rebaño. Usar un UUID estable al repetir un alta con el mismo contenido y resolver conflictos con una acción explícita. [Contrato fijado y verificación](phases/F03_livestock_workspace.md)
+
 | ID | Decisión |
 |---|---|
 | F-D01 | Aplicación autónoma React y TypeScript estricto, Vite, Tailwind 4, React Router y TanStack Query. Lucide aporta iconos y Vitest verifica transporte y fixtures. |

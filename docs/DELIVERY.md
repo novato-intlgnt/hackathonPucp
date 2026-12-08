@@ -68,6 +68,8 @@ La suite pasó 32 pruebas. Se verificaron el rechazo de evidencia alterada y la 
 
 ## Checklist
 
+F03 registra verificación frontend y evidencia sintética de Mi rebaño en la rama de frontend. La integración posterior requiere alcance aprobado. [Informe F03](product/frontend/phases/F03_livestock_workspace.md)
+
 I01 verificó Inicio → Mapa → punto con el replay privado y contrastó grilla, procedencia, tiempos de respuesta y conectividad limitada. El cierre técnico cubre replay histórico. [Informe I01](product/phases/I01_weather_integration.md)
 
 - [x] Conservar política competitiva, respaldo y trazabilidad científica.

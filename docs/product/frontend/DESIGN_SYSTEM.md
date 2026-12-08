@@ -1,5 +1,7 @@
 # Sistema visual inicial
 
+En Mi rebaño, las listas usan filas separadas con nombre y cantidad. Los formularios preservan etiquetas visibles y errores asociados. Las acciones principales heredan ladera y los avisos combinan texto y color. La navegación móvil redistribuye destinos completos al ampliar texto. [Aplicación en F03](phases/F03_livestock_workspace.md)
+
 El fondo claro, el verde de ladera y el acento de arcilla definen la identidad. La cabecera meteorológica usa curvas de nivel decorativas en CSS. El logo, la iconografía y las métricas se sirven localmente. Se usa tipografía de sistema para lectura y Georgia para títulos y cifras, evitando solicitudes de fuentes.
 
 | Grupo | Tokens y patrón |

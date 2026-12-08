@@ -1,0 +1,70 @@
+.herd-workspace { max-width: 62rem; }
+.herd-intro { padding-block: .5rem 1rem; }
+.herd-intro h1 { letter-spacing: -.035em; }
+
+.herd-tabs {
+  display: flex; flex-wrap: wrap; gap: .35rem 1.25rem; margin-block: .5rem 1.25rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.herd-tabs a {
+  display: inline-flex; align-items: center; gap: .45rem; min-height: 48px;
+  padding: .4rem .3rem; color: var(--color-muted); font-weight: 700; border-bottom: 3px solid transparent;
+}
+.herd-tabs a[aria-current="page"] { color: var(--color-land); border-color: var(--color-land); }
+.herd-panel {
+  background: var(--color-surface); border: 1px solid var(--color-line);
+  border-radius: var(--radius-card); padding: clamp(1rem, 3vw, 1.75rem);
+}
+.herd-panel-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: .75rem 1.5rem; margin-bottom: 1rem;
+}
+.herd-panel-header p, .herd-context { color: var(--color-muted); margin-top: .35rem; max-width: 58ch; }
+.herd-narrow { max-width: 36rem; }
+.herd-back { margin-bottom: .9rem; }
+.herd-list { border-top: 1px solid var(--color-line); }
+.herd-list li { border-bottom: 1px solid var(--color-line); }
+.herd-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  min-height: 72px; padding: .75rem .5rem; width: 100%; text-align: start; color: var(--color-land);
+}
+.herd-row strong { display: block; }
+.herd-row span span { display: block; color: var(--color-muted); margin-top: .2rem; }
+.herd-pagination, .herd-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-top: 1rem; }
+.herd-feedback { padding-block: 1rem; }
+.herd-feedback h3, .herd-feedback p { margin-block: .35rem; }
+.herd-notice { background: var(--color-moss); color: var(--color-land); padding: .55rem .75rem; border-radius: var(--radius-control); margin-block: .65rem; }
+.herd-context { margin-bottom: 1rem; }
+.herd-form { margin-top: 1rem; }
+.herd-form label { display: block; font-weight: 750; margin-top: 1rem; }
+.herd-form label span { color: var(--color-muted); font-weight: 500; }
+.herd-form input, .herd-form textarea {
+  display: block; width: 100%; min-height: 48px; font-size: max(16px, 1rem);
+  margin-top: .35rem; padding: .55rem .7rem;
+  background: var(--color-surface); border: 1px solid var(--color-muted); border-radius: var(--radius-control);
+}
+.herd-form [aria-invalid="true"] { border-color: var(--color-offline); }
+.herd-form [readonly] { background: var(--color-paper); }
+.herd-form p { margin-top: .35rem; }
+.herd-field-error { color: var(--color-offline); }
+.herd-notice.herd-field-error { background: var(--color-sand); }
+.herd-workspace .button { min-height: 48px; touch-action: manipulation; }
+.herd-workspace .herd-primary { background: var(--color-land); color: white; border-color: var(--color-land); }
+.herd-workspace .herd-primary:disabled { opacity: .72; cursor: wait; }
+.herd-workspace .button:active, .herd-row:active { background: var(--color-moss); color: var(--color-land); }
+@media (hover: hover) {
+  .herd-row:hover, .herd-tabs a:hover { background: var(--color-moss); }
+  .herd-workspace .herd-primary:hover:not(:disabled) { background: #285849; }
+}
+.herd-facts { display: flex; flex-wrap: wrap; gap: .9rem 1.75rem; margin-top: 1rem; }
+.herd-facts dt { color: var(--color-muted); }
+.herd-facts dd { font-weight: 700; }
+.herd-editor { max-width: 44rem; }
+.herd-editor h3 { margin-block: .75rem .35rem; }
+.herd-editor section { margin-top: 1rem; }
+.herd-map { margin-block: .75rem; border-radius: var(--radius-control); overflow: hidden; border: 1px solid var(--color-line); isolation: isolate; }
+.herd-map .leaflet-container { height: 16rem; max-height: 55dvh; background: var(--color-moss); }
+.herd-map .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 48px; }
+.herd-map .leaflet-control-zoom a:focus-visible { outline: 3px solid var(--color-ring); outline-offset: -4px; }
+.herd-editor summary { min-height: 48px; padding-block: .6rem; cursor: pointer; }
+.herd-vertices { list-style: decimal; padding-inline-start: 1.75rem; }
