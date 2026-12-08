@@ -1,4 +1,4 @@
-﻿import { ApiError, domainUrl, request } from '../../api/http'
+import { ApiError, domainUrl, request } from '../../api/http'
 import { localTransaction } from '../../app/local-db'
 import { classify, exclusive, OutboxError } from '../../app/outbox'
 import { observedSerializerVersion, serializeObservedV1, type ObservedConsent } from './observed-serializer'
@@ -32,7 +32,8 @@ const fix = async (id: string, selection: ObservedConsent) => {
 // Mobility owns its view lock before taking Outbox. Outbox never takes the mobility lock.
 export const prepareObserved = (id: string, selection: ObservedConsent) => exclusive(async () => {
   const existing = await observedOperation(id)
-  if (existing && !['failed', 'conflict'].includes(existing.state)) return
+  if (existing && (!['failed', 'conflict'].includes(existing.state) ||
+    ['observed_deleted', 'id_conflict'].includes(existing.failure?.code ?? ''))) return
   const { sha256 } = await fix(id, selection)
   await persist({ id: key(id), identity: id, serializer: observedSerializerVersion, selection, sha256, state: 'pending', attempts: 0 })
 })
@@ -57,8 +58,12 @@ export const sendObserved = (id: string, signal: AbortSignal, progress: (text: s
   if (op.retryAt && op.retryAt > Date.now()) throw new OutboxError('Espera unos segundos antes de reintentar.')
   progress('Verificando el recorrido…')
   const { bytes, sha256 } = await fix(id, op.selection)
-  if (op.serializer !== observedSerializerVersion || sha256 !== op.sha256)
-    throw new OutboxError('La huella local cambió. Se requiere revisar la intención original.')
+  if (op.serializer !== observedSerializerVersion || sha256 !== op.sha256) {
+    await persist({ ...op, state: op.attempts ? 'uncertain' : 'failed', failure: { code: 'local_hash_changed' } })
+    throw new OutboxError(op.attempts
+      ? 'La huella local cambió tras un intento. Conserva el recorrido mientras revisas su estado en el servidor.'
+      : 'La huella local cambió. Revisa el recorrido y confirma una nueva intención.')
+  }
   let body = new Blob([bytes], { type: 'application/json' })
   let gzip = false
   if (typeof CompressionStream !== 'undefined') {
