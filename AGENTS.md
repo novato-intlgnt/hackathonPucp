@@ -27,4 +27,4 @@ Rules:
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
 
-I03 integr? P03 y F04 en una rama local de revisi?n. Consultar resultados y bloqueos antes del merge o de iniciar F05. [Informe I03](docs/product/phases/I03_planning_integration.md)
+I03 completó el cierre técnico local. F05.1 está autorizada en develop-frontend. Consultar pruebas, privacidad y bloqueos antes de integrar o iniciar F05.2. [Informe F05.1](docs/product/frontend/phases/F05_1_offline.md)

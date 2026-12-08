@@ -1,5 +1,7 @@
 # Frontend · Pastoreo Andino
 
+F05.1 añade borradores y copias seleccionadas en el perfil del navegador. La red detectada por el navegador es una señal auxiliar y cada consulta informa la disponibilidad del servicio. [Informe F05.1](phases/F05_1_offline.md)
+
 Mi rebaño agrupa alta y consulta de rebaños con Pasturas y Recorridos como vistas internas. Distinguir capacidades persistidas de propuestas de sesión. [Informe F03](phases/F03_livestock_workspace.md)
 
 F00/F01 abre la interfaz web para consultar el tiempo antes de escoger cuándo y por dónde pastorear. El punto de referencia es ilustrativo. F02 incorpora la consulta geoespacial por hora y por punto, con fixtures independientes del backend. Comunidad, especies, lugares y frases en quechua se acordarán con el piloto.

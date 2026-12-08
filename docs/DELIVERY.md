@@ -101,3 +101,5 @@ La evidencia local de planificación histórica, pruebas, huellas de referencia 
 La validación combinada de planificación queda registrada en el [informe I03](product/phases/I03_planning_integration.md).
 
 El historial I03 usa SQLite v4 y conserva el replay privado y el núcleo científico. La evidencia de integración y los criterios pendientes se registran en el [informe I03](product/phases/I03_planning_integration.md).
+
+F05.1 registra compilaciones, desconexión, privacidad y límites de revisión en [el informe frontend](product/frontend/phases/F05_1_offline.md).

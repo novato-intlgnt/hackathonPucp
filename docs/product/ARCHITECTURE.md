@@ -1,5 +1,7 @@
 # Arquitectura y auditoría del repositorio
 
+F05.1 agrega apertura local con shell precacheado y copias explícitas en IndexedDB. P02, P03 y SQLite siguen detrás del proxy. [Arquitectura offline](frontend/phases/F05_1_offline.md)
+
 ## Inventario P00
 
 | Ubicación | Hallazgo y destino |
