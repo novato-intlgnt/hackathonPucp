@@ -54,6 +54,7 @@ function ForecastDetails({ forecast, fixture }: { forecast: Forecast; fixture?: 
       <span className="mode">{modeLabel[forecast.mode]}</span>
       <time dateTime={forecast.valid_from}><Clock3 size={16} aria-hidden="true" />{limaDate(forecast.valid_from)} · Lima</time>
     </div>
+    {forecast.mode === 'historical' && <p>Predicción para la fecha indicada. Cada valor representa una celda de {forecast.grid.resolution_km} km.</p>}
     {forecast.freshness === 'stale' && <p className="stale" role="status"><CircleAlert size={18} aria-hidden="true" /> Pronóstico desactualizado</p>}
     {point.isError && <QueryError error={point.error} retry={() => void point.refetch()} />}
     {point.isPending && <Feedback title="Cargando mediciones…" detail="Consultando el pronóstico para el punto de referencia." />}
@@ -75,6 +76,7 @@ export function WeatherHome() {
   const blocks = catalog.data?.forecasts ?? []
   const frame = availableFrames(blocks).find(({ forecast, validAt }) =>
     forecast.forecast_id === params.get('bloque') && validAt === params.get('hora'))
+  const unavailableHour = !frame && (params.has('bloque') || params.has('hora'))
   const forecast = frame ? { ...frame.forecast, valid_from: frame.validAt } : blocks[0]
 
   return <>
@@ -97,7 +99,9 @@ export function WeatherHome() {
         <div className="weather-body">
           {catalog.isError && <QueryError error={catalog.error} retry={() => void catalog.refetch()} />}
           {catalog.isPending && <Feedback title="Buscando el pronóstico…" detail="Consultando los bloques disponibles." />}
-          {catalog.isSuccess && (forecast
+          {catalog.isSuccess && (unavailableHour
+            ? <Feedback title="Hora del enlace no disponible" detail="Abre el mapa y elige una hora del catálogo." />
+            : forecast
             ? <ForecastDetails key={forecast.forecast_id} forecast={forecast} fixture={fixture} />
             : <Feedback title="Sin pronósticos disponibles" detail="El servicio todavía no tiene un bloque para este modo y dominio." />)}
         </div>

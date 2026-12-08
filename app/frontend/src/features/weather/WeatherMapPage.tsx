@@ -52,13 +52,16 @@ function PointResult({ forecast, validAt, point, fixture }: {
 
 function Viewer({ frames, fixture }: { frames: ReturnType<typeof availableFrames>; fixture?: string }) {
   const [params, setParams] = useSearchParams()
-  const index = Math.max(0, frames.findIndex(({ forecast, validAt }) =>
-    forecast.forecast_id === params.get('bloque') && validAt === params.get('hora')))
+  const selectedIndex = frames.findIndex(({ forecast, validAt }) =>
+    forecast.forecast_id === params.get('bloque') && validAt === params.get('hora'))
+  const unavailableHour = selectedIndex < 0 && (params.has('bloque') || params.has('hora'))
+  const index = Math.max(0, selectedIndex)
   const { forecast, validAt } = frames[index]
   const [point, setPoint] = useState<LonLat>()
   const [variable, setVariable] = useState<WeatherLayer>('T')
-  const grid = useQuery(weatherQueries.grid(forecast.forecast_id,
-    { bbox: forecast.grid.bbox ?? worldBounds, valid_at: validAt, variables: gridVariables }, fixture))
+  const grid = useQuery({ ...weatherQueries.grid(forecast.forecast_id,
+    { bbox: forecast.grid.bbox ?? worldBounds, valid_at: validAt, variables: gridVariables }, fixture),
+    enabled: !unavailableHour })
   const data = grid.data
   const coverage = data && centerCoverage(data)
   const scale = scales[variable]
@@ -74,12 +77,16 @@ function Viewer({ frames, fixture }: { frames: ReturnType<typeof availableFrames
       return updated
     }, { replace: true })
   }
+  if (unavailableHour) return <section className="surface map-panel">
+    <Feedback title="Hora del enlace no disponible" detail="Esa selección no figura en el catálogo meteorológico." />
+    <div><button className="button" onClick={() => choose(0)}>Ir a la primera hora disponible</button></div>
+  </section>
   return <>
     <section className="surface map-panel" aria-label="Visor de grilla meteorológica">
       <div className="map-controls map-toolbar">
         <label>Hora válida en Lima<select value={index} onChange={(event) => choose(Number(event.target.value))}>
           {frames.map(({ forecast: block, validAt: hour }, i) =>
-            <option key={block.forecast_id + hour} value={i}>{limaDate(hour)} · {block.model ?? block.source}</option>)}
+            <option key={block.forecast_id + hour} value={i}>{limaDate(hour, true)} · {block.model ?? block.source}</option>)}
         </select></label>
         <div className="map-hour-buttons">
           <button className="button" disabled={index === 0} onClick={() => choose(index - 1)} aria-label="Anterior" title="Anterior"><ArrowLeft size={20} aria-hidden="true" /></button>
@@ -89,6 +96,9 @@ function Viewer({ frames, fixture }: { frames: ReturnType<typeof availableFrames
           {Object.entries(scales).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
         </select></label>
       </div>
+      {forecast.mode === 'historical' && <p className="map-context">
+        {forecast.model} · Insumo GFS oficial 2024 · Grilla WRF de {forecast.grid.resolution_km} km
+      </p>}
       {forecast.freshness === 'stale' && <p className="stale" role="status">Pronóstico desactualizado</p>}
       <GeoMap center={samplePoint} bounds={coverage} selected={point} onSelect={setPoint}>
         {data && <WeatherLayers grid={data} variable={variable} />}

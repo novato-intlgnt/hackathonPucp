@@ -58,6 +58,7 @@ describe('Grilla WRF', () => {
       '2024-07-02T12:00:00Z', '2024-07-03T02:00:00Z', '2024-07-03T08:00:00Z',
     ])
     expect(limaDate(frames[1].validAt)).toMatch(/2 de julio/)
+    expect(limaDate(frames[1].validAt, true)).toMatch(/2.*21:00/)
     expect(limaDate(frames[2].validAt)).toMatch(/3 de julio/)
     expect(availableFrames(forecastsFor('no-coverage'))).toEqual([])
   })

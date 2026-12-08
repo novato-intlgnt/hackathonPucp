@@ -3,11 +3,15 @@ import type { Fields } from '../../api/contracts'
 const localDate = new Intl.DateTimeFormat('es-PE', {
   timeZone: 'America/Lima', dateStyle: 'long', timeStyle: 'short',
 })
+const localSelection = new Intl.DateTimeFormat('es-PE', {
+  timeZone: 'America/Lima', year: 'numeric', month: 'short', day: 'numeric',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+})
 const number = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 })
 
-export function limaDate(utc: string) {
+export function limaDate(utc: string, compact = false) {
   const date = new Date(utc)
-  return Number.isFinite(date.getTime()) ? localDate.format(date) : 'Hora sin confirmar'
+  return Number.isFinite(date.getTime()) ? (compact ? localSelection : localDate).format(date) : 'Hora sin confirmar'
 }
 
 export function windDirection(u: number, v: number) {
