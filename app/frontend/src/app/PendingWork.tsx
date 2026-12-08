@@ -98,7 +98,7 @@ export function PendingWork() {
         {item.retryAt && item.retryAt > Date.now() && <p>Próximo intento desde las {date.format(item.retryAt)}.</p>}
         {item.state === 'confirmed' && item.kind === 'plan' && <Link to={'/planificador/' + item.identity}>Abrir plan confirmado</Link>}
         {item.state === 'confirmed' && item.kind === 'herd' && <Link to={'/rebano/' + item.identity}>Abrir rebaño confirmado</Link>}
-        {item.state === 'conflict' && item.kind === 'plan' && <Link to="/planificador">Revisar referencias en el planificador</Link>}
+        {item.state === 'conflict' && item.kind === 'plan' && <Link to="/planificador" state={{ reviewPlan: body }}>Revisar referencias en el planificador</Link>}
         <div className="local-storage-actions">
           {retry && <button className="button" disabled={!!busy || !!reason} onClick={() => void act(item, 'send')}>{uncertain ? 'Conciliar envío' : 'Enviar registro'}</button>}
           {retry && !item.attempts && <button className="button" disabled={!!busy} onClick={() => void act(item, 'cancel')}>Cancelar envío</button>}

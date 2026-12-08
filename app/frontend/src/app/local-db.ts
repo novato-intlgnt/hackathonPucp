@@ -19,7 +19,9 @@ export function localTransaction<T>(name: 'drafts' | 'outbox', mode: IDBTransact
         const transaction = database.transaction(name, mode)
         const request = operation(transaction.objectStore(name))
         transaction.oncomplete = () => resolve(request.result)
-        transaction.onabort = () => reject(transaction.error ?? new Error('Se interrumpió el almacenamiento local.'))
+        transaction.onabort = () => reject(
+          (request.readyState === 'done' && request.error) || transaction.error || new Error('Se interrumpió el almacenamiento local.'),
+        )
       } catch (error) {
         reject(error)
       } finally {

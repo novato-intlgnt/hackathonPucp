@@ -1,7 +1,7 @@
 import { OutboxError, submitOperation } from '../../app/outbox'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiError, mocksEnabled } from '../../api/http'
 import { LocalCopy, LocalDraftControls } from '../../app/local-drafts'
 import { useHerd, useHerds, uuidV4 } from '../herds/domain'
@@ -120,16 +120,20 @@ function SavedPlans({ fixture }: { fixture?: string }) {
 
 function Planner() {
   const client = useQueryClient()
+  const location = useLocation()
+  const reviewPlan = (mocksEnabled ? undefined : location.state?.reviewPlan) as PlanRequest | undefined
   const [params, setParams] = useSearchParams()
   const fixture = mocksEnabled ? params.get('prueba') ?? 'complete' : undefined
   const catalog = useQuery(weatherQueries.catalog({ mode: 'historical', domain: pilotDomain }, historicalFixture))
   const blocks = catalog.data?.forecasts.filter((forecast) => forecast.model === 'M03@1'
     && /^[a-f0-9]{64}$/.test(forecast.forecast_id) && forecast.hours?.length) ?? []
-  const [block, setBlock] = useState('')
+  const [block, setBlock] = useState(reviewPlan?.snapshot_id ?? '')
   const snapshot = blocks.find((forecast) => forecast.forecast_id === (block || blocks[0]?.forecast_id))
   const hours = snapshot?.hours?.filter((hour) => windowTicks(hour, hour).length > 0) ?? []
-  const [drafts, setDrafts] = useState(() => [emptyAlternative()])
-  const [preferences, setPreferences] = useState<Preference[]>([])
+  const [drafts, setDrafts] = useState(() => reviewPlan?.alternatives.map(({ constraints, ...option }) => ({
+    ...option, constraints: (constraints ?? []).map((constraint) => ({ ...constraint, limit: String(constraint.limit) })),
+  })) ?? [emptyAlternative()])
+  const [preferences, setPreferences] = useState<Preference[]>(reviewPlan?.preferences ?? [])
   const [evaluation, setEvaluation] = useState<Evaluation>()
   const [selected, setSelected] = useState('')
   const [active, setActive] = useState(false)
@@ -292,7 +296,9 @@ function Planner() {
       <Results evaluation={evaluation} selected={selected} choose={frozen ? undefined : setSelected} />
       <button className="button herd-primary" disabled={!selected || saving} onClick={() => void persist()}>
         {saving ? 'Guardando…' : saveOperation.current ? 'Repetir el mismo guardado' : 'Guardar alternativa elegida'}</button>
-      {saveOperation.current && !saving && <p role="status">Guardado sin confirmar. El reintento conserva el identificador y todas las entradas.</p>}
+      {saveOperation.current && !saving && <p role="status">Guardado sin confirmar. El reintento conserva el identificador y todas las entradas.
+        {!mocksEnabled && <> <Link to="/ajustes#trabajo-pendiente">Trabajo pendiente</Link></>}
+      </p>}
     </section>}
     {receipt && <section className="surface plan-editor">
       <h2>Plan guardado</h2>

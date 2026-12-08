@@ -189,12 +189,18 @@ function HerdForm() {
         {localError || failureText(mutation.error)}
         {locked && !mutation.isPending && <p>Conservamos tus datos para repetir el mismo registro.</p>}
       </div>}
-      {!mocksEnabled && (queued || locked) && <p role="status">Consulta el registro en <Link to="/ajustes#trabajo-pendiente">Trabajo pendiente</Link>.</p>}
+      {!mocksEnabled && (queued || locked) && <p role="status">{queued && 'Registro guardado en este dispositivo. '}Consulta el registro en <Link to="/ajustes#trabajo-pendiente">Trabajo pendiente</Link>.</p>}
       <div className="herd-form-actions">
-        {!mocksEnabled && !locked && !queued && !conflict && <button className="button" value="later">Guardar para enviar despu?s</button>}
         <button className="button herd-primary" disabled={mutation.isPending || queued}>
           {mutation.isPending ? 'Guardando…' : conflict ? 'Registrar con nuevo identificador' : locked ? 'Volver a intentar' : 'Guardar rebaño'}
         </button>
+        {!mocksEnabled && !locked && !queued && !conflict && <button className="button" value="later">Guardar para enviar después</button>}
+        {queued && <button type="button" className="button" onClick={() => {
+          setDraft({ name: '', count: '' })
+          setChecked(false)
+          setQueued(false)
+          form.current?.querySelector<HTMLInputElement>('#herd-name')?.focus()
+        }}>Preparar otro rebaño</button>}
       </div>
     </form>
   </section>

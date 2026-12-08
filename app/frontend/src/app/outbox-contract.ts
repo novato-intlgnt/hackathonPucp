@@ -10,15 +10,23 @@ export type Operation = {
   receipt?: { id: string; confirmedAt: number }
 }
 const states: State[] = ['pending', 'sending', 'uncertain', 'confirmed', 'blocked', 'conflict', 'failed', 'cancelled']
-const date = (value: unknown) => typeof value === 'string' && Number.isFinite(Date.parse(value))
+const date = (value: unknown) => typeof value === 'string'
+  && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/.test(value)
+  && Number.isFinite(Date.parse(value))
 const uuid = (value: unknown): value is string => typeof value === 'string' && uuidV4.test(value)
 const count = (value: unknown) => typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= maxCount
 const revision = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0
 const name = (value: unknown) => typeof value === 'string' && validName(value)
+const keys = (value: object, allowed: string) => Object.keys(value).every((key) => allowed.split(' ').includes(key))
+const territorialRevision = (value: unknown) => typeof value === 'string' && /^[1-9]\d*$/.test(value)
+const criterion = (value: { scope?: string; metric?: string; statistic?: string } | null) => !!value
+  && (value.scope === 'zone' || value.scope === 'route')
+  && ['temperature_c', 'relative_humidity_pct', 'wind_speed_m_s'].includes(value.metric ?? '')
+  && ['min', 'max', 'mean'].includes(value.statistic ?? '')
 
 export function decode(op: Operation) {
   if (!op || op.schema !== 1 || !uuid(op.id) || !uuid(op.identity)
-    || !states.includes(op.state) || !Number.isSafeInteger(op.created)
+    || !states.includes(op.state) || !Number.isFinite(new Date(op.created).getTime())
     || !Number.isSafeInteger(op.attempts) || op.attempts < 0
     || !Array.isArray(op.dependencies) || !op.dependencies.every(uuid)
     || typeof op.body !== 'string' || op.body.length > 512 * 1024) throw new Error('Operación local inválida.')
@@ -27,28 +35,42 @@ export function decode(op: Operation) {
   if (body?.id !== op.identity || (record ? !uuid(op.target) : op.target !== undefined)) throw new Error('Identidad local inválida.')
   switch (op.kind) {
     case 'herd':
-      if (name(body.name) && (body.head_count === null || count(body.head_count))) return { path: '/v1/herds', body }
+      if (keys(body, 'id name head_count') && name(body.name) && (body.head_count === null || count(body.head_count))) return { path: '/v1/herds', body }
       break
     case 'count':
-      if (body.kind === op.kind && date(body.observed_at) && count(body.head_count) && revision(body.base_version))
+      if (keys(body, 'id kind observed_at head_count base_version') && body.kind === op.kind
+        && date(body.observed_at) && count(body.head_count) && revision(body.base_version))
         return { path: '/v1/herds/' + op.target + '/records', body }
       break
     case 'observation':
-      if (body.kind === op.kind && date(body.observed_at) && typeof body.text === 'string' && body.text.trim() && [...body.text].length <= 1000)
+      if (keys(body, 'id kind observed_at text') && body.kind === op.kind
+        && date(body.observed_at) && typeof body.text === 'string' && body.text.trim() && [...body.text].length <= 1000)
         return { path: '/v1/herds/' + op.target + '/records', body }
       break
     case 'pasture':
-      if (name(body.name) && body.geometry?.type === 'Polygon' && Array.isArray(body.geometry.coordinates)
+      if (keys(body, 'id name geometry') && name(body.name) && body.geometry?.type === 'Polygon'
+        && keys(body.geometry, 'type coordinates') && Array.isArray(body.geometry.coordinates)
         && body.geometry.coordinates.length === 1 && Array.isArray(body.geometry.coordinates[0])
         && body.geometry.coordinates[0].length >= 4 && body.geometry.coordinates[0].length <= 101
         && body.geometry.coordinates[0].every((point: unknown) => Array.isArray(point) && point.length === 2
           && point.every(Number.isFinite) && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90))
         return { path: '/v1/zones', body }
       break
-    case 'plan':
-      if (typeof body.snapshot_id === 'string' && /^[a-f0-9]{64}$/.test(body.snapshot_id)
-        && Array.isArray(body.alternatives) && body.alternatives.length === 1 && uuid(body.alternatives[0]?.herd?.id)
-        && uuid(body.alternatives[0]?.zone?.id)) return { path: '/v1/plans', body }
+    case 'plan': {
+      const alternative = Array.isArray(body.alternatives) && body.alternatives.length === 1 && body.alternatives[0]
+      if (keys(body, 'id snapshot_id alternatives preferences') && typeof body.snapshot_id === 'string' && /^[a-f0-9]{64}$/.test(body.snapshot_id)
+        && alternative && keys(alternative, 'id herd zone route from to constraints')
+        && uuid(alternative.id) && date(alternative.from) && date(alternative.to)
+        && uuid(alternative.herd?.id) && revision(alternative.herd.version) && keys(alternative.herd, 'id version')
+        && uuid(alternative.zone?.id) && territorialRevision(alternative.zone.version) && keys(alternative.zone, 'id version')
+        && (alternative.route === undefined || (uuid(alternative.route?.id) && territorialRevision(alternative.route.version) && keys(alternative.route, 'id version')))
+        && (alternative.constraints === undefined || (Array.isArray(alternative.constraints) && alternative.constraints.every((item) =>
+          criterion(item) && keys(item, 'scope metric statistic operator limit')
+          && (item.operator === 'at_most' || item.operator === 'at_least') && Number.isFinite(item.limit))))
+        && (body.preferences === undefined || (Array.isArray(body.preferences) && body.preferences.every((item) =>
+          criterion(item) && keys(item, 'scope metric statistic direction') && (item.direction === 'minimize' || item.direction === 'maximize')))))
+        return { path: '/v1/plans', body }
+    }
   }
   throw new Error('Contenido local inválido.')
 }
