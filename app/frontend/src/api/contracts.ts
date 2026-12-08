@@ -1,4 +1,4 @@
-// Candidatos de serialización para el contrato v1. Las rutas propuestas viven en planning.ts.
+// Contrato meteorológico P02 y geometrías compartidas.
 export type Mode = 'historical' | 'live' | 'demo'
 export type Variable = 'RH' | 'T' | 'U' | 'V'
 export type LonLat = [lon: number, lat: number]

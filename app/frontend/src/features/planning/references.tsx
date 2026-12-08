@@ -112,4 +112,3 @@ export function TerritoryChoice({ collection, value, change, herd, zone }: {
     {collection === 'zones' && load.isSuccess && !load.data.zones?.length && !cursor && <Link to="/rebano/pasturas">Ir a Pasturas</Link>}
     <More cursor={cursor} next={load.data?.next_cursor} change={setCursor} /></div>
 }
-
