@@ -28,3 +28,5 @@ Rules:
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
 
 I03 completó el cierre técnico local. F05.1 está integrada en develop. F05.2 cerró sus controles y está integrada localmente en develop. F05.3 registra ubicaciones del dispositivo en primer plano y queda en revisión en develop-frontend. F05.3.1, F05.4 y la sincronización remota esperan revisión y autorización. [Informe F05.3](docs/product/frontend/phases/F05_3_gps.md) Al reintentar, conservar identidad, cuerpo y revisión base. Consultar pruebas, privacidad y bloqueos antes de iniciar otra fase. [Informe F05.2](docs/product/frontend/phases/F05_2_sync.md)
+
+I04 mantiene la sincronización observada en integration/i04 hasta completar la aceptación. Preservar el orden de locks movilidad → Outbox, el consentimiento explícito y la huella de los bytes JSON antes de reintentar. [Informe I04](docs/product/phases/I04_mobility_integration.md)

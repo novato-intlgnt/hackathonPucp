@@ -31,3 +31,5 @@ La evidencia de F-D05 a F-D08 está en el [informe F02](phases/F02_weather_map.m
 | Conexión real | Acordar proxy/CORS y autenticación según geometrías piloto y autorización. Confirmar cómo se seleccionará un replay real y cómo se expone por separado del modo live. |
 
 Los tres endpoints de planificación en la tabla se limitan a la propuesta y al entorno simulado. El contrato existente conserva agregación por polígono y persistencia idempotente de planes. Esas operaciones se integrarán cuando la interfaz las requiera. El encabezado `X-Pastoreo-Fixture` se envía exclusivamente con mocks activos.
+
+I04 reutiliza IndexedDB v3 y conserva solo la intención y el recibo observado en Outbox. Las sesiones guardadas conservan los puntos. La sincronización verifica la huella antes de transmitir y requiere acción explícita. [Informe I04](../phases/I04_mobility_integration.md)

@@ -6,8 +6,8 @@ Estado parcial en `integration/i04`. La consolidación en develop queda pendient
 
 - Base `c1c2a33`, con `fbf6457` como ancestro. F05.3.1 `49254e1` y F05.3.2 `c4df699` se integraron mediante `7ff262b` y `6fe1c22`.
 - Proxy `15951a1`. Acepta POST de colección y GET/DELETE de detalle. Aplica 3 MiB identity o 768 KiB gzip y reenvía Content-Encoding. El plazo total de 240 s es provisional hasta medir transferencia lenta y bloqueo de otras consultas.
-- Serializador v1 `24e0fe9` con prueba `89351a1`. Usa el primer UUID de posición de cada tramo como ID de tramo, determinista en el espacio de IDs separado. Falta conectarlo a Outbox y verificar huella y equivalencia gzip/identity contra el backend real.
-- La integración incorpora SQLite v5. IndexedDB sigue en v3. El diff de `src/`, `experiments/` y `train/` frente a develop está vacío. La referencia M03@1 sigue siendo `dbc76f79859d5ae5737321a35663bcb85ebcbe59d4c86a7dbfd80478b5d5e27f`. Falta cotejar el artefacto privado y el replay autorizado.
+- Serializador v1 `24e0fe9` con prueba `89351a1`. Usa el primer UUID de posición de cada tramo como ID de tramo, determinista en el espacio de IDs separado. La continuación ejecutiva documenta su conexión y verificación.
+- La integración incorpora SQLite v5. IndexedDB sigue en v3. El diff de `src/`, `experiments/` y `train/` frente a develop está vacío. La referencia M03@1 sigue siendo `dbc76f79859d5ae5737321a35663bcb85ebcbe59d4c86a7dbfd80478b5d5e27f`. El cotejo se registró en la continuación ejecutiva.
 
 ## Pruebas ejecutadas
 

@@ -1,6 +1,6 @@
-﻿# API local de recorridos observados
+# API local de recorridos observados
 
-La API de dominio escucha en loopback y opera con o sin NPZ. Los recorridos declarados siguen disponibles en su colección manual. La migración v5 amplía SQLite en una sola transacción. El proxy frontend y su integración con Outbox se revisarán en I04.
+La API de dominio escucha en loopback y opera con o sin NPZ. Los recorridos declarados siguen disponibles en su colección manual. La migración v5 amplía SQLite en una sola transacción. I04 integra el proxy y Outbox en la rama local de integración.
 
 ## HTTP
 
