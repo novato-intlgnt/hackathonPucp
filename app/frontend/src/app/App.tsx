@@ -6,6 +6,7 @@ import { WeatherHome } from '../features/weather/WeatherHome'
 import { scenarios } from '../features/weather/fixtures-config'
 
 const WeatherMapPage = lazy(() => import('../features/weather/WeatherMapPage'))
+const PlanningPage = lazy(() => import('../features/planning/PlanningPage'))
 const HerdWorkspace = lazy(() => import('../features/herds/HerdWorkspace'))
 
 const destinations = [
@@ -101,7 +102,7 @@ export function App() {
     <Route element={<AppShell />}>
       <Route index element={<WeatherHome />} />
       <Route path="mapa" element={<Suspense fallback={<p role="status">Cargando visor…</p>}><WeatherMapPage /></Suspense>} />
-      <Route path="planificador" element={<SectionPage title="Planificador" description="La comparación de horarios y recorridos estará disponible en una próxima fase." />} />
+      <Route path="planificador/*" element={<Suspense fallback={<p role="status">Cargando planificador…</p>}><PlanningPage /></Suspense>} />
       <Route path="rebano/*" element={<Suspense fallback={<p role="status">Cargando Mi rebaño…</p>}><HerdWorkspace /></Suspense>} />
       <Route path="ajustes" element={<Preferences />} />
       <Route path="*" element={<SectionPage title="Página no encontrada" description="Revisa la dirección o vuelve al inicio." />} />

@@ -1,0 +1,36 @@
+.planner { display: grid; gap: 1rem; max-width: 68rem; overflow-wrap: anywhere; }
+.plan-header p, .planner p { max-inline-size: 70ch; }
+.plan-editor { padding: clamp(1rem, 3vw, 1.75rem); min-inline-size: 0; }
+.planner fieldset { min-inline-size: 0; margin: 0; }
+.planner label { display: grid; gap: .3rem; min-inline-size: 0; font-weight: 600; }
+.planner select, .planner input:not([type=radio]) {
+  inline-size: 100%; min-inline-size: 0; min-block-size: 3rem; padding: .5rem;
+  border: 1px solid currentColor; border-radius: .5rem; background: var(--color-surface);
+}
+.planner .button, .planner summary { min-block-size: 3rem; }
+.planner summary { padding-block: .7rem; cursor: pointer; font-weight: 650; }
+.plan-fields, .plan-criteria { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-block-start: 1rem; }
+.plan-alternative, .plan-result { border-block-start: 1px solid var(--color-line); padding-block: 1rem; }
+.planner .plan-alternative { margin-block-start: 1.25rem; }
+.plan-alternative > legend { padding-inline-end: .5rem; font-weight: 750; }
+.planner .plan-window { margin-block-start: 1rem; }
+.plan-window > legend { margin-block-end: .6rem; }
+.plan-disclosure { border-block-end: 1px solid var(--color-line); padding-block-end: .5rem; }
+.plan-disclosure form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.plan-disclosure form label { flex: 1 1 16rem; }
+.plan-choice .button { margin-block: .3rem; }
+.plan-territory { margin-block: 1rem; }
+.plan-metrics, .plan-hours { display: grid; gap: .6rem; margin-block: .6rem; font-variant-numeric: tabular-nums; }
+.plan-metrics dt { font-weight: 700; }
+.plan-metrics dd { margin: 0; }
+.planner .plan-radio { display: flex; align-items: center; min-block-size: 3rem; gap: .6rem; }
+.plan-radio input { inline-size: 1.25rem; block-size: 1.25rem; flex: none; }
+.plan-grid-map { inline-size: min(100%, 22rem); max-block-size: 22rem; border: 1px solid currentColor; }
+.plan-grid-map rect { fill: currentColor; stroke: #fff; stroke-width: .0008; }
+
+.planner .herd-primary { background: var(--color-land); border-color: var(--color-land); color: #fff; }
+.planner .herd-primary:disabled { opacity: .58; }
+@media (hover: hover) {
+  .planner .herd-primary:hover:not(:disabled) { background: var(--color-ink); }
+}
