@@ -1,4 +1,4 @@
-﻿import { ApiError, domainUrl, mocksEnabled, request } from '../api/http'
+import { ApiError, domainUrl, mocksEnabled, request } from '../api/http'
 import { receipt as planReceipt } from '../features/planning/api'
 import type { SavedPlan } from '../features/planning/contracts'
 import { LocalDatabaseBlocked, localTransaction } from './local-db'
@@ -6,12 +6,12 @@ import { decode, dependencyProblem, prepare, type Intent, type Operation } from 
 
 const read = <T>(run: (store: IDBObjectStore) => IDBRequest<T>) => localTransaction('outbox', 'readonly', run)
 const write = <T>(run: (store: IDBObjectStore) => IDBRequest<T>) => localTransaction('outbox', 'readwrite', run)
-export const listOperations = () => read<Operation[]>((store) => store.getAll())
+export const listOperations = () => read<Operation[]>((store) => store.getAll()).then(ops => ops.filter(op => !op.id.startsWith('observed:')))
 const persist = (op: Operation) => write((store) => store.put(op))
 
 export class OutboxError extends Error {}
 
-async function exclusive<T>(action: () => Promise<T>) {
+export async function exclusive<T>(action: () => Promise<T>) {
   if (!navigator.locks) throw new OutboxError('Este navegador no admite el envío coordinado entre pestañas.')
   return await navigator.locks.request(`pastoreo-outbox-${mocksEnabled ? 'demo' : 'real'}`, action)
 }
@@ -75,14 +75,14 @@ export function submitOperation<T>(intent: Intent, defer = false): Promise<T | u
 export function retryOperation(id: string) {
   return exclusive(async () => {
     const op = await read<Operation | undefined>((store) => store.get(id))
-    if (op) await send(op)
+    if (op && !id.startsWith('observed:')) await send(op)
   })
 }
 
 export function cancelOperation(id: string) {
   return exclusive(async () => {
     const op = await read<Operation | undefined>((store) => store.get(id))
-    if (!op || op.attempts || !['pending', 'blocked'].includes(op.state))
+    if (!op || id.startsWith('observed:') || op.attempts || !['pending', 'blocked'].includes(op.state))
       throw new OutboxError('Este registro podría haberse enviado. Consulta su estado antes de continuar.')
     await persist({ ...op, state: 'cancelled' })
   })

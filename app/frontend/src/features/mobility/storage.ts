@@ -18,6 +18,7 @@ export const listSessions = () => localTransaction<Session[]>('mobility', 'reado
 export const sessionPoints = (id: string) => localTransaction<Sample[]>('mobility', 'readonly',
   store => store.getAll(IDBKeyRange.bound([id, 0], [id, Infinity], true)))
 
+export const getSession = (id: string) => localTransaction<Session | undefined>('mobility', 'readonly', store => store.get([id, 0]))
 export const storeSession = (session: Session) => localTransaction('mobility', 'readwrite', store => store.put(session))
 export const appendPoint = (point: Sample) => localTransaction('mobility', 'readwrite', store => store.add(point))
 export const discardSession = (id: string) => localTransaction('mobility', 'readwrite',

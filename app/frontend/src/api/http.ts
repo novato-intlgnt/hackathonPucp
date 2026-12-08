@@ -6,7 +6,8 @@ type RequestOptions = {
   signal?: AbortSignal
   query?: Record<string, string | number>
   fixture?: string
-  method?: 'PUT'
+  method?: 'PUT' | 'DELETE'
+  upload?: { body: Blob; gzip: boolean }
   body?: unknown
   serializedBody?: string
 }
@@ -32,18 +33,19 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const url = (options.urlFor ?? apiUrl)(path, window.location.origin)
   for (const [key, value] of Object.entries(options.query ?? {})) url.searchParams.set(key, String(value))
   const timeout = new AbortController()
-  const timer = setTimeout(() => timeout.abort(), 8_000)
+  const timer = setTimeout(() => timeout.abort(), options.upload ? 245_000 : 8_000)
   const signal = options.signal ? AbortSignal.any([options.signal, timeout.signal]) : timeout.signal
   const headers = new Headers({ Accept: 'application/json' })
   if (mocksEnabled && options.fixture) headers.set('X-Pastoreo-Fixture', options.fixture)
   const bodyText = options.serializedBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body))
-  if (bodyText !== undefined) headers.set('Content-Type', 'application/json')
+  if (options.upload?.gzip) headers.set('Content-Encoding', 'gzip')
+  if (bodyText !== undefined || options.upload) headers.set('Content-Type', 'application/json')
 
   try {
     const response = await fetch(url, {
       signal, headers, cache: 'no-store',
-      method: options.method ?? (bodyText === undefined ? 'GET' : 'POST'),
-      body: bodyText,
+      method: options.method ?? (bodyText === undefined && !options.upload ? 'GET' : 'POST'),
+      body: options.upload?.body ?? bodyText,
     })
     if (response.status === 202) {
       throw new ApiError('pending', 'El pronóstico todavía se está preparando.', 202)

@@ -34,13 +34,13 @@ const proxy = (req, res, next) => {
   const observedMethods = observedCollection ? ['GET', 'POST'] : observedDetail ? ['GET', 'DELETE'] : []
   if (observed && !observedMethods.includes(req.method)) {
     res.setHeader('Allow', observedMethods.join(', '))
-    return fail(405, 'method_not_allowed', 'M?todo no permitido.')
+    return fail(405, 'method_not_allowed', 'Método no permitido.')
   }
   const observedUpload = observedCollection && req.method === 'POST'
   const contentEncoding = req.headers['content-encoding']?.toLowerCase()
   if (observedUpload && (req.headersDistinct['content-encoding']?.length > 1 ||
     (contentEncoding !== undefined && !['identity', 'gzip'].includes(contentEncoding)))) {
-    return fail(415, 'unsupported_encoding', 'Codificaci?n no admitida.')
+    return fail(415, 'unsupported_encoding', 'Codificación no admitida.')
   }
   const write = domain && (req.method === 'POST' || req.method === 'PUT')
   if (req.method !== 'GET' && !write && !(observedDetail && req.method === 'DELETE')) {
