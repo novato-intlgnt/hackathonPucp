@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiError, mocksEnabled } from '../../api/http'
 import { useHerd, useHerds, uuidV4 } from '../herds/domain'
 import { pilotDomain } from '../weather/fixtures-config'
@@ -46,9 +46,7 @@ function SavedPlans({ fixture }: { fixture?: string }) {
   const [params, setParams] = useSearchParams()
   const herd = params.get('rebano') ?? ''
   const after = params.get('desde')
-  const { hash } = useLocation()
   const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { if (hash === '#saved-plans') heading.current?.focus() }, [hash])
   const [herdCursor, setHerdCursor] = useState<string | null>(null)
   const herds = useHerds(herdCursor, '')
   const selected = useHerd(herd, '')
@@ -282,10 +280,8 @@ function Planner() {
 function Saved() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => { heading.current?.focus() }, [id])
   const query = useQuery({ ...savedPlan(id), enabled: uuidV4.test(id) })
-  return <div className="planner"><h1 ref={heading} tabIndex={-1}>Plan guardado</h1><Link className="button" to={{ pathname: "/planificador", search: params.toString(), hash: "#saved-plans" }}>Volver a planes guardados</Link>
+  return <div className="planner"><h1>Plan guardado</h1><Link className="button" to={{ pathname: "/planificador", search: params.toString(), hash: "#saved-plans" }}>Volver a planes guardados</Link>
     {!uuidV4.test(id) ? <p role="alert">Revisa el identificador del plan. Debe ser un UUID válido.</p> : <>
       {query.isPending && <p role="status">Consultando plan…</p>}
       {query.isError && <><p role="alert">{planningError(query.error)}</p><button className="button" onClick={() => void query.refetch()}>Volver a intentar</button></>}

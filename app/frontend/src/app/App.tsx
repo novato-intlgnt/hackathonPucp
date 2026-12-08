@@ -35,16 +35,21 @@ function ConnectivityIndicator() {
 }
 
 function AppShell() {
-  const { pathname, search } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const previousPath = useRef(pathname)
   const main = useRef<HTMLElement>(null)
   useEffect(() => {
     if (previousPath.current !== pathname) {
       previousPath.current = pathname
-      main.current?.focus()
-      window.scrollTo(0, 0)
+      const target = hash && document.getElementById(hash.slice(1))
+      if (target instanceof HTMLElement && main.current?.contains(target)) {
+        target.focus()
+      } else {
+        main.current?.focus()
+        window.scrollTo(0, 0)
+      }
     }
-  }, [pathname])
+  }, [pathname, hash])
 
   return <div className="shell">
     <a href="#contenido" className="skip-link" onClick={(event) => {
