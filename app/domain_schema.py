@@ -65,3 +65,26 @@ def migrate_v3(db):
 def migrate_v4(db):
     db.execute("CREATE INDEX plans_herd_date ON plans(herd_id, evaluated_at DESC, id DESC)")
     db.execute("PRAGMA user_version = 4")
+
+
+def migrate_v5(db):
+    db.execute("""CREATE TABLE observed_receipts (
+        id TEXT PRIMARY KEY NOT NULL, sha256 TEXT, confirmed_at TEXT, deleted_at TEXT,
+        CHECK ((deleted_at IS NULL AND sha256 IS NOT NULL AND confirmed_at IS NOT NULL)
+            OR (deleted_at IS NOT NULL AND sha256 IS NULL AND confirmed_at IS NULL))
+    ) STRICT""")
+    db.execute("""CREATE TABLE observed_sessions (
+        id TEXT PRIMARY KEY NOT NULL REFERENCES observed_receipts(id),
+        metadata TEXT NOT NULL, segment_count INTEGER NOT NULL, position_count INTEGER NOT NULL
+    ) STRICT""")
+    db.execute("""CREATE TABLE observed_segments (
+        session_id TEXT NOT NULL REFERENCES observed_sessions(id) ON DELETE CASCADE,
+        ordinal INTEGER NOT NULL, segment_id TEXT NOT NULL,
+        PRIMARY KEY (session_id, ordinal), UNIQUE (session_id, segment_id)
+    ) STRICT""")
+    db.execute("""CREATE TABLE observed_positions (
+        session_id TEXT NOT NULL, ordinal INTEGER NOT NULL, segment INTEGER NOT NULL,
+        payload TEXT NOT NULL, PRIMARY KEY (session_id, ordinal),
+        FOREIGN KEY (session_id, segment) REFERENCES observed_segments(session_id, ordinal) ON DELETE CASCADE
+    ) STRICT""")
+    db.execute("PRAGMA user_version = 5")

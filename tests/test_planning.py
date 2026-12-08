@@ -163,6 +163,8 @@ class RepositoryTests(unittest.TestCase):
     def test_v2_rollback_and_upgrade(self):
         with self.domain.write() as db:
             db.execute("DROP TABLE plans")  # Convert the disposable fixture to v2.
+            for table in ("observed_positions", "observed_segments", "observed_sessions", "observed_receipts"):
+                db.execute(f"DROP TABLE {table}")
             db.execute("PRAGMA user_version = 2")
 
         def fail(db):
@@ -182,6 +184,8 @@ class RepositoryTests(unittest.TestCase):
         parent = self.references["herd"]["id"]
         with self.domain.write() as db:
             db.execute("DROP INDEX plans_herd_date")
+            for table in ("observed_positions", "observed_segments", "observed_sessions", "observed_receipts"):
+                db.execute(f"DROP TABLE {table}")
             db.execute("PRAGMA user_version = 3")
 
         def fail(db):
@@ -203,7 +207,7 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(summary["forecast_id"], self.payload["snapshot_id"])
         self.assertEqual(summary["zone_id"], self.references["zone"]["id"])
         with closing(upgraded.connect()) as db:
-            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 5)
             self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
             self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
