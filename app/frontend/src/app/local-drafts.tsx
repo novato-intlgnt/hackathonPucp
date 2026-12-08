@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { mocksEnabled } from '../api/http'
+import { localTransaction } from './local-db'
 
 type LocalDraft<T> = {
   slot: string
@@ -11,28 +11,8 @@ type LocalDraft<T> = {
   value: T
 }
 
-async function draftStore<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const database = await new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(`pastoreo-${mocksEnabled ? 'demo' : 'real'}`, 1)
-    request.onupgradeneeded = () => request.result.createObjectStore('drafts', { keyPath: 'slot' })
-    request.onerror = () => reject(request.error)
-    request.onblocked = () => {
-      reject(new Error('Cierra las otras pestañas de Pastoreo Andino e inténtalo de nuevo.'))
-      request.onsuccess = () => request.result.close()
-    }
-    request.onsuccess = () => resolve(request.result)
-  })
-  database.onversionchange = () => database.close()
-  try {
-    return await new Promise<T>((resolve, reject) => {
-      const transaction = database.transaction('drafts', mode)
-      const request = operation(transaction.objectStore('drafts'))
-      transaction.oncomplete = () => resolve(request.result)
-      transaction.onabort = () => reject(request.error ?? transaction.error)
-    })
-  } finally {
-    database.close()
-  }
+function draftStore<T>(mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>) {
+  return localTransaction('drafts', mode, operation)
 }
 
 export function LocalDraftControls<T>({ slot, value, restore }: { slot: string; value: T; restore: (value: T) => void }) {
