@@ -9,3 +9,5 @@ P07 cerró la adquisición NOAA GFS 0,25° con viabilidad predictiva condicionad
 P08 implementa alta idempotente, listado y detalle de rebaños en SQLite. P09 añade persistencia territorial, edición, archivo e historial. F03 se audita en su rama y la conexión real queda para I02. [Informe P08](../phases/P08_livestock_domain.md)
 
 [Operaciones, pruebas y bloqueos P09](../phases/P09_livestock_persistence.md)
+
+P03 verifica evaluaci?n descriptiva y comparaci?n hist?rica, con almacenamiento SQLite v3 y contrato consumible por F04. [Informe](../phases/P03_planning_engine.md)

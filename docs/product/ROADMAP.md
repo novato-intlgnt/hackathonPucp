@@ -6,7 +6,7 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 |---|---|---|---|
 | P01 | Núcleo meteorológico y adquisición | Manifiestos transitivos, adaptadores M02/M03, replay físico consumible y dictamen Open-Meteo por modo/régimen | Meteorología e integración |
 | P02 | Servicio y geografía | API de punto/grilla/polígono, caché y single-flight medidos, geometrías piloto cuando estén autorizadas | Backend/geo |
-| P03 | PWA y planificación | Comparación, reglas versionadas, estados de cobertura, plan offline y sincronización idempotente | Frontend/QA |
+| P03 | PWA y planificación | Comparación, reglas versionadas, estados de cobertura, plan offline y sincronización idempotente | Backend/Frontend/QA |
 | P04 | Validación con comunidad | Acuerdo de piloto, observaciones autorizadas, comparación GFS/IA, revisión castellano/quechua | Campo y meteorología |
 | P05 | Piloto controlado | Uso supervisado, geocerca opcional de aviso humano si está aprobada, revisión de fallos | Campo/QA |
 | P06 | Preparación de operación | Decisión de continuidad, soporte y despliegue si hay permisos, evaluación de Capacitor según necesidades | Equipo completo |
@@ -26,6 +26,8 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 7. **Frontend · F03.** Alta y consultas ganaderas según P08, con prototipos territoriales en demo. [Informe F03](frontend/phases/F03_livestock_workspace.md)
 
 8. **Integración · I02.** Servicios ganadero, territorial y de replay histórico en origen común local. [Verificación I02](phases/I02_livestock_integration.md)
+
+9. **Backend ? P03.** Motor hist?rico y contratos de F04 en revisi?n. Plan offline del navegador y sincronizaci?n siguen como alcance por autorizar. [Informe P03](phases/P03_planning_engine.md)
 
 Frontend usa `develop-frontend`, backend usa `develop-backend` y las integraciones usan `integration/*`. `develop` recibe integraciones aceptadas. [Flujo Git](GIT_WORKFLOW.md)
 
