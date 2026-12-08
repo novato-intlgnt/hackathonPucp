@@ -4,11 +4,13 @@ import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
+import { verifyMobility } from './qa-mobility.mjs'
 
 const frontend = fileURLToPath(new URL('../', import.meta.url))
 const output = resolve(frontend, '../../.local-runs/f05-offline')
 const executable = process.env.F05_CHROME
 const sync = process.env.F05_SYNC === '1'
+const mobility = process.env.F05_GPS === '1'
 const kbps = Number(process.env.F05_KBPS ?? 0)
 if (!executable) throw new Error('Define F05_CHROME con la ruta de Chromium.')
 await mkdir(output, { recursive: true })
@@ -17,6 +19,7 @@ const base = 'http://127.0.0.1:18351'
 assert.equal(await fetch(base, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false), false, 'El puerto de QA debe estar libre')
 const fixture = kbps ? join(frontend, 'dist') : await mkdtemp(join(output, 'build-'))
 if (!kbps) await cp(join(frontend, 'dist'), fixture, { recursive: true })
+if (mobility && !kbps) await cp(join(frontend, 'scripts/fixtures/terrain-lab.html'), join(fixture, 'terrain-lab.html'))
 const preview = spawn(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'preview', '--port', '18351', '--strictPort', '--outDir', fixture], {
   cwd: frontend, stdio: 'inherit', windowsHide: true,
 })
@@ -90,8 +93,42 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png' })
     await writeFile(join(profile, name + '.png'), Buffer.from(data, 'base64'))
   }
+  if (mobility && !kbps) {
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 950, deviceScaleFactor: 1, mobile: false })
+    await navigate('/terrain-lab.html')
+    await until(() => run('Boolean(document.querySelector("#terrain"))'), 'laboratorio de terreno')
+    await until(() => run('document.querySelector("#terrain").getContext("2d").getImageData(384, 280, 1, 1).data[3] > 0'), 'malla pintada')
+    await saveShot('gps-terreno-sintetico')
+    const rotations = await run(`(() => {
+      const input = document.querySelector("#bearing");
+      const start = performance.now();
+      for (let bearing = 0; bearing < 180; bearing += 15) {
+        input.value = bearing;
+        input.dispatchEvent(new Event("input"));
+      }
+      document.querySelector("#reset").click();
+      if (input.valueAsNumber !== 0) throw Error("Cámara de prueba sin restablecer");
+      return Math.round((performance.now() - start) * 10) / 10;
+    })()`)
+    console.log('Laboratorio Canvas, 12 redibujos y restablecimiento (ms):', rotations)
+    await send('Emulation.clearDeviceMetricsOverride')
+  }
   let commit
   let migrationTab
+  if (mobility && !sync) {
+    await navigate('/pastoreo-worker.js')
+    await until(() => run('location.pathname === "/pastoreo-worker.js"'), 'origen IndexedDB v2')
+    await run(`new Promise((resolve, reject) => {
+      const opening = indexedDB.open('pastoreo-real', 2);
+      opening.onupgradeneeded = () => {
+        opening.result.createObjectStore('drafts', { keyPath: 'slot' }).add({ slot: 'gps-migration-fixture' });
+        opening.result.createObjectStore('outbox', { keyPath: 'id' }).add({ id: 'gps-receipt-fixture', state: 'confirmed',
+          body: '{"fixture":true}', receipt: { id: 'gps-receipt-fixture', confirmedAt: 123 } });
+      };
+      opening.onerror = () => reject(opening.error);
+      opening.onsuccess = () => { opening.result.close(); resolve() };
+    })`)
+  }
   if (sync) {
     await navigate('/pastoreo-worker.js')
     await until(() => run('location.pathname === "/pastoreo-worker.js"'), 'origen de prueba')
@@ -144,7 +181,7 @@ try {
   console.log('Confirmación de guardado local (ms):', Math.round(performance.now() - started))
   if (sync) {
     const persisted = await run(`new Promise((resolve, reject) => {
-      const opening = indexedDB.open('pastoreo-real', 2)
+      const opening = indexedDB.open('pastoreo-real')
       opening.onerror = () => reject(opening.error)
       opening.onsuccess = () => {
         const db = opening.result
@@ -436,7 +473,7 @@ try {
     await send('Target.closeTarget', { targetId })
     await until(() => run(confirmedHerds + ' === ' + (initialConfirmed + 1)), 'confirmación diferida')
     const blocked = await run(`new Promise((resolve, reject) => {
-      const opening = indexedDB.open('pastoreo-real', 2)
+      const opening = indexedDB.open('pastoreo-real')
       opening.onerror = () => reject(opening.error)
       opening.onsuccess = () => {
         const db = opening.result
@@ -533,7 +570,7 @@ try {
     for (const size of [10, 100, 1000]) {
       const values = await run(`(async () => {
         const db = await new Promise((resolve, reject) => {
-          const opening = indexedDB.open('pastoreo-real', 2)
+          const opening = indexedDB.open('pastoreo-real')
           opening.onsuccess = () => resolve(opening.result)
           opening.onerror = () => reject(opening.error)
         })
@@ -585,6 +622,7 @@ try {
     }
     console.log('Perfil y capturas sintéticas:', profile)
   }
+  if (mobility) await verifyMobility({ send, run, navigate, button, until, saveShot, base, preserveV2: !sync })
   console.log('Chrome verificó manifest, caché pública, navegación offline y recuperación y borrado explícitos.')
 } finally {
   socket?.close()

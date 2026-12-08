@@ -1,0 +1,209 @@
+import assert from 'node:assert/strict'
+
+export async function verifyMobility({ send, run, navigate, button, until, saveShot, base, preserveV2 }) {
+  // Synthetic observations never resolve a physical device position.
+  const provider = `(() => {
+    let listener, rejectWatch;
+    window.requestCount = 0;
+    window.watcherCount = 0;
+    window.pointError = 1;
+    window.makeFix = (index, accuracy = 12, age = 0) => ({
+      timestamp: Date.now() - age,
+      coords: { latitude: -17, longitude: -70 + index * .0001, accuracy, altitude: null,
+        altitudeAccuracy: null, speed: null, heading: null }
+    });
+    window.emitFix = (index, age = 0) => listener?.(makeFix(index, 12, age));
+    window.failWatch = code => rejectWatch?.({ code });
+    Object.defineProperty(navigator, 'geolocation', { value: {
+      getCurrentPosition(ok, fail) {
+        window.requestCount++;
+        window.completePoint = () => window.pointError ? fail({ code: window.pointError }) :
+          ok(makeFix(0, window.pointAccuracy, window.pointAge ?? 0));
+      },
+      watchPosition(ok, fail) {
+        if (listener) throw Error('Watch duplicado');
+        window.watcherCount++;
+        listener = ok;
+        rejectWatch = fail;
+        return window.watcherCount;
+      },
+      clearWatch() { listener = undefined; rejectWatch = undefined },
+    } })
+  })()`
+  await send('Page.enable')
+  await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 })
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: provider, runImmediately: true })
+  const open = async () => {
+    const token = await run('performance.timeOrigin')
+    await navigate('/rebano/recorridos?gps-qa=' + token)
+    await until(() => run('performance.timeOrigin !== ' + token + ' && Boolean(document.querySelector("#mobility-heading"))'), 'Recorridos')
+    await run('document.querySelector("#mobility-heading").scrollIntoView()')
+    assert.equal(await run('window.requestCount + window.watcherCount'), 0)
+    assert.equal(await run('navigator.onLine'), false)
+  }
+  const visible = text => until(() => run('document.body.innerText.includes(' + JSON.stringify(text) + ')'), text)
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 950, deviceScaleFactor: 1, mobile: false })
+  await open()
+  await button('Mi ubicación')
+  await visible('Buscando la ubicación')
+  await saveShot('gps-solicitud')
+  await run('window.completePoint()')
+  await visible('Permiso denegado')
+  await saveShot('gps-denegado')
+  await run('window.pointError = 3')
+  await button('Mi ubicación')
+  await run('window.completePoint()')
+  await visible('Se agotó el tiempo')
+  await run('window.pointError = 0; window.pointAccuracy = 160; window.pointAge = 35_000')
+  await button('Mi ubicación')
+  await run('window.completePoint()')
+  await visible('Posición antigua')
+  await run('window.pointAge = 0')
+  await button('Mi ubicación')
+  await run('window.completePoint()')
+  await visible('Precisión insuficiente')
+  await saveShot('gps-incertidumbre')
+  await run('window.pointAccuracy = 12')
+  await button('Mi ubicación')
+  await run('window.completePoint()')
+  await visible('Radio de precisión estimado: 12 m')
+  await until(() => run('Boolean(document.querySelector(".leaflet-container"))'), 'mapa local')
+  assert.equal(await run('document.querySelectorAll(".leaflet-tile").length'), 0)
+  await until(() => run('document.querySelector(".leaflet-overlay-pane path")?.getBoundingClientRect().width > 15'), 'círculo de precisión visible')
+  assert.ok(await run('document.querySelector(".leaflet-control-zoom-in").getBoundingClientRect().height >= 44'))
+  await saveShot('gps-posicion-sin-teselas')
+  await button('Iniciar recorrido')
+  await until(() => run('window.watcherCount === 1'), 'adquisición activa')
+  await run('emitFix(0, 6000)')
+  await visible('1 punto')
+  await run('emitFix(1)')
+  await visible('2 puntos · 1 tramo')
+  await saveShot('gps-activo')
+  await button('Pausar')
+  await visible('En pausa')
+  await saveShot('gps-pausa')
+  await run('emitFix(9)')
+  assert.ok(await run('document.body.innerText.includes("2 puntos")'))
+  await button('Reanudar')
+  await until(() => run('window.watcherCount === 2'), 'reanudación')
+  await run('emitFix(2)')
+  await visible('3 puntos · 2 tramos')
+  // A new document must recover locally with no watcher until explicit consent.
+  await run(`window.addEventListener('pagehide', event => event.stopImmediatePropagation(), { capture: true })`)
+  await open()
+  await visible('Interrumpido')
+  await saveShot('gps-interrumpido')
+  const started = performance.now()
+  await run('[...document.querySelectorAll("button.herd-row")].find(button => button.textContent.includes("Interrumpido")).click()')
+  await visible('3 puntos · 2 tramos')
+  console.log('Recuperación de recorrido, incluido DOM (ms):', Math.round(performance.now() - started))
+  await saveShot('gps-recuperacion')
+  await button('Reanudar')
+  await until(() => run('window.watcherCount === 1'), 'registro recuperado')
+  await run(`window.originalAdd = IDBObjectStore.prototype.add;
+    IDBObjectStore.prototype.add = function (...args) {
+      if (this.name === 'mobility') throw new DOMException('Cuota sintética', 'QuotaExceededError');
+      return originalAdd.apply(this, args);
+    };
+    emitFix(3)`)
+  await visible('Falta espacio local')
+  await visible('3 puntos · 2 tramos')
+  await saveShot('gps-cuota')
+  await run('IDBObjectStore.prototype.add = originalAdd')
+  await button('Finalizar y revisar')
+  await visible('Finalizado para revisar')
+  await saveShot('gps-finalizado')
+  await button('Guardar recorrido local')
+  await visible('Guardado en este dispositivo')
+  for (const [label, width, height] of [['movil', 390, 844], ['horizontal', 844, 390], ['tablet', 820, 1000]]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true })
+    await run('document.querySelector("#mobility-heading").scrollIntoView()')
+    assert.ok(await run('document.documentElement.scrollWidth <= innerWidth'))
+    await saveShot('gps-' + label)
+  }
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
+  for (const size of [125, 200]) {
+    await run(`document.documentElement.style.fontSize = "${size}%";
+      document.querySelector("#mobility-heading").scrollIntoView()`)
+    assert.ok(await run('document.documentElement.scrollWidth <= innerWidth'))
+    await saveShot('gps-texto-' + size)
+  }
+  await button('Eliminar recorrido…')
+  await button('Confirmar eliminación')
+  await visible('Recorrido local eliminado')
+  const records = await run(`new Promise((resolve, reject) => {
+    const opening = indexedDB.open('pastoreo-real');
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const count = db.transaction('mobility').objectStore('mobility').count();
+      count.onsuccess = () => { db.close(); resolve({ version: db.version, count: count.result }) };
+    };
+  })`)
+  assert.deepEqual(records, { version: 3, count: 0 })
+  if (preserveV2) {
+    const preserved = await run(`new Promise((resolve, reject) => {
+      const opening = indexedDB.open('pastoreo-real');
+      opening.onerror = () => reject(opening.error);
+      opening.onsuccess = () => {
+        const db = opening.result;
+        const tx = db.transaction(['drafts', 'outbox']);
+        const draft = tx.objectStore('drafts').get('gps-migration-fixture');
+        const operation = tx.objectStore('outbox').get('gps-receipt-fixture');
+        tx.oncomplete = () => { db.close(); resolve([draft.result, operation.result]) };
+        tx.onabort = () => reject(tx.error);
+      };
+    })`)
+    assert.deepEqual(preserved, [{ slot: 'gps-migration-fixture' }, { id: 'gps-receipt-fixture', state: 'confirmed',
+      body: '{"fixture":true}', receipt: { id: 'gps-receipt-fixture', confirmedAt: 123 } }])
+  }
+  const benchmarks = await run(`(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const opening = indexedDB.open('pastoreo-real');
+      opening.onsuccess = () => resolve(opening.result);
+      opening.onerror = () => reject(opening.error);
+    });
+    const transaction = (mode, action) => new Promise((resolve, reject) => {
+      const tx = db.transaction('mobility', mode);
+      const request = action(tx.objectStore('mobility'));
+      tx.oncomplete = () => resolve(request?.result);
+      tx.onabort = () => reject(tx.error);
+    });
+    const results = [];
+    const round = value => Math.round(value * 10) / 10;
+    for (const size of [360, 2880, 5760]) {
+      const sessionId = crypto.randomUUID();
+      const range = IDBKeyRange.bound([sessionId, 0], [sessionId, Infinity]);
+      const row = { schema: 1, sessionId, acquiredAt: 0, startedAt: Date.now(), changedAt: Date.now(),
+        finishedAt: Date.now(), pausedMs: 0, state: 'saved', segment: 0 };
+      const points = Array.from({ length: size }, (_, i) => {
+        const acquiredAt = row.startedAt + 5000 * i;
+        return { schema: 1, sessionId, id: crypto.randomUUID(), source: 'device_geolocation',
+          coordinates: [-70 + i * .000002, -17], acquiredAt, receivedAt: acquiredAt + 20, accuracy: 12,
+          altitude: null, altitudeAccuracy: null, speed: null, heading: null, quality: 'usable', segment: 0 };
+      });
+      const startSingle = performance.now();
+      for (const sample of points.slice(0, 10)) await transaction('readwrite', store => store.add(sample));
+      const singleMs = round((performance.now() - startSingle) / 10);
+      const startBatch = performance.now();
+      await transaction('readwrite', store => {
+        store.add(row);
+        for (const sample of points.slice(10)) store.add(sample);
+      });
+      const batchMs = round(performance.now() - startBatch);
+      const startRead = performance.now();
+      const restored = await transaction('readonly', store => store.getAll(range));
+      const readMs = round(performance.now() - startRead);
+      if (restored.length !== size + 1) throw Error('Puntos de prueba incompletos');
+      const bytes = value => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+      results.push({ size, rowsJsonBytes: bytes(restored), geometryJsonBytes: bytes({ type: 'MultiLineString',
+        coordinates: [points.map(point => point.coordinates)] }), singleMs, batchMs, readMs });
+      await transaction('readwrite', store => store.delete(range));
+    }
+    db.close();
+    return results;
+  })()`)
+  console.log('Tamaños y tiempos en Chromium de escritorio (muestras sintéticas):', benchmarks)
+  assert.ok(await run('location.origin === ' + JSON.stringify(base)))
+  console.log('Movilidad sintética offline: permiso, timeout, calidad, pausa, recuperación, cuota y borrado.')
+}
