@@ -85,3 +85,5 @@ P08 valida el alta y la consulta persistentes de rebaños con pruebas de regresi
 - [ ] Confirmar integrantes, video, reporte y formulario. La convocatoria fija el 8 de diciembre a las 23:59. [Convocatoria DSC PUCP](https://luma.com/rdg0awcq) · [Bases enlazadas por la organización](https://drive.google.com/file/d/1O0cks2-KBW8M9Hs8cqAbpCTM1IK7_u6H/view)
 
 Las bases locales v1.3 conservaron su huella archivada. La convocatoria pública exige predicciones en Kaggle, GitHub público, producto y video. El acceso autenticado y la autorización para publicar derivados siguen pendientes. [Revisión de bases y evidencia](phases/08c/10_delivery_consolidation.md#admisibilidad-y-checklist)
+
+La entrega backend P09 registra SQLite v2, operaciones ganaderas y territoriales y el diseño del puente de origen común. [Informe y matriz P09](product/phases/P09_livestock_persistence.md)

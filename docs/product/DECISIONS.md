@@ -17,3 +17,5 @@
 | P-D13 | Implementada en P08 | SQLite local y revisión transaccional de esquema. PostgreSQL queda sujeto a concurrencia compartida y PostGIS a consultas espaciales justificadas. [Decisión](phases/P08_livestock_domain.md#decisiones-técnicas) |
 
 [Decisiones científicas](../DECISIONS.md) · [Estado](STATUS.md)
+
+P-D14 · En revisión. HTTPServer y SQLite v2 conservan el borde local. Los recibos transaccionales preservan respuestas de mutaciones. GEOS valida Polygon mediante un perfil opcional fijado. I02 probará un proxy de origen común tras autorización. [Decisión P09](phases/P09_livestock_persistence.md)
