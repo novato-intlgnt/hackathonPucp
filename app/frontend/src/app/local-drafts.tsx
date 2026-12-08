@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { localTransaction } from './local-db'
+import { LocalDatabaseBlocked, localTransaction } from './local-db'
 
 type LocalDraft<T> = {
   slot: string
@@ -24,7 +24,7 @@ export function LocalDraftControls<T>({ slot, value, restore }: { slot: string; 
     let active = true
     void draftStore<LocalDraft<T> | undefined>('readonly', (store) => store.get(slot)).then(
       (saved) => { if (active) { setDraft(saved); setLoaded(true) } },
-      () => { if (active) setMessage('El almacenamiento local no está disponible.') },
+      (error: unknown) => { if (active) setMessage(error instanceof LocalDatabaseBlocked ? error.message : 'El almacenamiento local no está disponible.') },
     )
     return () => { active = false }
   }, [slot])

@@ -1,7 +1,7 @@
 ﻿import { ApiError, domainUrl, mocksEnabled, request } from '../api/http'
 import { receipt as planReceipt } from '../features/planning/api'
 import type { SavedPlan } from '../features/planning/contracts'
-import { localTransaction } from './local-db'
+import { LocalDatabaseBlocked, localTransaction } from './local-db'
 import { decode, dependencyProblem, prepare, type Intent, type Operation } from './outbox-contract'
 
 const read = <T>(run: (store: IDBObjectStore) => IDBRequest<T>) => localTransaction('outbox', 'readonly', run)
@@ -65,6 +65,7 @@ export function submitOperation<T>(intent: Intent, defer = false): Promise<T | u
     if (!defer) return send<T>(op)
   }).catch((error: unknown) => {
     if (error instanceof ApiError || error instanceof OutboxError) throw error
+    if (error instanceof LocalDatabaseBlocked) throw new OutboxError(error.message)
     throw new OutboxError(error instanceof DOMException && error.name === 'QuotaExceededError'
       ? 'Falta espacio local. Revisa Trabajo pendiente antes de repetir la operación.'
       : 'No se pudo actualizar el almacenamiento local. Revisa Trabajo pendiente.')

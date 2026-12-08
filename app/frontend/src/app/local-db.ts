@@ -1,5 +1,7 @@
 ﻿import { mocksEnabled } from '../api/http'
 
+export class LocalDatabaseBlocked extends Error {}
+
 export function localTransaction<T>(name: 'drafts' | 'outbox', mode: IDBTransactionMode, operation: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     const opening = indexedDB.open(`pastoreo-${mocksEnabled ? 'demo' : 'real'}`, 2)
@@ -9,7 +11,7 @@ export function localTransaction<T>(name: 'drafts' | 'outbox', mode: IDBTransact
     }
     opening.onerror = () => reject(opening.error)
     opening.onblocked = () => {
-      reject(new Error('Cierra las otras pestañas de Pastoreo Andino e inténtalo de nuevo.'))
+      reject(new LocalDatabaseBlocked('Cierra las otras pestañas de Pastoreo Andino e inténtalo de nuevo.'))
       opening.onsuccess = () => opening.result.close()
     }
     opening.onsuccess = () => {

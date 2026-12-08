@@ -82,7 +82,7 @@ export function PendingWork() {
       setError('')
       void load().catch(() => setError('No se pudo consultar el almacenamiento local.'))
     }}>Actualizar lista</button>
-    <ul className="scenario-links">{items?.map((item) => {
+    <ul className="pending-list">{items?.map((item) => {
       let body
       try { body = decode(item).body } catch { return <li key={item.id}>Operación local ilegible. Se conserva en este perfil.</li> }
       const retry = ['pending', 'sending', 'uncertain', 'blocked'].includes(item.state)
@@ -91,7 +91,7 @@ export function PendingWork() {
       const current = review?.id === item.id ? review.herd : undefined
       return <li key={item.id}>
         <strong>{types[item.kind]}</strong> · <time dateTime={new Date(item.created).toISOString()}>{date.format(item.created)}</time>
-        <p>{busy === item.id && retry ? 'Procesando solicitud…' : states[item.state]}</p>
+        <p>{busy === item.id && retry ? 'Procesando solicitud…' : reason ? states.blocked : states[item.state]}</p>
         {uncertain && <p>El servicio podría haber guardado el registro. Repite el envío para recuperar su confirmación.</p>}
         {item.failure?.code && reasons[item.failure.code] && <p>{reasons[item.failure.code]}</p>}
         {reason && <p>{reason}</p>}
