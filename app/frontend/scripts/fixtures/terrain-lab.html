@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba de relieve sintético · Pastoreo Andino</title>
+<style>
+  body { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui; color: #173f35; background: #f8f5ed }
+  h1 { line-height: 1.15 }
+  canvas { width: 100%; height: auto; background: #ede8d8; border: 1px solid #746c53 }
+  .controls { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1rem 0 }
+  label { display: grid }
+  button { min-height: 44px; color: inherit; font: inherit }
+</style>
+<main>
+  <h1>Relieve sintético</h1>
+  <p>Prueba aislada con una malla artificial. Los colores y alturas ilustran cómo se verían una pastura y dos tramos separados.</p>
+  <div class="controls">
+    <label>Giro <input id="bearing" type="range" min="-180" max="180" value="0"></label>
+    <label>Inclinación <input id="pitch" type="range" min="0" max="65" value="48"></label>
+    <button id="reset">Restablecer vista</button>
+  </div>
+  <canvas width="768" height="530" id="terrain" role="img" aria-label="Relieve de prueba, pastura ocre y dos tramos verdes"></canvas>
+  <p id="fallback" hidden>Vista gráfica no disponible. La aplicación conserva el mapa Leaflet.</p>
+</main>
+<script type="module">
+  const canvas = document.querySelector('#terrain')
+  const context = canvas.getContext('2d')
+  const bearing = document.querySelector('#bearing')
+  const pitch = document.querySelector('#pitch')
+  const terrain = (x, y) => {
+    const ridge = Math.exp(-((x + .26 - y * .42) ** 2) * 8)
+    return ridge * (.2 + .17 * Math.cos(y * 2.1)) + .08 * Math.exp(-((x - .6) ** 2 + (y + .45) ** 2) * 7)
+  }
+  const mesh = []
+  const divisions = 32
+  const point = (i, j) => [i * 2 / divisions - 1, j * 2 / divisions - 1]
+  for (let i = 0; i < divisions; i++) {
+    for (let j = 0; j < divisions; j++) {
+      mesh.push([point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)])
+    }
+  }
+  const pasture = [[-.65, -.52], [-.36, -.54], [-.27, -.2], [-.55, -.18], [-.65, -.52]]
+  const segments = [
+    [[-.86, -.63], [-.75, -.51], [-.64, -.42], [-.55, -.33], [-.4, -.23]],
+    [[-.16, -.05], [-.07, .04], [.03, .1], [.16, .25], [.26, .34]],
+  ]
+  function draw() {
+    const tilt = pitch.valueAsNumber * Math.PI / 180
+    const heading = bearing.valueAsNumber * Math.PI / 180
+    const project = ([x, y]) => {
+      const east = x * Math.cos(heading) - y * Math.sin(heading)
+      const north = x * Math.sin(heading) + y * Math.cos(heading)
+      return [384 + 250 * east, 280 - 250 * (north * Math.cos(tilt) + terrain(x, y) * Math.sin(tilt)), north]
+    }
+    const path = points => {
+      context.beginPath()
+      points.forEach(([x, y], index) => index ? context.lineTo(x, y) : context.moveTo(x, y))
+    }
+    context.clearRect(0, 0, canvas.width, canvas.height)
+    const faces = mesh.map(cell => ({ surface: cell.map(project), shade: terrain(...cell[0]) }))
+    const depth = ({ surface }) => surface.reduce((sum, point) => sum + point[2], 0)
+    for (const { surface, shade } of faces.sort((a, b) => depth(b) - depth(a))) {
+      path(surface)
+      context.closePath()
+      context.fillStyle = `hsl(${43 + shade * 85} 32% ${64 - shade * 50}%)`
+      context.fill()
+      context.strokeStyle = context.fillStyle
+      context.lineWidth = .8
+      context.stroke()
+    }
+    path(pasture.map(project))
+    context.fillStyle = '#e3ad465f'
+    context.fill()
+    context.strokeStyle = '#755217'
+    context.lineWidth = 2
+    context.stroke()
+    context.strokeStyle = '#173f35'
+    context.lineWidth = 4
+    context.lineCap = 'round'
+    for (const segment of segments) {
+      path(segment.map(project))
+      context.stroke()
+    }
+  }
+  if (!context) {
+    canvas.hidden = true
+    document.querySelector('#fallback').hidden = false
+    document.querySelector('.controls').hidden = true
+  } else {
+    for (const input of [bearing, pitch]) input.addEventListener('input', draw)
+    document.querySelector('#reset').addEventListener('click', () => {
+      bearing.value = 0
+      pitch.value = 48
+      draw()
+    })
+    draw()
+  }
+</script>
+</html>
