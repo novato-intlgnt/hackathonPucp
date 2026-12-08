@@ -343,6 +343,50 @@ try {
       await navigate('/ajustes')
       await button('Conciliar envío')
       await until(() => run(`Boolean(document.querySelector('a[href="/rebano/${established}"]'))`), 'recibo tras aborto local')
+      const queuedCase = async (kind, body, target, code, reason) => {
+        const row = { schema: 1, id: crypto.randomUUID(), kind, target, identity: body.id,
+          body: JSON.stringify(body), dependencies: [], created: Date.now(), attempts: 0, state: 'pending' }
+        const access = action => run(`new Promise((resolve, reject) => {
+          const opening = indexedDB.open('pastoreo-real');
+          opening.onsuccess = () => {
+            const db = opening.result;
+            const tx = db.transaction('outbox', 'readwrite');
+            const request = tx.objectStore('outbox').${action};
+            tx.oncomplete = () => { db.close(); resolve(request.result) };
+            tx.onabort = () => { db.close(); reject(tx.error) };
+          };
+          opening.onerror = () => reject(opening.error);
+        })`)
+        await access('add(' + JSON.stringify(row) + ')')
+        await button('Actualizar lista')
+        await button('Enviar registro')
+        await until(() => run('document.body.innerText.includes(' + JSON.stringify(reason) + ')'), reason)
+        const retained = await access('get(' + JSON.stringify(row.id) + ')')
+        assert.deepEqual([retained.state, retained.failure.code, retained.attempts, retained.identity, retained.body],
+          ['conflict', code, 1, row.identity, row.body])
+      }
+      const collision = { id: herd.id, name: 'Identidad ocupada F05.2', head_count: 3 }
+      await queuedCase('herd', collision, undefined, 'id_conflict', 'El servicio conserva otra operación con la misma identidad.')
+      await navigate('/rebano/nuevo')
+      await until(() => run('Boolean(document.querySelector("#herd-name"))'), 'alta tras conflicto')
+      await setField('#herd-name', collision.name)
+      await button('Guardar para enviar después')
+      await until(() => run('document.body.innerText.includes("Registro guardado en este dispositivo")'), 'identidad nueva preparada')
+      await navigate('/ajustes')
+      await button('Enviar registro')
+      await until(() => run('document.body.innerText.includes("El servicio confirmó el registro")'), 'identidad nueva confirmada')
+      const latest = await fetch(base + '/domain-api/v1/herds/' + herd.id).then(response => response.json())
+      assert.notEqual(latest.name, collision.name)
+      assert.equal((await fetch(base + '/domain-api/v1/herds/' + herd.id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operation_id: crypto.randomUUID(), base_version: latest.version, changes: { archived: true } }),
+      })).status, 200)
+      await queuedCase('observation', {
+        kind: 'observation', id: crypto.randomUUID(), text: 'Observación para rebaño archivado', observed_at: '2026-12-08T12:30:00-05:00',
+      }, herd.id, 'archived_record', 'Un registro requerido está archivado.')
+      const afterArchive = await fetch(base + '/domain-api/v1/herds/' + herd.id + '/records').then(response => response.json())
+      assert.deepEqual(afterArchive.records.map(row => row.id), history.records.map(row => row.id))
+      console.log('Conflictos de identidad y archivo: cuerpos conservados, nueva alta confirmada y sin eventos duplicados.')
     }
   }
   await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 })
