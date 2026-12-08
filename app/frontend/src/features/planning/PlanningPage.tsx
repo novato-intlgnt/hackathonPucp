@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiError, mocksEnabled } from '../../api/http'
-import { uuidV4 } from '../herds/domain'
+import { useHerd, useHerds, uuidV4 } from '../herds/domain'
 import { pilotDomain } from '../weather/fixtures-config'
 import { limaDate } from '../weather/presentation'
 import { weatherQueries } from '../weather/queries'
 import { AlternativeForm } from './AlternativeForm'
-import { evaluatePlan, planningError, savedPlan, savePlan } from './api'
+import { evaluatePlan, planningError, plansKey, savedPlan, savedPlans, savePlan } from './api'
 import type { Evaluation, PlanRequest, Preference, SavedPlan } from './contracts'
 import { Preferences } from './criteria'
 import { buildAlternatives, emptyAlternative, windowTicks } from './draft'
@@ -37,7 +37,73 @@ function OpenPlan() {
   </details>
 }
 
+const planStates = {
+  complete: 'Evaluación completa', partial: 'Cobertura parcial', no_coverage: 'Sin cobertura',
+  insufficient_data: 'Datos insuficientes', constraint_unmet: 'Límite incumplido',
+}
+
+function SavedPlans({ fixture }: { fixture?: string }) {
+  const [params, setParams] = useSearchParams()
+  const herd = params.get('rebano') ?? ''
+  const after = params.get('desde')
+  const [herdCursor, setHerdCursor] = useState<string | null>(null)
+  const herds = useHerds(herdCursor, '')
+  const selected = useHerd(herd, '')
+  const page = useQuery(savedPlans(herd, after, fixture))
+  const items = herds.data?.herds ?? []
+  function browse(id: string, cursor?: string) {
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      if (id) next.set('rebano', id)
+      else next.delete('rebano')
+      if (cursor) next.set('desde', cursor)
+      else next.delete('desde')
+      return next
+    })
+  }
+  const date = (stamp: string) => limaDate(stamp, true)
+  return <section className="plan-disclosure" aria-labelledby="saved-plans">
+    <h2 id="saved-plans">Planes guardados</h2>
+    <label>Rebaño de los planes guardados
+      <select value={herd} onChange={(event) => browse(event.target.value)}>
+        <option value="">Elige un rebaño</option>
+        {herd && !items.some((item) => item.id === herd) && <option value={herd}>{selected.data?.name ?? herd}
+          {selected.data?.archived_at ? ' (archivado)' : ''}</option>}
+        {items.map((item) => <option key={item.id} value={item.id}>{item.name}{item.archived_at ? ' (archivado)' : ''}</option>)}
+      </select>
+    </label>
+    {herds.isPending && <p role="status">Cargando rebaños…</p>}
+    {herds.isError && <><p role="alert">{planningError(herds.error)}</p>
+      <button className="button" onClick={() => void herds.refetch()}>Reintentar rebaños</button></>}
+    {herds.isSuccess && !items.length && <p>No hay rebaños registrados.</p>}
+    <div className="plan-actions">
+      {herdCursor && <button className="button" onClick={() => setHerdCursor(null)}>Primeros rebaños</button>}
+      {herds.data?.next_cursor && <button className="button" onClick={() => setHerdCursor(herds.data.next_cursor)}>Más rebaños</button>}
+    </div>
+    {herd && !uuidV4.test(herd) && <p role="alert">Elige un identificador de rebaño válido.</p>}
+    {page.isLoading && <p role="status">Consultando planes…</p>}
+    {page.isError && <><p role="alert">{planningError(page.error)}</p>
+      <button className="button" onClick={() => void page.refetch()}>Reintentar planes</button></>}
+    {page.data && <div aria-live="polite">
+      {!page.data.plans.length && <p>No hay planes guardados en esta página.</p>}
+      <ul>{page.data.plans.map((plan) => <li className="plan-result" key={plan.id}>
+        <p><Link className="button" to={{ pathname: '/planificador/' + plan.id, search: params.toString() }}>
+          Abrir plan {date(plan.evaluated_at)}
+        </Link></p>
+        <p>Ventana histórica · {date(plan.from)} a {date(plan.to)}</p>
+        <p>{planStates[plan.status]} · {plan.snapshot_available ? 'Bloque histórico cargado' : 'Bloque histórico no cargado'}</p>
+        <p>Identificador · {plan.id}</p>
+      </li>)}</ul>
+    </div>}
+    <div className="plan-actions">
+      {after && <button className="button" onClick={() => browse(herd)}>Planes más recientes</button>}
+      {page.data?.next_cursor && <button className="button" onClick={() => browse(herd, page.data.next_cursor!)}>Planes anteriores</button>}
+    </div>
+  </section>
+}
+
 function Planner() {
+  const client = useQueryClient()
   const [params, setParams] = useSearchParams()
   const fixture = mocksEnabled ? params.get('prueba') ?? 'complete' : undefined
   const catalog = useQuery(weatherQueries.catalog({ mode: 'historical', domain: pilotDomain }, historicalFixture))
@@ -123,6 +189,14 @@ function Planner() {
         item && typeof item === 'object' && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item)
       setChangedAtSave(canonical(original) !== canonical(plan.evaluation.results[0]))
       setReceipt(plan)
+      const herdId = body.alternatives[0].herd.id
+      void client.invalidateQueries({ queryKey: plansKey(herdId) })
+      setParams((current) => {
+        const next = new URLSearchParams(current)
+        next.set('rebano', herdId)
+        next.delete('desde')
+        return next
+      }, { replace: true })
       saveOperation.current = undefined
     } catch (failure) {
       setError(planningError(failure))
@@ -141,9 +215,10 @@ function Planner() {
   return <div className="planner">
     <header className="plan-header"><h1>Planificador</h1>
       <p>Compara horarios y territorios con datos meteorológicos históricos. Elige qué alternativa quieres guardar.</p></header>
+    <SavedPlans fixture={fixture} />
     <OpenPlan />
     {mocksEnabled && <details className="plan-disclosure"><summary>Demostración con datos sintéticos</summary>
-      <label>Escenario de prueba<select disabled={frozen} value={fixture} onChange={(event) => setParams({ prueba: event.target.value }, { replace: true })}>
+      <label>Escenario de prueba<select disabled={frozen} value={fixture} onChange={(event) => setParams((current) => { const next = new URLSearchParams(current); next.set('prueba', event.target.value); return next }, { replace: true })}>
         {Object.entries(demoOptions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
       </select></label>
     </details>}
@@ -195,7 +270,7 @@ function Planner() {
       <h2>Plan guardado</h2>
       {changedAtSave && <p>La evaluación guardada difiere de la temporal. A continuación se muestran los datos persistidos.</p>}
       <p role="status">Identificador · {receipt.id}</p>
-      <Link className="button" to={'/planificador/' + receipt.id}>Consultar plan guardado</Link>
+      <Link className="button" to={{ pathname: '/planificador/' + receipt.id, search: params.toString() }}>Consultar plan guardado</Link>
       {changedAtSave && <Results evaluation={receipt.evaluation} />}
     </section>}
   </div>
@@ -203,8 +278,9 @@ function Planner() {
 
 function Saved() {
   const { id = '' } = useParams()
+  const [params] = useSearchParams()
   const query = useQuery({ ...savedPlan(id), enabled: uuidV4.test(id) })
-  return <div className="planner"><h1>Plan guardado</h1><Link className="button" to="/planificador">Volver al planificador</Link>
+  return <div className="planner"><h1>Plan guardado</h1><Link className="button" to={{ pathname: "/planificador", search: params.toString(), hash: "#saved-plans" }}>Volver a planes guardados</Link>
     {!uuidV4.test(id) ? <p role="alert">Revisa el identificador del plan. Debe ser un UUID válido.</p> : <>
       {query.isPending && <p role="status">Consultando plan…</p>}
       {query.isError && <><p role="alert">{planningError(query.error)}</p><button className="button" onClick={() => void query.refetch()}>Volver a intentar</button></>}

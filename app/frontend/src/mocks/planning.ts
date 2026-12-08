@@ -1,6 +1,8 @@
 import { delay, http, HttpResponse } from 'msw'
 import { apiUrl, domainUrl } from '../api/http'
 import type { Evaluation, Metric, Metrics, PlanRequest, Result, SavedPlan, Snapshot, TerritoryResult } from '../features/planning/contracts'
+import { uuidV4, type Herd } from '../features/herds/domain'
+import { demoHerds } from './herds'
 import { windowTicks } from '../features/planning/draft'
 import type { Territory } from '../features/planning/references'
 
@@ -66,7 +68,7 @@ function outcome(body: PlanRequest, scenario: string): Evaluation {
   } }
 }
 
-export function planningHandlers(origin: string) {
+export function planningHandlers(origin: string, herds: ReadonlyMap<string, Herd> = new Map(demoHerds.map((herd) => [herd.id, herd]))) {
   const domain = (suffix: string) => domainUrl('/v1/' + suffix, origin).href
   const weather = (suffix: string) => apiUrl('/v1/' + suffix, origin).href
   const plans = new Map<string, SavedPlan>()
@@ -103,6 +105,30 @@ export function planningHandlers(origin: string) {
     http.get(domain('routes/:id'), ({ params }) => params.id === route.id ? HttpResponse.json(route) : problem(404, 'not_found')),
     http.post(domain('plans/compare'), mutation(false)),
     http.post(domain('plans'), mutation(true)),
+    http.get(domain('plans'), ({ request }) => {
+      if (scenario(request) === 'interrupted') return HttpResponse.error()
+      const query = new URL(request.url).searchParams
+      const herd = query.get('herd_id') ?? ''
+      const after = query.get('after')
+      const limit = query.get('limit') ?? '50'
+      if (!uuidV4.test(herd) || (after !== null && !uuidV4.test(after)) || !/^([1-9][0-9]?|100)$/.test(limit)
+        || [...query].some(([key]) => !['herd_id', 'after', 'limit'].includes(key) || query.getAll(key).length !== 1)) {
+        return problem(422, 'invalid_input')
+      }
+      if (!herds.has(herd)) return problem(404, 'not_found')
+      const matches = [...plans.values()].filter((plan) => plan.evaluation.request.alternatives[0].herd.id === herd)
+        .sort((a, b) => b.evaluated_at.localeCompare(a.evaluated_at) || b.id.localeCompare(a.id))
+      const boundary = after === null ? -1 : matches.findIndex((plan) => plan.id === after)
+      if (after && boundary === -1) return problem(422, 'invalid_input')
+      const end = boundary + 1 + Number(limit)
+      const summaries = matches.slice(boundary + 1, end).map(({ id, evaluated_at, evaluation, snapshot_available }) => {
+        const option = evaluation.request.alternatives[0]
+        return { id, evaluated_at, snapshot_available, herd_id: herd, zone_id: option.zone.id, from: option.from, to: option.to,
+          forecast_id: evaluation.snapshot.forecast_id, status: evaluation.results[0].status }
+      })
+      return HttpResponse.json({ plans: summaries, next_cursor: matches.length > end ? summaries.at(-1)?.id : null },
+        { headers: { 'Cache-Control': 'no-store' } })
+    }),
     http.get(domain('plans/:id'), ({ params }) => {
       const plan = typeof params.id === 'string' ? plans.get(params.id) : undefined
       return plan ? HttpResponse.json(plan) : problem(404, 'not_found')

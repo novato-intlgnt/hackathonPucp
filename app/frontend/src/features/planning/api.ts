@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { ApiError, domainUrl, request } from '../../api/http'
+import { uuidV4 } from '../herds/domain'
 import type { Evaluation, PlanRequest, SavedPlan } from './contracts'
 
 const path = '/v1/plans'
@@ -52,6 +53,32 @@ export async function savePlan(body: PlanRequest, fixture?: string) {
 export const savedPlan = (id: string, fixture?: string) => queryOptions({
   queryKey: ['planning', 'saved', id, fixture],
   queryFn: async ({ signal }) => receipt(await request<SavedPlan>(path + '/' + id, { urlFor: domainUrl, signal, fixture }), id),
+  retry: false,
+})
+
+export type PlanSummary = {
+  id: string; herd_id: string; zone_id: string; evaluated_at: string
+  from: string; to: string; forecast_id: string; status: Evaluation['results'][number]['status']; snapshot_available: boolean
+}
+
+export const plansKey = (herdId: string) => ['planning', 'list', herdId] as const
+
+export const savedPlans = (herdId: string, after: string | null, fixture?: string) => queryOptions({
+  queryKey: [...plansKey(herdId), after, fixture],
+  queryFn: async ({ signal }) => {
+    const page = await request<{ plans: PlanSummary[]; next_cursor: string | null }>(path, {
+      urlFor: domainUrl, signal, fixture, query: { herd_id: herdId, limit: 20, ...(after ? { after } : {}) },
+    })
+    if (!Array.isArray(page?.plans) || page.plans.length > 20
+      || (page.next_cursor !== null && (!uuidV4.test(page.next_cursor) || page.next_cursor !== page.plans.at(-1)?.id))
+      || page.plans.some((item) => !item || item.herd_id !== herdId || !uuidV4.test(item.id)
+        || !uuidV4.test(item.zone_id) || !/^[a-f0-9]{64}$/.test(item.forecast_id)
+        || ![item.evaluated_at, item.from, item.to].every((time) => typeof time === 'string' && Number.isFinite(Date.parse(time)))
+        || !(territoryStates.includes(item.status) || item.status === 'constraint_unmet')
+        || typeof item.snapshot_available !== 'boolean')) unexpected()
+    return page
+  },
+  enabled: uuidV4.test(herdId),
   retry: false,
 })
 

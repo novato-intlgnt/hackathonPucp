@@ -8,16 +8,15 @@ const initial: [string, string, number | null][] = [
   ['33333333-3333-4333-8333-333333333333', 'Corral de descanso', 0],
 ]
 
-const demoHerds: Herd[] = initial.map(([id, name, head_count]) => ({
+export const demoHerds: Herd[] = initial.map(([id, name, head_count]) => ({
   id, name, head_count, version: 1,
   created_at: '2026-12-07T15:00:00Z', updated_at: '2026-12-07T15:00:00Z', archived_at: null,
 }))
 
 const problem = (status: number, code: string) => HttpResponse.json({ code, detail: code }, { status })
 
-export function herdHandlers(origin: string, latency: number) {
+export function herdHandlers(origin: string, latency: number, demo = new Map(demoHerds.map((herd) => [herd.id, herd]))) {
   const path = domainUrl('/v1/herds', origin).href
-  const demo = new Map(demoHerds.map((herd) => [herd.id, herd]))
   const empty = new Map<string, Herd>()
   const fixture = (request: Request) => request.headers.get('X-Pastoreo-Fixture')
   const recordsFor = (request: Request) => fixture(request) === 'empty' ? empty : demo
