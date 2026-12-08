@@ -1,8 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { OutboxError } from '../../app/outbox'
 import { LocalDatabaseBlocked } from '../../app/local-db'
 import { mocksEnabled } from '../../api/http'
 import { gapMs, pointLimit, position, positionOptions, sampleSegment, sessionLimit, trace, type Position, type Sample } from './position'
-import { appendPoint, discardSession, listSessions, sessionPoints, storeSession, type Session } from './storage'
+import { appendPoint, listSessions, sessionPoints, storeSession, type Session } from './storage'
+import { removeLocalObserved } from './observed-outbox'
+import ObservedSync from './ObservedSync'
+import RemoteObserved from './RemoteObserved'
 import type { MapTarget } from './MobilityMap'
 
 const MobilityMap = lazy(() => import('./MobilityMap'))
@@ -13,7 +17,7 @@ const minutes = (ms: number) => Math.round(ms / 6000) / 10
 const countLabel = (count: number, label: string) => `${count} ${label}${count === 1 ? '' : 's'}`
 
 function storageError(error: unknown) {
-  if (error instanceof LocalDatabaseBlocked) return error.message
+  if (error instanceof LocalDatabaseBlocked || error instanceof OutboxError) return error.message
   if (error instanceof DOMException && error.name === 'QuotaExceededError') return 'Falta espacio local. Se conservan los puntos guardados.'
   return 'No se pudo acceder al registro local. Vuelve a abrir Recorridos para recuperar tus datos.'
 }
@@ -223,7 +227,7 @@ export default function Mobility() {
   const reviewing = selected?.state === 'finished' || selected?.state === 'saved'
   return <section className="herd-panel mobility-panel" aria-labelledby="mobility-heading">
     <h2 id="mobility-heading">Ubicación y recorrido observado</h2>
-    <p>«Mi ubicación» muestra una lectura temporal. Si inicias un recorrido, puedes pausarlo o finalizarlo en cualquier momento. Los puntos se guardan en este navegador hasta que los elimines. El registro requiere esta vista visible y el envío al servidor está deshabilitado.</p>
+    <p>«Mi ubicación» muestra una lectura temporal. Si inicias un recorrido, puedes pausarlo o finalizarlo en cualquier momento. Los puntos se guardan en este navegador hasta que los elimines. El registro requiere esta vista visible.</p>
     <div className="herd-form-actions">
       <button className="button" disabled={!available || pending || active} onClick={locate}>Mi ubicación</button>
       {location && !stale && <button className="button" onClick={() => center(location)}>Centrar ubicación</button>}
@@ -250,6 +254,7 @@ export default function Mobility() {
         })}><span><strong>{date.format(entry.startedAt)} (Lima)</strong><span>{labels[entry.state]}</span></span></button></li>)}
       </ul>}
     </>}
+    {!mocksEnabled && !selected && <RemoteObserved localIds={sessions.map(entry => entry.sessionId)} />}
     {selected && <>
       <h3 tabIndex={-1} ref={title}>Recorrido del dispositivo</h3>
       <p role="status">{labels[selected.state]}{selected.state === 'interrupted' ? ' · Pueden faltar posiciones.' : ''}</p>
@@ -267,11 +272,13 @@ export default function Mobility() {
         }}>Volver a recorridos locales</button>}
         {!active && !remove && <button className="button" disabled={busy} onClick={() => setRemove(true)}>Eliminar recorrido…</button>}
       </div>
+      {!mocksEnabled && selected.state === 'saved' && samples.length > 0 &&
+        <ObservedSync key={selected.sessionId} id={selected.sessionId} />}
       {remove && !active && <div className="herd-form-actions">
-        <p>Se borrarán el recorrido y sus puntos de este navegador.</p>
+        <p>Se borrarán los puntos de este navegador. Las copias en el servidor se eliminan por separado.</p>
         <button className="button" disabled={busy} onClick={() => setRemove(false)}>Conservar recorrido</button>
         <button className="button" disabled={busy} onClick={() => perform(async () => {
-          await discardSession(selected.sessionId)
+          await removeLocalObserved(selected.sessionId)
           if (!alive.current) return
           setSessions(entries => entries.filter(entry => entry.sessionId !== selected.sessionId))
           setSelected(undefined); setSamples([]); setRemove(false)

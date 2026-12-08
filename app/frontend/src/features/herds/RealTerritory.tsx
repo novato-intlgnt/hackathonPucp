@@ -24,7 +24,7 @@ function usePage<T>(collection: Collection, cursor: string | null) {
   })
 }
 
-function LinkChoice({ collection, value, onChange }: {
+export function LinkChoice({ collection, value, onChange }: {
   collection: 'herds' | 'zones'; value: string; onChange: (value: string) => void
 }) {
   const [cursor, setCursor] = useState<string | null>(null)
