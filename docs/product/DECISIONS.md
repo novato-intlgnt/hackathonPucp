@@ -26,4 +26,6 @@ Los recibos idempotentes confirman la operación original. El cliente recupera e
 
 P-D15 · Implementada para revisión local. P03 agrega celdas intersectadas con pesos iguales y máscara conjunta, compara por Pareto solo con preferencias declaradas y conserva planes inmutables con sus geometrías de entrada. [Modelo](backend/PLANNING_MODEL.md)
 
-I03 reutiliza gzip negociado en respuestas exitosas de planificaci?n a partir de 1 KiB. Preserva el contrato JSON y el acceso a planes persistidos por UUID. [Evidencia I03](phases/I03_planning_integration.md)
+I03 reutiliza gzip negociado en respuestas exitosas de planificación a partir de 1 KiB. Preserva el contrato JSON y el acceso a planes persistidos por UUID. [Evidencia I03](phases/I03_planning_integration.md)
+
+I03 lista planes por rebaño mediante un cursor UUID y un índice SQLite v4. Preserva los IDs históricos y mantiene la evaluación completa en el detalle. [Contrato](backend/PLANNING_API.md)

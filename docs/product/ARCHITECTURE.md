@@ -48,4 +48,4 @@ P03 usa adaptadores internos sobre SQLite y el lector P02 residente en el listen
 
 F04 consume P03 desde el listener de dominio I02. El proxy aplica 32 KiB exclusivamente a los POST de planificación. P02 se consulta de forma independiente para horas y grilla. [F04](frontend/phases/F04_planning_workspace.md)
 
-I03 verifica frontend compilado, P02 y dominio en loopback y SQLite v3. El proxy transporta gzip negociado y conserva los prefijos y cabeceras de privacidad. [Integraci?n I03](phases/I03_planning_integration.md)
+I03 verifica frontend compilado, P02 y dominio en loopback y la migración de SQLite v3 a v4 para listar planes por rebaño. El proxy transporta gzip negociado y conserva los prefijos y cabeceras de privacidad. [Integración I03](phases/I03_planning_integration.md)

@@ -25,3 +25,7 @@ En I02, los flujos ganaderos usan formularios, filas y mensajes de estado del si
 El Planificador agrupa los campos obligatorios por alternativa y usa detalles desplegables para límites, preferencias, celdas y procedencia. La cobertura precede a los indicadores. Estados textuales, controles de 48 px, unidades visibles y resúmenes aritméticos permiten leer la comparación sin interpretar una escala de riesgo. [Diseño y auditoría F04](phases/F04_planning_workspace.md)
 
 En I03 se comprob? la disposici?n del plan consultado en escritorio, m?vil y tablet, y con texto al 200 % en tablet. Mantener salida textual para la grilla y estados de guardado y conexi?n visibles. [Evidencia I03](../phases/I03_planning_integration.md)
+
+### Planes guardados
+
+Dentro del planificador, usar un selector etiquetado y una lista de filas con separadores. Mantener objetivos táctiles de 48 px, controles nativos y estados de carga, vacío y error visibles. Mostrar por separado la fecha de guardado y la ventana histórica. Usar enlaces directos y conservar rebaño y cursor en el regreso desde el detalle.

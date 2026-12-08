@@ -37,4 +37,17 @@ Alternar frontend, backend e integración según necesidades verificadas. Manten
 
 **Frontend · F04.** Flujo histórico de evaluación, comparación y consulta por UUID. Revisión local del equipo antes de una eventual autorización I03. [F04](frontend/phases/F04_planning_workspace.md)
 
-I03 cuenta con integraci?n local en revisi?n. F05 requiere aceptar los pendientes de descubrimiento de planes, conectividad y persistencia local. [Informe I03](phases/I03_planning_integration.md)
+I03 incorporó el listado de planes y sigue en revisión. F05 requiere el cierre de I03 y autorización propia. [Informe I03](phases/I03_planning_integration.md)
+
+### F05 · Propuesta para revisión
+
+| Entrega | Dependencia | Criterio de aceptación |
+| --- | --- | --- |
+| PWA y shell local | Cierre de I03, origen estable, alcance del operador | Service worker versionado con shell y recursos públicos. Arranque desde caché tras primera visita, actualización explícita y pruebas de despliegue y reversión. |
+| Borradores e identidades | Política de privacidad y caducidad | IndexedDB versionada por operador/dispositivo. Recuperar, vencer y borrar borradores. Probar reinicio, migración, cuota y limpieza. |
+| Cola y conciliación | Contratos de borrador e idempotencia | Cada operación guarda UUID y cuerpo estable. Reintentar al volver el backend, confirmar el recibo y resolver conflictos de revisión con decisión explícita. |
+| Planes y meteorología disponibles offline | Política de retención, permisos de redistribución y espacio | Selección explícita, caducidad y borrado. Conservar huella P02, ventana y procedencia GFS. Mostrar disponibilidad y antigüedad. |
+| GPS y geocercas | Consentimiento y validación en dispositivos y campo | Flujo usable con permiso denegado, posiciones imprecisas y alertas reproducibles. Revisar por separado seguimiento en segundo plano y retención de coordenadas. |
+| Internacionalización y quechua | Variante y revisores acordados con usuarios | Catálogo de textos, formatos locales, revisión humana y pruebas de legibilidad y desborde. |
+
+La caída de Internet puede dejar disponible el backend loopback. La caída del backend habilita solo el contenido retenido de manera explícita. Un backend disponible puede carecer del snapshot solicitado y seguir devolviendo evaluaciones históricas guardadas. Probar los tres estados por separado.

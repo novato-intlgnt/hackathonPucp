@@ -6,6 +6,7 @@ El listener de dominio conserva el prefijo local `/api/v1`. Arrancar con `python
 |---|---|
 | POST /plans/compare | Evalúa entre una y ocho alternativas, 200. Sin escritura. |
 | POST /plans | Guarda una alternativa y su evaluación, 201 y Location. Una repetición idéntica devuelve 200 y la evaluación original. El mismo ID con otras entradas devuelve 409. |
+| GET /plans?herd_id={uuid} | Lista resúmenes históricos del rebaño. |
 | GET /plans/{id} | Lee `{id,evaluated_at,evaluation,snapshot_available}` por UUID; 404 si no existe. |
 
 Ejemplo de evaluación para referencias sintéticas que deben existir en la base.
@@ -54,3 +55,11 @@ Errores estructurados P09 más 409 `territory_link_conflict`, 503 `snapshot_unav
 5. Guardar una alternativa usando un nuevo ID de plan distinto del ID de evaluación temporal. Ante desconexión, conservar el borrador según el alcance aprobado de F04 y mostrar el estado de sincronización. Reintentar el mismo cuerpo tras un fallo de transporte. Ante 409 de revisión, volver a cargar el recurso y confirmar la entrada actualizada con la persona. El plan guardado se puede consultar localmente aun sin el NPZ; una copia offline en el navegador requiere su propio diseño de persistencia y privacidad.
 
 Las respuestas exitosas de al menos 1 KiB admiten gzip si el cliente lo solicita con calidad positiva. Incluyen Vary: Accept-Encoding y Content-Length correspondiente a la representaci?n transmitida. Cache-Control permanece en no-store.
+
+## Listado de planes
+
+`herd_id` exige un UUID v4 canónico y admite rebaños archivados. `limit` acepta 1 a 100 y vale 50 por defecto. `after` toma el `next_cursor` de la página anterior para el mismo rebaño. El orden es descendente por `evaluated_at` y luego por `id`.
+
+La respuesta incluye `plans` y `next_cursor` (nulo al terminar). Cada resumen contiene `id`, `herd_id`, `zone_id`, `evaluated_at`, `from`, `to`, `forecast_id`, `status` y `snapshot_available`. La fecha de guardado proviene del reloj del servidor. La ventana `from–to` pertenece al historial meteorológico UTC. `forecast_id` conserva la huella P02 y el detalle por UUID conserva la procedencia GFS completa.
+
+El servidor devuelve `404 not_found` si el rebaño no existe y `422 invalid_input` si faltan parámetros, se repiten, son inválidos o el cursor no pertenece al listado. Aplica `Cache-Control: no-store` y negociación gzip. El filtro de rebaño selecciona registros en el entorno local de un operador. El despliegue compartido requiere autorización multiusuario.

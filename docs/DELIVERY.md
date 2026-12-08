@@ -99,3 +99,5 @@ P03 verificó evaluación histórica, reglas, SQLite v3 y comparación en el wor
 La evidencia local de planificación histórica, pruebas, huellas de referencia y límites de aceptación está en el [informe F04](product/frontend/phases/F04_planning_workspace.md).
 
 La validación combinada de planificación queda registrada en el [informe I03](product/phases/I03_planning_integration.md).
+
+El historial I03 usa SQLite v4 y conserva el replay privado y el núcleo científico. La evidencia de integración y los criterios pendientes se registran en el [informe I03](product/phases/I03_planning_integration.md).

@@ -16,3 +16,9 @@ Sin selección explícita de preferencias, la salida es descriptiva. Con prefere
 Las pruebas topológicas emplean GEOS sobre WGS84. El signo de área o longitud determina la dimensión de contacto y no se transporta como medida. Las celdas enteramente contenidas se resuelven con predicado topológico y solo las celdas candidatas de borde se recortan. No se requiere PyProj para este método. Un área o longitud física futura necesita geodesia o una proyección local validada. Una misma celda aporta un voto aunque su intersección sea pequeña. La escala de 3 km y el relieve limitan la representatividad parcelaria.
 
 I03 verific? que la consulta de una evaluaci?n persistida conserva su contenido al arrancar otro proceso de dominio con o sin replay. [Evidencia I03](../phases/I03_planning_integration.md)
+
+## Historial persistido
+
+SQLite v4 agrega el índice `plans_herd_date(herd_id, evaluated_at DESC, id DESC)` en una transacción. Preserva las filas v3. La lectura se limita a una página y extrae campos originales de `request` y `result`. El territorio se representa mediante su ID histórico. La disponibilidad indica si el servicio tiene cargada la misma huella P02.
+
+Antes de migrar una base real, generar una copia consistente con la API de respaldo SQLite o con el listener detenido. Para recuperar v3, detener el listener propio, preservar la base migrada y abrir el respaldo con la revisión anterior tras verificar `integrity_check` y `foreign_key_check`.

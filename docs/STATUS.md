@@ -19,3 +19,5 @@ P03 queda en revisión técnica de equipo con planificación histórica, compara
 F04 implementó el planificador histórico en `develop-frontend`, con verificación local de contratos P03, demo, proxy y guardado por UUID. La revisión del equipo y las comprobaciones combinadas de I03 siguen pendientes. [Informe F04](product/frontend/phases/F04_planning_workspace.md)
 
 I03 integra P03 y F04 en una rama local de revisión. [Informe I03](product/phases/I03_planning_integration.md)
+
+I03 incorporó el historial paginado en el planificador y verificó recuperación tras reinicio sin replay. El cierre de integración conserva criterios de QA pendientes. [Informe I03](product/phases/I03_planning_integration.md)

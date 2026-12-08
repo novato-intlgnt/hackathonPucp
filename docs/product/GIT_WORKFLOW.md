@@ -35,4 +35,4 @@ M03 es la referencia y M02 el respaldo. Preservar pesos, política, unidades, or
 
 I02 usa un worktree local dedicado bajo una ruta ignorada para conservar los árboles frontend, backend y científico. Antes de sincronizar, verificar el índice, cambios locales y fast-forward en cada árbol. [Auditoría I02](phases/I02_livestock_integration.md)
 
-I03 usa el mismo patr?n de worktree dedicado e integra P03 y F04 desde la base I02. [Auditor?a I03](phases/I03_planning_integration.md)
+I03 usa un worktree dedicado e integra P03 y F04 desde la base I02. El trabajo de historial queda en commits locales selectivos. Integrar a develop y sincronizar ramas depende del cumplimiento de los criterios de cierre. [Auditoría I03](phases/I03_planning_integration.md)
