@@ -158,6 +158,35 @@ try {
   console.log('Cuerpos de precaché sin comprimir (bytes):', shellBytes)
   await navigate('/planificador')
   await until(() => run('document.querySelector("h1")?.textContent === "Planificador"'), 'planificador offline')
+  if (!kbps) {
+    await button('Añadir alternativa')
+    await run('document.querySelector("form details.local-storage").open = true')
+    await button('Guardar en este dispositivo')
+    await until(() => run('document.body.innerText.includes("Borrador guardado en este dispositivo")'), 'borrador de planificación')
+    await navigate('/planificador')
+    await until(() => run('document.querySelectorAll(".plan-alternative").length === 1'), 'formulario nuevo')
+    await run('document.querySelector("form details.local-storage").open = true')
+    await button('Recuperar borrador')
+    await until(() => run('document.querySelectorAll(".plan-alternative").length === 2'), 'recuperar alternativas')
+    await navigate('/rebano/pasturas')
+    await button('Registrar pastura')
+    await run(`const field = document.querySelector("form textarea");
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(field, "-77.5, -9.5");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      document.querySelector("form details.local-storage").open = true`)
+    await button('Guardar en este dispositivo')
+    await until(() => run('document.body.innerText.includes("Borrador guardado en este dispositivo")'), 'borrador territorial')
+    await navigate('/rebano/pasturas')
+    await button('Registrar pastura')
+    await run('document.querySelector("form details.local-storage").open = true')
+    await button('Recuperar borrador')
+    await until(() => run('document.querySelector("form textarea")?.value === "-77.5, -9.5"'), 'recuperar coordenadas')
+    await navigate('/ajustes')
+    await button('Ver datos en este dispositivo')
+    await until(() => run('document.body.innerText.includes("Borrador territorial")'), 'administrar copias')
+    const settings = await send('Page.captureScreenshot', { format: 'png' })
+    await writeFile(join(output, 'ajustes-offline.png'), Buffer.from(settings.data, 'base64'))
+  }
   console.log('Chrome verificó manifest, caché pública, navegación offline y recuperación y borrado explícitos.')
 } finally {
   socket?.close()
