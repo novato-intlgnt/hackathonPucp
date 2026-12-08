@@ -6,12 +6,14 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import zlib
 from urllib.parse import parse_qs, urlsplit
 
 from app.domain_geometry import TopologyUnavailable
 from app.http_encoding import gzip_response
 from app.herds import HerdConflict, HerdStore, MissingRecord, TERRITORIES, herd_id
 
+from app.observed_routes import MAX_GZIP, MAX_JSON, ObservedRoutes
 from app.planning import EvaluationTimeout
 from app.planning_store import PlanStore, SnapshotUnavailable
 
@@ -19,7 +21,9 @@ ROUTE = "/api/v1/herds"
 PREFIX = "/api/v1/"
 RESOURCE = re.compile(r"/api/v1/(herds|zones|routes)(?:/([^/]+)(/records)?)?")
 PLANS = re.compile(r"/api/v1/plans(?:/([^/]+))?")
+OBSERVED = re.compile(r"/api/v1/observed-routes(?:/([^/]+))?")
 CONFLICTS = {
+    "observed_deleted": "La sesión fue eliminada.",
     "territory_link_conflict": "El recorrido pertenece a otro rebaño o pastura.",
     "id_conflict": "El ID ya identifica otra operación o registro.",
     "revision_conflict": "La revisión base está desactualizada.",
@@ -59,6 +63,7 @@ def pagination(query, collection, parent):
 
 def server(store, port, replay=None):
     plans = PlanStore(store, replay)
+    observed = ObservedRoutes(store)
 
     # shortcut: local single-user HTTP, replace or harden the edge before network deployment.
     class Handler(BaseHTTPRequestHandler):
@@ -79,6 +84,8 @@ def server(store, port, replay=None):
             else:
                 try:
                     status, reply = self.dispatch()
+                except ConnectionError:
+                    return
                 except RecursionError:
                     status, reply = 422, dict(code="invalid_input", detail="JSON demasiado anidado.")
                 except (UnicodeError, json.JSONDecodeError):
@@ -132,6 +139,9 @@ def server(store, port, replay=None):
             target = urlsplit(self.path)
             if target.scheme or target.netloc or target.fragment:
                 raise ValueError("Ruta inválida.")
+            route = OBSERVED.fullmatch(target.path)
+            if route:
+                return self.observed(route[1], target.query)
             plan = PLANS.fullmatch(target.path)
             if plan:
                 self.plan_response = True
@@ -197,9 +207,49 @@ def server(store, port, replay=None):
                 self.location = f"{PREFIX}plans/{plan['id']}"
             return (201 if created else 200), plan
 
-        def body(self, limit):
+        def observed(self, key, query):
+            self.allowed = "GET, DELETE" if key else "GET, POST"
+            if self.command not in self.allowed.split(", "):
+                return 405, dict(code="method_not_allowed", detail="Método no permitido.")
+            if key:
+                key = herd_id(key)
+            if self.command == "GET":
+                if key is None:
+                    after, limit, _ = pagination(query, "observed", None)
+                    return 200, observed.list(after, limit)
+                params = parse_qs(query, keep_blank_values=True, max_num_fields=2, errors="strict")
+                if params.keys() - {"offset", "limit"} or any(len(values) != 1 for values in params.values()):
+                    raise ValueError("Parámetros de detalle inválidos.")
+                offset, limit = (params.get(name, [default])[0]
+                                 for name, default in (("offset", "0"), ("limit", "100")))
+                if not re.fullmatch(r"[0-9]{1,4}", offset) or int(offset) > 6000:
+                    raise ValueError("offset inválido.")
+                if not re.fullmatch(r"[1-9][0-9]{0,2}", limit) or int(limit) > 500:
+                    raise ValueError("limit debe estar entre 1 y 500.")
+                return 200, observed.detail(key, int(offset), int(limit))
+            if query:
+                raise ValueError("La operación no admite parámetros.")
+            if self.command == "DELETE":
+                return 200, observed.delete(key)
+            status, raw = self.body(MAX_JSON, observed_route=True)
+            if status != 200:
+                return status, raw
+            payload = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields,
+                                 parse_constant=invalid_constant)
+            created, receipt = observed.create(payload, raw)
+            if created:
+                self.location = f"{PREFIX}observed-routes/{receipt['id']}"
+            return (201 if created else 200), receipt
+
+        def body(self, limit, *, observed_route=False):
             if self.headers.get_content_type() != "application/json":
                 return 415, dict(code="unsupported_media_type", detail="Use application/json UTF-8.")
+            encoding = self.headers.get_all("Content-Encoding", [])
+            compressed = observed_route and len(encoding) == 1 and encoding[0].lower() == "gzip"
+            if observed_route and encoding and not compressed and encoding != ["identity"]:
+                return 415, dict(code="unsupported_content_encoding", detail="Use gzip o identity.")
+            if compressed:
+                limit = MAX_GZIP
             lengths = self.headers.get_all("Content-Length", [])
             if "Transfer-Encoding" in self.headers or len(lengths) != 1 or not re.fullmatch(r"[0-9]{1,10}", lengths[0]):
                 return 400, dict(code="invalid_length", detail="Se requiere Content-Length válido.")
@@ -209,6 +259,18 @@ def server(store, port, replay=None):
             data = self.rfile.read(size)
             if len(data) != size:
                 return 400, dict(code="invalid_length", detail="Contenido incompleto.")
+            if compressed:
+                decoder = zlib.decompressobj(wbits=31)
+                try:
+                    data = decoder.decompress(data, MAX_JSON + 1)
+                except zlib.error as exc:
+                    raise ValueError("Gzip inválido.") from exc
+                if len(data) > MAX_JSON:
+                    return 413, dict(code="payload_too_large", detail="El JSON excede 3 MiB.")
+                if not decoder.eof or decoder.unused_data:
+                    raise ValueError("Se requiere un único miembro gzip completo.")
+            if observed_route:
+                return 200, data
             return 200, json.loads(data.decode("utf-8"), object_pairs_hook=unique_fields, parse_constant=invalid_constant)
 
         def log_message(self, *_):

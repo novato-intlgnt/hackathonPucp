@@ -1,11 +1,48 @@
-# Propuesta de contrato para recorridos observados
+﻿# API local de recorridos observados
 
-F05.3 guarda la sesión en el navegador. P09 continúa ofreciendo `/routes` para trazos manuales LineString. Una sesión observada necesita entidad propia porque conserva puntos originales, tramos independientes y calidad. SQLite v4 sigue siendo suficiente para el servicio vigente. La migración se diseña al autorizar el endpoint.
+La API de dominio escucha en loopback y opera con o sin NPZ. Los recorridos declarados siguen disponibles en su colección manual. La migración v5 amplía SQLite en una sola transacción. El proxy frontend y su integración con Outbox se revisarán en I04.
 
-La identidad propuesta es un UUID generado antes del primer envío. El documento versionado incluye inicio y fin en UTC, fuente declarada `device_geolocation`, versión de criterios de calidad, identificadores de tramos y observaciones WGS84 longitud/latitud ordenadas por adquisición. Cada observación lleva identidad, instante de adquisición y recepción, precisión horizontal y campos opcionales nulos de altitud, precisión vertical, rapidez y rumbo. Los tramos de un solo punto conservan la observación. MultiLineString es una vista derivada para tramos de dos o más puntos. Una referencia opcional de rebaño o pastura requiere confirmación explícita y tiene revisión propia. La ubicación corresponde al dispositivo.
+## HTTP
 
-Validar límites propuestos de 6.000 puntos y 3 MiB de JSON UTF-8 antes de persistir. Validar UUID, estructura, finitud, rangos, fechas y orden, asignación única de puntos a tramos y referencias activas. El servidor puede verificar conformidad y consistencia, y registra la fuente como declaración del cliente. Para almacenar una sesión y su recibo en SQLite, usar una transacción con tabla de sesiones y puntos ordenados, clave única de sesión y claves foráneas. El presupuesto de 3 MiB requiere validación de memoria, timeout y red antes de fijarse. Una sesión de 2 MiB supera dos minutos teóricos a 128 kbps. El contrato de P09 de 128 KiB y su límite de 2.000 posiciones se mantienen para sus geometrías.
+| Método y ruta | Resultado |
+| --- | --- |
+| POST /api/v1/observed-routes | 201 al confirmar por primera vez. 200 con el recibo original si coincide la huella. |
+| GET /api/v1/observed-routes?after=UUID&limit=50 | Metadatos de sesiones activas por UUID ascendente, hasta 100 por página, con next_cursor. |
+| GET /api/v1/observed-routes/UUID?offset=0&limit=100 | Metadatos, posiciones en orden de adquisición con segment_id, y next_offset. Máximo 500 posiciones por página. |
+| DELETE /api/v1/observed-routes/UUID | 200 con id y deleted_at, también al repetir. |
 
-Tras revisión y consentimiento de envío, Outbox conservaría el cuerpo original y la identidad, junto con las revisiones de referencias incluidas. Alta inicial 201 con recibo original. Repetición idéntica 200 con el mismo recibo. UUID asociado a otro contenido, referencia archivada o revisión incompatible devuelven 409. Una referencia ausente devuelve 404 y un documento inválido 422. El recibo incluiría UUID, revisión, hash del cuerpo y hora de confirmación. Una respuesta incierta conservaría el cuerpo para conciliación explícita. Cualquier recuperación que cambie el contenido requiere revisar y confirmar otra intención.
+Enviar application/json UTF-8 con Content-Length. Se admite identity o un miembro gzip completo. Límite de 3 MiB para JSON y 768 KiB de gzip. Un exceso devuelve 413 y una codificación desconocida devuelve 415. Un documento inválido devuelve 422. Un UUID inexistente en lectura, eliminación o referencia devuelve 404. Los conflictos id_conflict, observed_deleted, archived_record y revision_conflict devuelven 409.
 
-Quedan pendientes el contrato desplegable, la versión de migración, retención del servidor, presupuesto de transferencia y pruebas integradas. La aplicación local funciona sin este endpoint.
+## Documento v1
+
+```json
+{
+  "id": "98a66cd8-f74b-4bae-a8a5-ba054dbe9068",
+  "schema_version": 1,
+  "quality_version": 1,
+  "source": "device_geolocation",
+  "consent": true,
+  "started_at": "2026-12-08T14:00:00Z",
+  "ended_at": "2026-12-08T14:10:00Z",
+  "segments": [{
+    "id": "8282357a-976f-4df9-9372-61b59a330810",
+    "positions": [{
+      "id": "ff764c5a-03e3-42c0-987c-1a18abbd3c94",
+      "coordinates": [-71.6, -13.5],
+      "acquired_at": "2026-12-08T14:00:01Z",
+      "received_at": "2026-12-08T14:00:02Z",
+      "accuracy": 12.5
+    }]
+  }]
+}
+```
+
+Se admiten hasta 6.000 posiciones en tramos no vacíos. Se conservan las observaciones de un solo punto. UUIDv4 canónicos y únicos por tipo dentro de la sesión. Coordenadas WGS84 en orden longitud, latitud. Precisión en metros. Campos opcionales ausentes o nulos altitude y altitude_accuracy en metros, speed en m/s y heading en grados [0, 360). Cada fecha debe usar Z y un máximo de seis decimales. Las adquisiciones crecen estrictamente y las recepciones son no decrecientes dentro de la sesión. Se admiten hasta cinco segundos de diferencia de reloj entre adquisición y recepción. Al incluir herd o zone, pasar un objeto con id y version de la referencia activa. El servidor verifica la revisión al confirmar la transacción.
+
+El recibo contiene id, version, sha256 y confirmed_at. La huella se obtiene de los bytes UTF-8 descomprimidos, incluso sus espacios. El cliente debe conservar la misma serialización en todos los reintentos. Si cambia la codificación de transporte y los bytes JSON coinciden, el recibo se conserva. Una sesión confirmada es inmutable.
+
+## Retención y Outbox
+
+El piloto conserva la sesión local de servidor hasta eliminación explícita. DELETE elimina posiciones, segmentos, metadatos y huella, y conserva UUID y fecha de borrado para impedir que reaparezca por un reintento tardío. SQLite usa secure_delete en esa operación. Las copias previas de la base requieren su propia política de borrado. La autenticación, cuotas de servidor, autorización por propietario y retención de copias requieren revisión antes de desplegar fuera de loopback.
+
+Para I04, la intención debe vincularse a una sesión confirmada e inmutable de IndexedDB. Guardar en Outbox la versión del serializador, el UUID original, asignación estable de UUID por tramo, referencias y revisiones, consentimiento y huella. Reconstruir el cuerpo de los puntos existentes y comprobar su huella antes de cada reintento. Conservar la sesión mientras la intención esté pendiente, o cancelar explícitamente la intención antes de borrarla. Tras confirmar, conservar el recibo. Si la reconstrucción difiere, requerir revisión y consentimiento de una nueva intención. Mantener captura y revisión local operativas sin el servicio.

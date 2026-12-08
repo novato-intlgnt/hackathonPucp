@@ -1,22 +1,23 @@
 ﻿# F05.3.2 · Recorridos observados
 
-Estado de diseño. [Contrato propuesto](OBSERVED_ROUTE_API.md). F05.3 guarda y recupera sesiones localmente tras reiniciar y en ausencia de backend. La persistencia remota y su integración en Outbox siguen pendientes.
+Implementado para revisión local en develop-backend. SQLite v5 agrega sesiones, tramos, posiciones y recibos, en una migración transaccional. La API HTTP local valida estructura, cronología y referencias, comprueba revisiones dentro de la transacción y preserva el recibo ante reinicio. Los listados y el detalle tienen límites independientes. DELETE elimina la carga y conserva una marca mínima que impide recrearla por reintento. [Contrato implementado y preparación de Outbox](OBSERVED_ROUTE_API.md)
 
-## Tamaño y transferencia
+## Transferencia verificada
 
-Medición de JSON compacto UTF-8 y gzip en Python. Señal sintética con UUID secuenciales, un tramo, reloj de 5 s, coordenadas graduales y cuatro campos nulos. El documento reproduce la forma aproximada de las posiciones y omite parte del manifiesto. Los UUID secuenciales favorecen la compresión. Los tiempos son mínimos teóricos del JSON a tasa constante, sin latencia ni retransmisiones.
+Windows, Python local y SQLite en disco. Documentos completos con UUIDv4 aleatorios, tramos de 137 posiciones, intervalos y precisión variables, coordenadas irregulares y campos opcionales mixtos. Una medición por tamaño. El tiempo HTTP incluye serialización de la respuesta, transferencia de loopback, descompresión, validación y commit.
 
-| Posiciones | JSON (B) | gzip (B) | 128 kbps (s) | 512 kbps (s) | 2 Mbps (s) |
+| Puntos | JSON B | gzip B | gzip ms | JSON y validación ms | HTTP y SQLite ms |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 360 | 78.214 | 4.360 | 4,89 | 1,22 | 0,31 |
-| 2.880 | 625.382 | 33.638 | 39,09 | 9,77 | 2,50 |
-| 5.760 | 1.250.719 | 66.999 | 78,17 | 19,54 | 5,00 |
-| 6.000 | 1.302.839 | 69.772 | 81,43 | 20,36 | 5,21 |
+| 360 | 83.088 | 23.298 | 1,3 | 4,2 | 25,1 |
+| 2.880 | 662.924 | 183.358 | 9,5 | 41,7 | 91,2 |
+| 5.760 | 1.325.706 | 366.386 | 30,7 | 84,6 | 176,2 |
+| 6.000 | 1.380.872 | 381.581 | 20,3 | 71,3 | 171,0 |
 
-El documento monolítico simplifica el contrato y obliga a repetir el envío tras perder la conexión. Gzip reduce bytes, con el mismo costo de repetición y necesidad de limitar entradas comprimidas y descomprimidas. Los lotes permiten recuperar progreso y requieren manifiesto, cuotas y ciclo de vida para cargas parciales. Decidir con UUID aleatorios, sesiones multitramos, red emulada, desconexiones y mediciones de validación, SQLite, memoria y concurrencia. Los límites de 6.000 posiciones y 3 MiB siguen siendo candidatos.
+Para 6.000 puntos la reducción fue 72,37 %. Las muestras de red enviaron un cuerpo gzip completo con escrituras TCP limitadas por el cliente. A 128/512/2.000 kbps, la subida real tomó 23,853/5,962/1,527 s y el recibo llegó 195/212/253 ms después del último bloque. Loopback sin pérdida o latencia del enlace de campo. También se provocó una desconexión a mitad de cuerpo y se verificó que el listado seguía vacío. Se descartó una confirmación y se recuperó el mismo recibo. La estrategia recomendada para I04 es monolítica con CompressionStream('gzip') y tamaño conocido. Medir en navegadores objetivo y probar el proxy antes de considerar lotes.
 
-## Arquitectura a verificar
+## Controles y reproducción
 
-Migración v4 a v5 con sesiones, segmentos y posiciones normalizados, claves foráneas y confirmación atómica de contenido y recibo. Una carga parcial debe quedar fuera de las lecturas de sesiones confirmadas. Conservar datos originales, tramos de un punto y orden de adquisición. Validar referencias y revisiones dentro de la transacción. Probar backup, rollback, restauración y compatibilidad anterior. La API de sesiones debe operar con el servicio de dominio sin NPZ.
-
-En I04, integrar tras revisión el consentimiento de envío y su conciliación con IndexedDB y Web Locks. Mantener identidad, cuerpo y revisión base en reintentos. Antes de enviar, acordar retención y eliminación y verificar protección de recibos, límites de lectura y ausencia de coordenadas en logs. Probar también una sesión local cuando no haya meteorología ni backend. Incorporar el visor territorial únicamente tras validar procedencia, alineación y degradación.
+- Definir PASTOREO_REPLAY con el NPZ autorizado de SHA-256 dbc76f79859d5ae5737321a35663bcb85ebcbe59d4c86a7dbfd80478b5d5e27f. Con OBSERVED_BENCH=1 y OBSERVED_NETWORK=1, ejecutar python -m unittest discover -s tests. Pasaron 62 casos con los dos benchmarks. El backend observado se probó sin cargar NPZ.
+- La suite migra v4, conserva filas existentes, prueba confirmación, colisión, revisión desactualizada, archivo, límites de gzip, reinicio, paginación, borrado y reintento. Se migró además una copia de la SQLite del QA F05.2. Pasaron integrity_check y foreign_key_check y se conservaron los conteos de las cinco colecciones existentes.
+- Para abrir el servidor local, ejecutar python -m app.herd_api --database RUTA --port 8001. Las rutas observadas pueden consultarse directamente en loopback. La transferencia con navegador a través del proxy y la inscripción efectiva en Outbox quedan para I04.
+- El servicio activo por defecto conserva sesiones hasta borrado explícito. Falta acordar con el equipo la retención de copias, autorización por propietario y operación fuera del entorno local.
