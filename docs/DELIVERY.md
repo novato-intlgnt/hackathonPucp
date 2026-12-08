@@ -68,6 +68,8 @@ La suite pasó 32 pruebas. Se verificaron el rechazo de evidencia alterada y la 
 
 ## Checklist
 
+P07 obtuvo una muestra GFS por ciclo y ejecutó 38 pruebas con el replay privado. La viabilidad predictiva operativa sigue sin acreditar. [Evidencia, huellas y bloqueos P07](product/phases/P07_operational_weather.md)
+
 I01 verificó Inicio → Mapa → punto con el replay privado y contrastó grilla, procedencia, tiempos de respuesta y conectividad limitada. El cierre técnico cubre replay histórico. [Informe I01](product/phases/I01_weather_integration.md)
 
 - [x] Conservar política competitiva, respaldo y trazabilidad científica.

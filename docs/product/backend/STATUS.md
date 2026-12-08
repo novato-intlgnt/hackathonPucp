@@ -10,4 +10,4 @@ P01 documenta un servicio meteorológico local, adquisición GFS para cotejo, re
 - Evaluar M03 y M02 por modo. Comparar inferencia precalculada y bajo demanda, almacenamiento, claves e invalidación de caché y costos medidos de CPU, memoria, latencia y disco. Conservar pruebas de regresión al sustituir modelos. [Evolución](../MODEL_EVOLUTION.md)
 - Verificar catálogo, grilla y punto mediante pruebas con respuestas del servicio. Cotejar identidad, origen, vigencia, horas UTC, unidades, orientación, bbox, cobertura, máscara/null, errores y CORS. Registrar brechas y proponer el primer flujo del visor con una fuente identificada. [Contrato HTTP](../API_CONTRACT.md) · [Pendientes del visor](../frontend/DECISIONS.md#por-acordar-con-backend)
 
-El modo operativo sigue condicionado al cotejo GFS y Z06, evidencia por modo y permisos aplicables.
+P07 obtuvo un recorte NOAA GFS 0,25°. Falta identificar el linaje GFS del reto, evaluar transferencia (incluido Z06) y resolver permisos. P02 conserva 503 para solicitudes operativas. [Informe P07](../phases/P07_operational_weather.md)

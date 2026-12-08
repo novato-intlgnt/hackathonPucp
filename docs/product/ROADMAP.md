@@ -10,13 +10,14 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 | P04 | Validación con comunidad | Acuerdo de piloto, observaciones autorizadas, comparación GFS/IA, revisión castellano/quechua | Campo y meteorología |
 | P05 | Piloto controlado | Uso supervisado, geocerca opcional de aviso humano si está aprobada, revisión de fallos | Campo/QA |
 | P06 | Preparación de operación | Decisión de continuidad, soporte y despliegue si hay permisos, evaluación de Capacitor según necesidades | Equipo completo |
+| P07 | Viabilidad meteorológica operativa | Auditoría de linaje GFS, adquisición acotada y dictamen de transferencia M03/M02 y Z06 | Backend y meteorología |
 
 ## Secuencia de integración vertical
 
 1. **Frontend · F02.** Visor geoespacial validado en I01 para replay histórico. [Estado frontend](frontend/STATUS.md)
 2. **Backend · P02.** Servicio HTTP de replay privado validado en I01 para catálogo, grilla y punto sobre la salida física de P01. [Estado backend](backend/STATUS.md)
 3. **Integración · I01.** Integración vertical de replay histórico con evidencia en navegador. [Informe I01](phases/I01_weather_integration.md)
-4. **Intervención propuesta · Meteorología operativa.** Cotejar GFS, estática y Z06 bajo autorización separada. Coordinar la puerta de permisos y la validación de campo.
+4. **Backend · P07.** Auditoría autorizada tras I01. NOAA entregó un recorte GFS. La transferencia de M03/M02 sigue abierta. [Informe P07](phases/P07_operational_weather.md)
 
 Frontend usa `develop-frontend`, backend usa `develop-backend` y las integraciones usan `integration/*`. `develop` recibe integraciones aceptadas. [Flujo Git](GIT_WORKFLOW.md)
 
