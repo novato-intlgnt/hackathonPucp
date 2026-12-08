@@ -58,6 +58,8 @@ El núcleo meteorológico incorpora contratos físicos, manifiestos transitivos 
 
 ## Evolución de modelos
 
+P02 verificó el servicio local de replay usando el NPZ físico existente de M03@1. El informe registra pines, pruebas HTTP y científicas, mediciones y bloqueos operativos. [P02](product/phases/P02_weather_service.md)
+
 El registro versionado conserva M03@1 activo para replay y M02@1 como respaldo histórico. Los candidatos requieren evidencia y aprobación por modo. [Procedimiento y matriz de pruebas](product/MODEL_EVOLUTION.md)
 
 En `.local-runs/model-evolution-20261207-121516/` se reprodujeron los campos P01 de ambos modelos con igualdad exacta de tiempos, huella de insumo y valores físicos en las 264 horas. M03 ejecutó en 68,66 s con manifiesto `d0a7b2a0f5edb666812a2b2a86d386bcb95ab4dc5528928fe18bc15def86db0f`. M02 ejecutó en 67,64 s con manifiesto `e308008f8746fda52b4b84713c1f7e15a24314686b0a02eb74d978d51d000f90`. Se comprobó el render de una segunda hora desde la caché de M03. La evidencia de demostración y operación sigue pendiente.
@@ -65,6 +67,8 @@ En `.local-runs/model-evolution-20261207-121516/` se reprodujeron los campos P01
 La suite pasó 32 pruebas. Se verificaron el rechazo de evidencia alterada y la separación de aprobaciones por modo. Graphify se actualizó.
 
 ## Checklist
+
+I01 verificó Inicio → Mapa → punto con el replay privado y contrastó grilla, procedencia, tiempos de respuesta y conectividad limitada. El cierre técnico cubre replay histórico. [Informe I01](product/phases/I01_weather_integration.md)
 
 - [x] Conservar política competitiva, respaldo y trazabilidad científica.
 - [x] Reproducir M03 y M02 desde los bundles en CPU local.

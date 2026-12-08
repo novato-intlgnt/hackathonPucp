@@ -1,4 +1,6 @@
-# API v1 · propuesta
+# API v1 · replay histórico P02
+
+I01 ofrece gzip a clientes que lo anuncian para cuerpos de al menos 1.024 bytes. `Vary` incluye origen y codificación. Se mantiene `Cache-Control: no-store` y el JSON decodificado es idéntico. [Validación integrada](phases/I01_weather_integration.md)
 
 Identidad común: mode (`historical`, `live`, `demo`), field_source (`gfs`, `ai`), forecast_id inmutable, grilla, emisión si se conoce, fecha de adquisición, rango de horas válidas, vigencia, cobertura, variables/unidades, versión y advertencias. Histórico exige fecha y snapshot/replay trazable. Vivo exige ciclo o snapshot trazable vigente, con antigüedad explícita si se sirve caché. Demo usa fixtures y etiqueta visible. Prohibir fallback implícito entre modos.
 
@@ -11,3 +13,7 @@ Identidad común: mode (`historical`, `live`, `demo`), field_source (`gfs`, `ai`
 | PUT /v1/plans/{id} | ID operación, revisión base, plan | Revisión persistida, mismo resultado al repetir operación idéntica. |
 
 Forecasts se materializan por bloque fuera de cada consulta espacial. Límites de área, ventanas y vértices se fijarán con mediciones P02. Errores con código y detalle: 404 bloque desconocido, 409 conflicto de revisión o ID de operación reutilizado con otro contenido, 422 geometría, coordenadas o parámetros inválidos, 503 fuente no disponible y 202 si el bloque está en preparación. Campos ausentes usan null con motivo, nunca NaN JSON. Plan conserva forecast_id, geometría versionada y reglas aplicadas. Cliente muestra estado offline y conflictos pendientes. [Geografía](GEO_DATA_CONTRACT.md)
+
+P02 implementa los tres GET con prefijo configurable en el cliente, `/api` en el servidor local. El catálogo indica disponibilidad y metadatos del único dominio `cordillera-blanca`. `from`/`to` son inclusivos y opcionales en catálogo. `hours` enumera únicamente horas materializadas en ese rango. `forecast_id` es el SHA-256 del NPZ y permanece estable al filtrar. `acquired_at`, `issued_at` y `generated_at` admiten null si la procedencia carece de fecha verificable. Modos `live` y `demo` devuelven 503.
+
+Grilla acepta `bbox=O,S,E,N`, `valid_at` y `variables=RH,T,U,V` o un subconjunto sin duplicados. Una hora ausente devuelve 404. Punto acepta hora exacta o rango completo y devuelve `insufficient_context` para una hora exacta ausente. En un rango devuelve las horas materializadas. Fecha UTC con formato `YYYY-MM-DDTHH:MM:SSZ`. Coordenadas inválidas, parámetros repetidos y rangos invertidos devuelven 422. El servidor limita la consulta a 2.048 caracteres y la grilla a su dominio de 2.450 celdas. Polígono y planes siguen como propuestas. [Informe P02](phases/P02_weather_service.md)

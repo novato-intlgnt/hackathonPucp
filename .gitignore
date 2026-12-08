@@ -1,9 +1,8 @@
 # Data de la competencia (se baja de Kaggle, no se sube a GitHub)
 data/*
 !data/README.md
-*.npz
-*.csv
 !/experiments/registry.csv
+/train/submission.csv
 
 # Artefactos locales de datos, modelos y ejecuciones
 *.npy
@@ -16,6 +15,10 @@ data/*
 /checkpoints/
 /experiments/checkpoints/
 /.local-runs/
+/.local/
+/benchmarks/results/
+/docs/private/
+/docs/product/private/
 /models/*
 !/models/README.md
 
@@ -33,7 +36,18 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 .venv/
+.venv-*/
 venv/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend y pruebas de navegador
+node_modules/
+/app/frontend/dist/
+coverage/
+playwright-report/
+test-results/
 
 # Claves y entorno
 .env
@@ -42,3 +56,14 @@ kaggle.json
 *.key
 *.pem
 *.log
+!.env.example
+
+# Archivos locales del sistema y del editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.directory
+.idea/
+.vscode/
+*.swp
+*.tmp

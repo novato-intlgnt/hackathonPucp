@@ -1,0 +1,35 @@
+# Propuesta histórica F02. La versión revisada en P02 vive en .github/workflows/frontend.yml.
+name: Frontend
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app/frontend/**'
+      - '.github/workflows/frontend.yml'
+permissions:
+  contents: read
+jobs:
+  frontend:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: app/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: app/frontend/.node-version
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - run: npm install --global npm@11.21.3
+      - run: node -p "process.platform + '/' + process.arch + ' ' + process.version"
+      - run: npm --version
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run smoke:preview

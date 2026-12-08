@@ -1,0 +1,17 @@
+# Arquitectura frontend
+
+| Ruta bajo `app/frontend/` | Responsabilidad |
+|---|---|
+| `src/app/` | Arranque, providers, shell, rutas y tokens CSS |
+| `src/api/` | Contratos DTO y transporte HTTP centralizado |
+| `src/features/weather/` | Consultas, presentación física → UI y pantalla de inicio |
+| `src/features/planning/` | Consultas de zonas, recorridos y comparación pendientes de acuerdo |
+| `src/mocks/` | Worker, handlers HTTP, fixtures y pruebas de integración |
+
+Inicio → TanStack Query → cliente `fetch` → HTTP. MSW intercepta en modo simulado, antes de montar React. El cliente acepta una URL absoluta o relativa con `VITE_API_BASE_URL` (predeterminado `/api`). `VITE_ENABLE_MOCKS=true` activa el worker y etiqueta visible. Con mocks deshabilitados, Inicio consulta el catálogo live configurado y muestra su disponibilidad. P01 tiene replay privado y su modo operativo sigue sujeto a validación. Se usa cancelación de TanStack Query y un límite total de 8 s, también para leer el cuerpo. Un error permite reintentar. La caché en memoria conserva consultas recientes durante la sesión. El shell usa el estado de red del navegador y los errores HTTP se muestran en la consulta.
+
+El transporte centraliza errores HTTP, de red, de tiempo, de respuesta y 202. Catálogo y punto comprueban la identidad antes de presentar datos. El catálogo comprueba las unidades físicas para evitar conversiones incorrectas. La presentación convierte K a °C, muestra la rapidez escalar de U/V en m/s y presenta la hora válida en `America/Lima`. La identidad de catálogo conserva emisión, adquisición, rango y vigencia como campos separados.
+
+F02 carga Leaflet bajo demanda en `/mapa`. `GeoMap` ofrece navegación, selección, marcadores y GeoJSON WGS84. `WeatherLayers` dibuja celdas sobre un Canvas de Leaflet. El selector conserva bloque/hora en URL y usa el mismo catálogo, claves y presentación que Inicio. Los cuatro campos de cada grilla se consultan juntos y cambiar de capa reutiliza los datos. Las solicitudes obsoletas consumen el AbortSignal de TanStack Query. La geometría de planificación se conectará al visor cuando se acuerden los endpoints. La persistencia se integrará como módulo propio cuando se acuerden caducidad, privacidad y sincronización. Los textos son castellano y se preparan para ajustar su longitud. El despliegue con rutas de navegador requiere fallback a `index.html` para rutas de UI y un proxy o base explícita para la API.
+
+[Contrato HTTP](../API_CONTRACT.md) · [Meteorología](../WEATHER_CONTRACT.md) · [Geografía](../GEO_DATA_CONTRACT.md) · [Decisiones](DECISIONS.md)

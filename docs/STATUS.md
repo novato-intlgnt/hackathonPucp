@@ -4,4 +4,6 @@
 
 ## Siguiente paso del equipo
 
+Pastoreo Andino completó la validación técnica local de I01 para el replay privado histórico de M03@1. El siguiente frente propuesto es meteorología operativa, sujeto a autorización. [Informe I01](product/phases/I01_weather_integration.md) · [Estado del producto](product/STATUS.md)
+
 Cotejar Kaggle con acceso autenticado y resolver permisos de pesos y derivados antes de liberar. Validar GFS de Open-Meteo y Z06 antes de presentar un flujo operativo. El reajuste integral requiere presupuesto y aprobación. Revisar el checklist, confirmar integrantes y preparar video y formulario. [Informe del producto](../REPORTE_PRODUCTO.md) · [Archivo científico](research/README.md)
