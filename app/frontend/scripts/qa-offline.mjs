@@ -33,28 +33,30 @@ async function until(check, description) {
 }
 
 let socket
-async function connect() {
+async function connect(targetId) {
   let targets
+  const match = ({ type, id }) => type === 'page' && (!targetId || id === targetId)
   await until(async () => {
     const [debugPort] = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')
     targets = await (await fetch('http://127.0.0.1:' + debugPort + '/json/list')).json()
-    return targets.some(({ type }) => type === 'page')
+    return targets.some(match)
   }, 'Chromium')
-  socket = new WebSocket(targets.find(({ type }) => type === 'page').webSocketDebuggerUrl)
+  const channel = new WebSocket(targets.find(match).webSocketDebuggerUrl)
+  if (!targetId) socket = channel
   await new Promise((ok, fail) => {
-    socket.addEventListener('open', ok, { once: true })
-    socket.addEventListener('error', fail, { once: true })
+    channel.addEventListener('open', ok, { once: true })
+    channel.addEventListener('error', fail, { once: true })
   })
   let id = 0
   const pending = new Map()
-  socket.onmessage = ({ data }) => {
+  channel.onmessage = ({ data }) => {
     const message = JSON.parse(data)
     pending.get(message.id)?.(message)
     pending.delete(message.id)
   }
   return (method, params = {}) => new Promise((ok, fail) => {
     pending.set(++id, ({ result, error }) => error ? fail(new Error(error.message)) : ok(result))
-    socket.send(JSON.stringify({ id, method, params }))
+    channel.send(JSON.stringify({ id, method, params }))
   })
 }
 
@@ -64,8 +66,8 @@ try {
     return (await fetch(base + '/pastoreo-worker.js')).ok
   }, 'preview')
   let send = await connect()
-  const run = async (expression) => {
-    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
+  const run = async (expression, target = send) => {
+    const { result, exceptionDetails } = await target('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
     return result.value
   }
@@ -89,6 +91,7 @@ try {
     await writeFile(join(profile, name + '.png'), Buffer.from(data, 'base64'))
   }
   let commit
+  let migrationTab
   if (sync) {
     await navigate('/pastoreo-worker.js')
     await until(() => run('location.pathname === "/pastoreo-worker.js"'), 'origen de prueba')
@@ -102,10 +105,32 @@ try {
       opening.onerror = () => reject(opening.error)
       opening.onsuccess = () => { opening.result.close(); resolve() }
     })`)
+    const { targetId } = await send('Target.createTarget', { url: base + '/pastoreo-worker.js' })
+    const otherTab = await connect(targetId)
+    await until(() => run('location.pathname === "/pastoreo-worker.js"', otherTab), 'pestaña de IndexedDB v1')
+    await run(`new Promise((resolve, reject) => {
+      const opening = indexedDB.open('pastoreo-real', 1)
+      opening.onerror = () => reject(opening.error)
+      opening.onsuccess = () => {
+        window.held = opening.result
+        window.held.onversionchange = () => { window.versionChangeSeen = true }
+        resolve()
+      }
+    })`, otherTab)
+    migrationTab = { targetId, otherTab }
   }
   const opened = performance.now()
   await navigate('/rebano/nuevo')
   await until(() => run('Boolean(navigator.serviceWorker.controller && document.querySelector("#herd-name"))'), 'preparación')
+  if (migrationTab) {
+    const { targetId, otherTab } = migrationTab
+    await until(() => run('window.versionChangeSeen', otherTab), 'versionchange v1')
+    await run('document.querySelector("form details").open = true')
+    await until(() => run('document.body.innerText.includes("Cierra las otras pestañas")'), 'migración bloqueada')
+    await send('Target.closeTarget', { targetId })
+    await navigate('/rebano/nuevo')
+    await until(() => run('Boolean(document.querySelector("#herd-name"))'), 'reapertura tras migración')
+  }
   console.log('Primera apertura y control del shell (ms):', Math.round(performance.now() - opened), { kbps })
   const manifest = await send('Page.getAppManifest')
   assert.equal(JSON.parse(manifest.data).name, 'Pastoreo Andino')
@@ -129,6 +154,22 @@ try {
     })`)
     assert.equal(persisted.length, 4)
     assert.equal(await run('navigator.serviceWorker.controller.scriptURL.endsWith("/pastoreo-worker.js")'), true)
+    await run(`window.realAdd = IDBObjectStore.prototype.add
+      IDBObjectStore.prototype.add = function (...args) {
+        if (this.name === 'outbox') throw new DOMException('Cuota de prueba', 'QuotaExceededError')
+        return realAdd.apply(this, args)
+      }
+      window.fetchBeforeQuota = fetch
+      window.quotaPosts = 0
+      window.fetch = (...params) => {
+        if (params[1]?.method === 'POST') window.quotaPosts++
+        return window.fetchBeforeQuota(...params)
+      }`)
+    await button('Guardar rebaño')
+    await until(() => run('document.body.innerText.includes("Falta espacio local")'), 'cuota antes de enviar')
+    assert.equal(await run('window.quotaPosts'), 0)
+    await saveShot('cuota-outbox')
+    await run('IDBObjectStore.prototype.add = window.realAdd; window.fetch = window.fetchBeforeQuota')
     await run(`window.fetchBeforeLoss = fetch
       window.fetch = async (input, options) => {
         const response = await window.fetchBeforeLoss(input, options)
@@ -138,7 +179,7 @@ try {
         }
         return response
       }`)
-    await button('Guardar rebaño')
+    await button('Volver a intentar')
     await until(() => run('Boolean(window.committed && document.body.innerText.includes("Trabajo pendiente"))'), 'respuesta perdida')
     commit = await run('window.committed')
     assert.equal(commit.status, 201)
@@ -223,6 +264,85 @@ try {
       await saveShot('conflicto-y-revision')
       const history = await fetch(base + '/domain-api/v1/herds/' + herd.id + '/records').then(response => response.json())
       assert.deepEqual(history.records.map(row => row.kind).sort(), ['count', 'observation'])
+      const catalog = await fetch(base + '/api/v1/forecasts?domain=cordillera-blanca&mode=historical').then(response => response.json())
+      const [snapshot] = catalog.forecasts
+      const [west, south] = snapshot.grid.bbox
+      const vertices = [[west - 0.002, south - 0.002], [west + 0.002, south - 0.002],
+        [west + 0.002, south + 0.002], [west - 0.002, south + 0.002]]
+      const name = 'Pastura F05.2 ' + crypto.randomUUID().slice(0, 8)
+      await navigate('/rebano/pasturas')
+      await button('Registrar pastura')
+      await setField('form input[required]', name)
+      await setField('form textarea', vertices.map(pair => pair.join(', ')).join('\n'))
+      await button('Revisar trazo')
+      await button('Guardar')
+      let zone
+      await until(async () => {
+        const page = await fetch(base + '/domain-api/v1/zones?limit=100').then(response => response.json())
+        zone = page.zones?.find(item => item.name === name)
+        return !!zone
+      }, 'pastura persistida')
+
+      await navigate('/planificador')
+      for (const [index, value] of [[0, herd.id], [1, zone.id], [3, snapshot.hours[0]], [4, snapshot.hours[0]]]) {
+        await until(() => run(`[...document.querySelectorAll('.plan-alternative select')[${index}]?.options ?? []]
+          .some(option => option.value === ${JSON.stringify(value)})`), 'referencia del plan')
+        await run(`(() => {
+          const select = document.querySelectorAll('.plan-alternative select')[${index}]
+          select.value = ${JSON.stringify(value)}
+          select.dispatchEvent(new Event('change', { bubbles: true }))
+        })()`)
+      }
+      await button('Evaluar alternativa')
+      await until(() => run('Boolean(document.querySelector("#plan-results"))'), 'evaluación real')
+      await run('document.querySelector("#plan-results").parentElement.querySelector("input[type=radio]")?.click()')
+      await run(`window.fetchBeforePlanLoss = fetch
+        window.fetch = async (input, options) => {
+          const response = await window.fetchBeforePlanLoss(input, options)
+          if (options?.method === 'POST' && new URL(input, location.href).pathname.endsWith('/plans')) {
+            window.planCommit = { status: response.status, body: options.body, id: (await response.json()).id }
+            throw new TypeError('Respuesta perdida en QA')
+          }
+          return response
+        }`)
+      await button('Guardar alternativa elegida')
+      await until(() => run('Boolean(window.planCommit && document.body.innerText.includes("Guardado sin confirmar"))'), 'plan incierto')
+      const plan = await run('window.planCommit')
+      assert.equal(plan.status, 201)
+      await navigate('/ajustes')
+      await run(`window.fetchBeforePlanRetry = fetch
+        window.fetch = async (input, options) => {
+          const response = await window.fetchBeforePlanRetry(input, options)
+          if (options?.method === 'POST') window.planRepeated = { status: response.status, body: options.body }
+          return response
+        }`)
+      await until(() => run('document.body.innerText.includes("Resultado por confirmar")'), 'plan recuperado en Ajustes')
+      await delay(2100)
+      await button('Conciliar envío')
+      await until(() => run('document.body.innerText.includes("Abrir plan confirmado")'), 'recibo del plan')
+      assert.deepEqual(await run('window.planRepeated'), { status: 200, body: plan.body })
+      const plans = await fetch(base + '/domain-api/v1/plans?herd_id=' + herd.id).then(response => response.json())
+      assert.deepEqual(plans.plans.map(item => item.id), [plan.id])
+
+      await navigate('/rebano/nuevo')
+      await until(() => run('Boolean(document.querySelector("#herd-name"))'), 'alta para fallo de recibo')
+      await setField('#herd-name', 'Rebaño sintético con recibo interrumpido')
+      await run(`window.realPut = IDBObjectStore.prototype.put
+        IDBObjectStore.prototype.put = function (...args) {
+          if (this.name === 'outbox' && args[0].state === 'confirmed') {
+            window.receiptFailed = args[0].identity
+            this.transaction.abort()
+            throw new DOMException('Cuota de prueba', 'QuotaExceededError')
+          }
+          return realPut.apply(this, args)
+        }`)
+      await button('Guardar rebaño')
+      await until(() => run('Boolean(window.receiptFailed && document.body.innerText.includes("Falta espacio local"))'), 'cuota después del recibo')
+      const established = await run('window.receiptFailed')
+      assert.equal((await fetch(base + '/domain-api/v1/herds/' + established)).status, 200)
+      await navigate('/ajustes')
+      await button('Conciliar envío')
+      await until(() => run(`Boolean(document.querySelector('a[href="/rebano/${established}"]'))`), 'recibo tras aborto local')
     }
   }
   await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 })
@@ -243,13 +363,58 @@ try {
       assert.equal(await run('document.documentElement.scrollWidth === innerWidth'), true)
       await saveShot('pendiente-' + name)
     }
-    await run('document.documentElement.style.fontSize = "200%"')
-    await saveShot('pendiente-texto-200')
+    for (const scale of [125, 200]) {
+      await run(`document.documentElement.style.fontSize = "${scale}%";
+        document.querySelector("#trabajo-pendiente").scrollIntoView()`)
+      assert.equal(await run('document.documentElement.scrollWidth === innerWidth'), true)
+      await saveShot('pendiente-texto-' + scale)
+    }
     await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
     await until(() => run('navigator.onLine'), 'conexión restablecida')
     assert.ok(await run('document.body.innerText.includes("Pendiente de envío")'))
-    await button('Enviar registro')
-    await until(() => run('[...document.querySelectorAll("a")].filter(a => a.textContent === "Abrir rebaño confirmado").length === 2'), 'confirmación diferida')
+    const confirmedHerds = '[...document.querySelectorAll("a")].filter(a => a.textContent === "Abrir rebaño confirmado").length'
+    const initialConfirmed = await run(confirmedHerds)
+    const { targetId } = await send('Target.createTarget', { url: base + '/ajustes' })
+    const otherTab = await connect(targetId)
+    await until(() => run('document.body.innerText.includes("Pendiente de envío")', otherTab), 'segunda pestaña')
+    const countWrites = `window.posts = 0
+      window.fetchBeforeRace = fetch
+      window.fetch = (...params) => {
+        if (params[1]?.method === 'POST') window.posts++
+        return window.fetchBeforeRace(...params)
+      }`
+    await Promise.all([run(countWrites), run(countWrites, otherTab)])
+    const click = '[...document.querySelectorAll("button")].find(b => b.textContent === "Enviar registro").click()'
+    await Promise.all([run(click), run(click, otherTab)])
+    await until(async () => (await Promise.all([run('document.body.innerText'), run('document.body.innerText', otherTab)]))
+      .every(text => !text.includes('Procesando solicitud')), 'envíos simultáneos')
+    assert.equal(await run('window.posts') + await run('window.posts', otherTab), 1)
+    await send('Target.closeTarget', { targetId })
+    await until(() => run(confirmedHerds + ' === ' + (initialConfirmed + 1)), 'confirmación diferida')
+    const blocked = await run(`new Promise((resolve, reject) => {
+      const opening = indexedDB.open('pastoreo-real', 2)
+      opening.onerror = () => reject(opening.error)
+      opening.onsuccess = () => {
+        const db = opening.result
+        const tx = db.transaction('outbox', 'readwrite')
+        const identity = crypto.randomUUID()
+        tx.objectStore('outbox').add({
+          schema: 1, id: crypto.randomUUID(), kind: 'herd', identity, dependencies: [crypto.randomUUID()],
+          body: JSON.stringify({ id: identity, name: 'Dependencia sintética', head_count: 0 }),
+          created: Date.now(), state: 'pending', attempts: 0,
+        })
+        tx.oncomplete = () => { db.close(); resolve(identity) }
+        tx.onabort = () => { db.close(); reject(tx.error) }
+      }
+    })`)
+    await button('Actualizar lista')
+    await until(() => run('document.body.innerText.includes("Falta una operación requerida")'), 'dependencia ausente')
+    assert.equal(await run('[...document.querySelectorAll("button")].find(b => b.textContent === "Enviar registro").disabled'), true)
+    await run('document.querySelector("#trabajo-pendiente").scrollIntoView()')
+    await saveShot('dependencia-bloqueada')
+    await button('Cancelar envío')
+    await until(() => run('document.body.innerText.includes("Envío cancelado")'), 'cancelación')
+    assert.equal((await fetch(base + '/domain-api/v1/herds/' + blocked)).status, 404)
     await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 })
   }
   const start = performance.now()
@@ -263,13 +428,8 @@ try {
   await run('document.querySelector("form details").scrollIntoView({ block: "center" })')
   const { data } = await send('Page.captureScreenshot', { format: 'png' })
   await writeFile(join(output, 'borrador-recuperado.png'), Buffer.from(data, 'base64'))
-  if (!kbps) {
+  if (!kbps && !sync) {
     await send('Storage.overrideQuotaForOrigin', { origin: base, quotaSize: 1 })
-    if (sync) await run(`(() => {
-      const input = document.querySelector('#herd-name')
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, 'x'.repeat(100000))
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    })()`)
     await button('Reemplazar copia local')
     await until(() => run('document.body.innerText.includes("Falta espacio")'), 'cuota insuficiente')
     const quota = await send('Page.captureScreenshot', { format: 'png' })
@@ -319,6 +479,67 @@ try {
     await until(() => run('document.body.innerText.includes("Borrador territorial")'), 'administrar copias')
     const settings = await send('Page.captureScreenshot', { format: 'png' })
     await writeFile(join(output, 'ajustes-offline.png'), Buffer.from(settings.data, 'base64'))
+  }
+  if (sync) {
+    const summary = (values) => {
+      const sorted = values.toSorted((a, b) => a - b)
+      const quartile = (q) => Number(sorted[Math.floor((sorted.length - 1) * q)].toFixed(2))
+      return [quartile(0.25), quartile(0.5), quartile(0.75)]
+    }
+    for (const size of [10, 100, 1000]) {
+      const values = await run(`(async () => {
+        const db = await new Promise((resolve, reject) => {
+          const opening = indexedDB.open('pastoreo-real', 2)
+          opening.onsuccess = () => resolve(opening.result)
+          opening.onerror = () => reject(opening.error)
+        })
+        const tx = (mode, execute) => new Promise((resolve, reject) => {
+          const transaction = db.transaction('outbox', mode)
+          const result = execute(transaction.objectStore('outbox'))
+          transaction.oncomplete = () => resolve(result?.result)
+          transaction.onabort = () => reject(transaction.error)
+        })
+        const items = Array.from({ length: ${size} }, () => {
+          const identity = crypto.randomUUID()
+          return { schema: 1, id: crypto.randomUUID(), kind: 'herd', identity, dependencies: [],
+            body: JSON.stringify({ id: identity, name: 'Sintético', head_count: 0 }),
+            created: Date.now(), state: 'pending', attempts: 0 }
+        })
+        const write = [], read = []
+        for (let i = 0; i < 7; i++) {
+          let started = performance.now()
+          await tx('readwrite', store => { for (const item of items) store.add(item) })
+          write.push(performance.now() - started)
+          started = performance.now()
+          await tx('readonly', store => store.getAll())
+          read.push(performance.now() - started)
+          await tx('readwrite', store => { for (const item of items) store.delete(item.id) })
+        }
+        db.close()
+        return { write, read, bytes: new TextEncoder().encode(JSON.stringify(items)).length }
+      })()`)
+      console.log({ size, bytes: values.bytes, writeMs: summary(values.write), readMs: summary(values.read) })
+    }
+    await send('Emulation.setCPUThrottlingRate', { rate: 4 })
+    for (const rate of [128, 512, 2000]) {
+      await send('Network.emulateNetworkConditions', { offline: false, latency: 150,
+        downloadThroughput: rate * 125, uploadThroughput: rate * 125 })
+      const times = await run(`(async () => {
+        const values = []
+        for (let i = 0; i < 5; i++) {
+          const started = performance.now()
+          const response = await fetch('/domain-api/v1/herds', { method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: crypto.randomUUID(), name: 'Red sintética', head_count: 0 }) })
+          if (response.status !== 201) throw new Error('Alta de red rechazada')
+          await response.json()
+          values.push(performance.now() - started)
+        }
+        return values
+      })()`)
+      console.log({ rate, smallMutationHttpMs: summary(times) })
+    }
+    console.log('Perfil y capturas sintéticas:', profile)
   }
   console.log('Chrome verificó manifest, caché pública, navegación offline y recuperación y borrado explícitos.')
 } finally {
