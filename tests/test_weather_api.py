@@ -1,4 +1,6 @@
 ﻿from hashlib import file_digest
+from gzip import decompress
+from datetime import datetime, timedelta
 import json
 import os
 from pathlib import Path
@@ -87,22 +89,55 @@ class WeatherApiTest(unittest.TestCase):
                 thread.join()
 
 
+    def test_http_grid_compression_preserves_representation(self):
+        with server(self.replay, 0, []) as http:
+            thread = Thread(target=http.serve_forever)
+            thread.start()
+            try:
+                url = f"http://127.0.0.1:{http.server_port}{self.prefix}/grid"
+                url += f"?valid_at={self.hours[0]}&bbox=-180,-90,180,90&variables=RH,T,U,V"
+                with urlopen(Request(url, headers={"Accept-Encoding": "gzip;q=0"}), timeout=5) as reply:
+                    self.assertIsNone(reply.headers.get("Content-Encoding"))
+                    plain = reply.read()
+                with urlopen(Request(url, headers={"Accept-Encoding": "br, gzip;q=0.8"}), timeout=5) as reply:
+                    self.assertEqual(reply.headers.get("Content-Encoding"), "gzip")
+                    self.assertEqual(reply.headers.get("Vary"), "Origin, Accept-Encoding")
+                    encoded = reply.read()
+                    self.assertEqual(decompress(encoded), plain)
+                    self.assertLess(len(encoded), len(plain))
+            finally:
+                http.shutdown()
+                thread.join()
+
+
 @unittest.skipUnless(os.environ.get("PASTOREO_REPLAY"), "replay privado no configurado")
 class RealReplayTest(unittest.TestCase):
     def test_exact_grid_and_point_against_npz(self):
         path = Path(os.environ["PASTOREO_REPLAY"])
         replay = Replay(path)
         self.assertEqual(replay.metadata["model"], "M03@1")
+        self.assertEqual(len(replay.hours), 264)
+        times = list(map(datetime.fromisoformat, replay.hours))
+        gaps = [(a, b) for a, b in zip(times, times[1:]) if b - a != timedelta(hours=3)]
+        self.assertIn((datetime.fromisoformat("2024-07-30T21:00:00Z"),
+                       datetime.fromisoformat("2024-08-01T00:00:00Z")), gaps)
+        self.assertTrue(all(time.hour % 3 == 0 for time in times))
+        self.assertEqual(replay.metadata["grid"]["resolution_km"], 3)
+        self.assertTrue(all(replay.metadata[field] is None for field in ("issued_at", "acquired_at", "generated_at")))
         with np.load(path, allow_pickle=False) as source:
             fields = source["fields"]
-            for index in (0, 1, 100, 263):
+            gap = replay.hours.index("2024-07-30T21:00:00Z")
+            midnight = next(i for i, time in enumerate(times) if time.hour == 0)
+            for index in sorted({0, 1, 100, 263, gap, gap + 1, midnight}):
                 hour = replay.hours[index]
                 grid = replay.grid(hour, [-180, -90, 180, 90], ["RH", "T", "U", "V"])
                 np.testing.assert_array_equal(np.stack(list(grid["values"].values()), axis=-1), fields[index])
                 np.testing.assert_array_equal(grid["lat"], source["lats"])
                 np.testing.assert_array_equal(grid["lon"], source["lons"])
-                peak = np.unravel_index(np.argmax(fields[index, ..., 1]), (70, 35))
-                for row, col in [(0, 0), (69, 34), (35, 17), peak]:
+                cold = np.unravel_index(np.argmin(fields[index, ..., 1]), (70, 35))
+                hot = np.unravel_index(np.argmax(fields[index, ..., 1]), (70, 35))
+                windiest = np.unravel_index(np.argmax(np.hypot(*np.moveaxis(fields[index, ..., 2:], -1, 0))), (70, 35))
+                for row, col in [(0, 0), (0, 34), (69, 0), (69, 34), (35, 17), cold, hot, windiest]:
                     result = replay.point([hour], source["lons"][col], source["lats"][row])
                     data = result["series"][0]["values"]
                     np.testing.assert_array_equal(list(data.values()), fields[index, row, col])

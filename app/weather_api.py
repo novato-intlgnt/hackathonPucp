@@ -1,6 +1,7 @@
 ﻿"""Read-only local HTTP access to the verified P01 historical replay."""
 import argparse
 from datetime import datetime
+from gzip import compress
 from hashlib import file_digest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -180,16 +181,29 @@ def server(replay, port, origins):
             else:
                 status, reply = replay.response(self.path)
             body = json.dumps(reply, allow_nan=False, ensure_ascii=False, separators=(",", ":")).encode()
+            encodings = ",".join(self.headers.get_all("Accept-Encoding", []))
+            gzip_quality = re.search(
+                r"(?:^|,)\s*gzip\s*(?:;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*(?=,|$)",
+                encodings, re.IGNORECASE,
+            )
+            use_gzip = len(body) >= 1024 and gzip_quality and float(gzip_quality[1] or 1) > 0
+            if use_gzip:
+                body = compress(body, compresslevel=1, mtime=0)
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Vary", "Origin")
+            self.send_header("Vary", "Origin, Accept-Encoding")
+            if use_gzip:
+                self.send_header("Content-Encoding", "gzip")
             origin = self.headers.get("Origin")
             if origin in origins:
                 self.send_header("Access-Control-Allow-Origin", origin)
             self.end_headers()
-            self.wfile.write(body)
+            try:
+                self.wfile.write(body)
+            except ConnectionError:
+                return  # El cliente cancela consultas obsoletas al cambiar de hora.
 
         def log_message(self, *_):
             pass
