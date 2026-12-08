@@ -72,6 +72,8 @@ P07 obtuvo una muestra GFS por ciclo y ejecutó 38 pruebas con el replay privado
 
 I01 verificó Inicio → Mapa → punto con el replay privado y contrastó grilla, procedencia, tiempos de respuesta y conectividad limitada. El cierre técnico cubre replay histórico. [Informe I01](product/phases/I01_weather_integration.md)
 
+P08 valida el alta y la consulta persistentes de rebaños con pruebas de regresión del replay privado. Los contratos territoriales quedan para revisión previa a F03. [Informe P08](product/phases/P08_livestock_domain.md)
+
 - [x] Conservar política competitiva, respaldo y trazabilidad científica.
 - [x] Reproducir M03 y M02 desde los bundles en CPU local.
 - [x] Verificar replay privado y caché del producto.

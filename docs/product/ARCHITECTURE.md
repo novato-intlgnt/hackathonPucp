@@ -27,11 +27,12 @@ Distinguir el origen y la vigencia de datos históricos, predicciones experiment
 ```text
 Adquisición GFS / replay / demo → bloque validado e inmutable
                                → servicio meteorológico → adaptador WeatherPredictor
-                               → almacén de campos → consultas espaciales → API FastAPI
+                               → almacén de campos → consultas espaciales → HTTP P02
+Dominio ganadero → SQLite local → HTTP P08
 API → React / TypeScript / Vite / Leaflet → PWA e IndexedDB
 ```
 
-FastAPI y Pydantic en el borde HTTP. Núcleo científico propio NumPy/PyTorch. Módulos de adquisición, inferencia, consultas espaciales, reglas de planificación y persistencia. Preferir Shapely para geometrías cuando se necesite, PyProj para proyecciones, Rasterio para rasters y NetworkX si el piloto exige análisis de redes. PostgreSQL/PostGIS cuando haga falta persistir y consultar datos compartidos. Capacitor opcional para Android y Supabase opcional para autenticación/sincronización. Mantener un proceso inicial, sin microservicios, Kubernetes, Redis ni mapas 3D.
+Núcleo científico propio NumPy/PyTorch. Los adaptadores locales HTTP y SQLite de P08 se mantienen independientes de P02. FastAPI y Pydantic siguen como candidatos para un futuro borde compartido. Shapely y PyProj se evaluarán cuando haya geometrías persistidas y métricas. PostgreSQL y PostGIS quedan sujetos a necesidades demostradas de concurrencia y consulta espacial. Capacitor y las opciones de autenticación y sincronización quedan sujetos al piloto. [Decisiones de P08](phases/P08_livestock_domain.md)
 
 Cachear adquisición por modo, proveedor, ciclo o snapshot, cobertura, grilla y huella del bloque. Cachear inferencia por huella del bloque y contexto, grilla, versión/hash del manifiesto y política de inferencia. Un trabajo por clave en vuelo dentro del proceso, con caché reconsultada antes de ejecutar, espera compartida, publicación atómica al terminar y liberación de la clave tras error. Si se añaden procesos, se requiere coordinación compartida antes de prometer la misma garantía. Consultas espaciales leen campos ya materializados. Los clientes guardan plan, procedencia y caducidad. La cola offline usa ID de operación estable, revisión base y deduplicación transaccional.
 
