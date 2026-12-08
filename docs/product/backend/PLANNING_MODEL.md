@@ -1,0 +1,16 @@
+# P03 · Modelo de planificación
+
+Cada solicitud toma un snapshot histórico fijo y una lista explícita de alternativas. Una alternativa fija rebaño, pastura, recorrido opcional y ventana UTC, con revisiones exactas. Las únicas variables de decisión son las elecciones ya enumeradas por la persona. El objetivo descriptivo es obtener indicadores de soporte y condiciones meteorológicas comparables. Las restricciones son referencias vigentes, vínculos declarados coherentes y disponibilidad de la evidencia necesaria para aplicar cada preferencia o restricción declarada. Edad, especie, esquila, refugio, carga forrajera y tiempos de desplazamiento permanecen desconocidos.
+
+1. Evaluar produce cobertura, estadísticas y reglas por alternativa.
+2. Comparar muestra esos resultados en el orden pedido.
+3. Con preferencias explícitas se calcula el conjunto no dominado entre alternativas elegibles de un mismo rebaño, duración y conjunto de tipos territoriales. Una sola alternativa no dominada entre dos o más elegibles identifica la selección condicionada.
+4. La optimización automática queda fuera del contrato.
+
+Para geometría G se preseleccionan celdas por caja envolvente. Se incluye C si la intersección G∩C tiene dimensión 2 para pastura o 1 para recorrido. Una línea sobre un límite común aporta las dos celdas cerradas y una intersección puntual no cuenta. Los huecos se excluyen por topología. Se publica si la huella cubre la totalidad de G. La fracción de pares válidos mide disponibilidad del subconjunto intersectado. Ninguna de estas medidas expresa un porcentaje de área o longitud.
+
+Los instantes esperados son los ticks UTC de tres horas entre extremos inclusivos. Se distingue su intersección con los índices materializados y se conserva la lista de ausencias. Estadísticas sobre pares celda–instante con los cuatro campos finitos. Media aritmética sin ponderación, extremos y desviación poblacional. Cada instante también produce estadísticas espaciales. La ruta se mide simultáneamente en cada instante. Temperatura en °C mediante K−273,15, RH en %, rapidez en m/s mediante hypot(U,V) por par. Se conserva la procedencia de componentes originales.
+
+Sin selecci?n expl?cita de preferencias, la salida es descriptiva. Con preferencias, para cada criterio se conserva el valor en su propia unidad. El c?lculo compara el valor tal cual si se minimiza y su negativo si se maximiza. A domina B si A es igual o mejor en todos los criterios y estrictamente mejor en alguno. No se establecen escalas comunes ni pesos. Comparaci?n y selecci?n son distintas de optimizaci?n, y el motor no enumera combinaciones adicionales.
+
+Las pruebas topol?gicas emplean GEOS sobre WGS84. El signo de ?rea o longitud determina la dimensi?n de contacto y no se transporta como medida. Las celdas enteramente contenidas se resuelven con predicado topol?gico y solo las celdas candidatas de borde se recortan. No se requiere PyProj para este m?todo. Un ?rea o longitud f?sica futura necesita geodesia o una proyecci?n local validada. Una misma celda aporta un voto aunque su intersecci?n sea peque?a. La escala de 3 km y el relieve limitan la representatividad parcelaria.
