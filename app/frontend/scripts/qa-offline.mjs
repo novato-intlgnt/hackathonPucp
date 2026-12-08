@@ -315,15 +315,49 @@ try {
       await button('Guardar')
       let zone
       await until(async () => {
-        const page = await fetch(base + '/domain-api/v1/zones?limit=100').then(response => response.json())
-        zone = page.zones?.find(item => item.name === name)
+        let cursor
+        do {
+          const query = new URLSearchParams({ limit: '100', ...(cursor ? { after: cursor } : {}) })
+          const page = await fetch(base + '/domain-api/v1/zones?' + query).then(response => response.json())
+          zone = page.zones?.find(item => item.name === name)
+          cursor = page.next_cursor
+        } while (!zone && cursor)
         return !!zone
       }, 'pastura persistida')
+      const routeId = crypto.randomUUID()
+      const route = await fetch(base + '/domain-api/v1/routes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: routeId, name: 'Recorrido QA paginado', herd_id: herd.id, zone_id: zone.id,
+          geometry: { type: 'LineString', coordinates: [vertices[0], vertices[1]] } }),
+      })
+      assert.equal(route.status, 201)
 
       await navigate('/planificador')
-      for (const [index, value] of [[0, herd.id], [1, zone.id], [3, snapshot.hours[0]], [4, snapshot.hours[0]]]) {
-        await until(() => run(`[...document.querySelectorAll('.plan-alternative select')[${index}]?.options ?? []]
-          .some(option => option.value === ${JSON.stringify(value)})`), 'referencia del plan')
+      for (const [index, value] of [[0, herd.id], [1, zone.id], [2, routeId], [3, snapshot.hours[0]], [4, snapshot.hours[0]]]) {
+        const select = `document.querySelectorAll('.plan-alternative select')[${index}]`
+        const options = () => run(`[...${select}?.options ?? []].map(option => option.value)`)
+        await until(async () => (await options()).some(Boolean), 'opciones iniciales del plan')
+        let pages = 1
+        while (!(await options()).includes(value)) {
+          const before = JSON.stringify(await options())
+          assert.ok(index <= 2, 'Debe existir la hora del snapshot')
+          assert.equal(await run(`(() => {
+            const next = [...${select}.closest('.plan-choice').parentElement.querySelectorAll('button')]
+              .find(button => button.textContent === 'Más opciones')
+            if (!next) return false
+            next.click()
+            return true
+          })()`), true, 'Debe existir otra página de referencias')
+          await until(async () => {
+            const current = await options()
+            return current.some(Boolean) && JSON.stringify(current) !== before
+          }, 'siguiente página del plan')
+          pages++
+        }
+        if (index <= 2) {
+          console.log('Referencia seleccionada ? ?ndice y página:', index, pages)
+          if (process.env.F05_PAGINATION === '1') assert.ok(pages > 1)
+        }
         await run(`(() => {
           const select = document.querySelectorAll('.plan-alternative select')[${index}]
           select.value = ${JSON.stringify(value)}
