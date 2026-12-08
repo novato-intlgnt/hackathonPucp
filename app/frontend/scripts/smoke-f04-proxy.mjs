@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto'
 
 const origin = 'http://127.0.0.1:' + (process.env.F04_PORT ?? '5173')
 const domain = '/domain-api/v1/'
-const call = (path, method = 'GET', body) => fetch(origin + path, {
+const call = (path, method = 'GET', body, encoding = 'identity') => fetch(origin + path, {
   method, signal: AbortSignal.timeout(9000),
-  headers: body === undefined ? {} : { 'Content-Type': 'application/json', Origin: origin },
+  headers: { 'Accept-Encoding': encoding, ...(body === undefined ? {} : { 'Content-Type': 'application/json', Origin: origin }) },
   body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
 })
 
@@ -51,6 +51,18 @@ const start = performance.now()
 const compared = await call(domain + 'plans/compare', 'POST', body)
 assert.equal(compared.status, 200, await compared.clone().text())
 const raw = await compared.text()
+const compressed = await call(domain + 'plans/compare', 'POST', body, 'gzip')
+assert.equal(compressed.status, 200)
+assert.equal(compressed.headers.get('content-encoding'), 'gzip')
+assert.equal(compressed.headers.get('vary'), 'Accept-Encoding')
+assert.equal(compressed.headers.get('cache-control'), 'no-store')
+const compressedBytes = Number(compressed.headers.get('content-length'))
+assert(compressedBytes > 0 && compressedBytes < Buffer.byteLength(raw))
+assert.equal(await compressed.text(), raw)
+const disabled = await call(domain + 'plans/compare', 'POST', body, 'gzip;q=0')
+assert.equal(disabled.headers.get('content-encoding'), null)
+assert.equal(await disabled.text(), raw)
+console.log({ compressedBytes })
 const result = JSON.parse(raw)
 assert.equal(result.results.length, 8)
 assert.equal(result.results[0].ticks.length, 24)

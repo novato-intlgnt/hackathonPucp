@@ -9,6 +9,7 @@ import sqlite3
 from urllib.parse import parse_qs, urlsplit
 
 from app.domain_geometry import TopologyUnavailable
+from app.http_encoding import gzip_response
 from app.herds import HerdConflict, HerdStore, MissingRecord, TERRITORIES, herd_id
 
 from app.planning import EvaluationTimeout
@@ -66,6 +67,7 @@ def server(store, port, replay=None):
             origins = self.headers.get_all("Origin", [])
             self.allowed = None
             self.location = None
+            self.plan_response = False
             if self.headers.get_all("Host", []) != [host]:
                 status, reply = 400, dict(code="invalid_host", detail="Use la dirección loopback.")
             elif origins and origins != [f"http://{host}"]:
@@ -96,11 +98,18 @@ def server(store, port, replay=None):
                     status = 503 if busy else 500
                     reply = dict(code="storage_unavailable", detail="Error al acceder al registro local.")
             body = json.dumps(reply, ensure_ascii=True, separators=(",", ":")).encode("utf-8")
+            use_gzip = False
+            if self.plan_response and status in (200, 201):
+                body, use_gzip = gzip_response(self.headers, body)
             try:
                 self.send_response(status)
                 self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Type", "application/json; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
+                if self.plan_response and status in (200, 201):
+                    self.send_header("Vary", "Accept-Encoding")
+                if use_gzip:
+                    self.send_header("Content-Encoding", "gzip")
                 if self.location:
                     self.send_header("Location", self.location)
                 if status == 405:
@@ -121,6 +130,7 @@ def server(store, port, replay=None):
                 raise ValueError("Ruta inválida.")
             plan = PLANS.fullmatch(target.path)
             if plan:
+                self.plan_response = True
                 return self.plan(plan[1], target.query)
             match = RESOURCE.fullmatch(target.path)
             if match is None:

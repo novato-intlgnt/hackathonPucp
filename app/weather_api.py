@@ -1,7 +1,7 @@
 ﻿"""Read-only local HTTP access to the verified P01 historical replay."""
 import argparse
 from datetime import datetime
-from gzip import compress
+from app.http_encoding import gzip_response
 from hashlib import file_digest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
@@ -181,14 +181,7 @@ def server(replay, port, origins):
             else:
                 status, reply = replay.response(self.path)
             body = json.dumps(reply, allow_nan=False, ensure_ascii=False, separators=(",", ":")).encode()
-            encodings = ",".join(self.headers.get_all("Accept-Encoding", []))
-            gzip_quality = re.search(
-                r"(?:^|,)\s*gzip\s*(?:;\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?\s*(?=,|$)",
-                encodings, re.IGNORECASE,
-            )
-            use_gzip = len(body) >= 1024 and gzip_quality and float(gzip_quality[1] or 1) > 0
-            if use_gzip:
-                body = compress(body, compresslevel=1, mtime=0)
+            body, use_gzip = gzip_response(self.headers, body)
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
