@@ -34,7 +34,7 @@ function checked(evaluation: Evaluation | undefined, id: string, snapshot?: stri
   return evaluation
 }
 
-function receipt(plan: SavedPlan, id: string, snapshot?: string) {
+export function receipt(plan: SavedPlan, id: string, snapshot?: string) {
   if (plan.id !== id || typeof plan.snapshot_available !== 'boolean' || !Number.isFinite(Date.parse(plan.evaluated_at))) unexpected()
   checked(plan.evaluation, id, snapshot)
   return plan

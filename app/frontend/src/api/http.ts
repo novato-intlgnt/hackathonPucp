@@ -8,10 +8,11 @@ type RequestOptions = {
   fixture?: string
   method?: 'PUT'
   body?: unknown
+  serializedBody?: string
 }
 
 export class ApiError extends Error {
-  constructor(readonly kind: ErrorKind, message: string, readonly status?: number, readonly code?: string) {
+  constructor(readonly kind: ErrorKind, message: string, readonly status?: number, readonly code?: string, readonly retryAfter?: string | null) {
     super(message)
     this.name = 'ApiError'
   }
@@ -35,13 +36,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const signal = options.signal ? AbortSignal.any([options.signal, timeout.signal]) : timeout.signal
   const headers = new Headers({ Accept: 'application/json' })
   if (mocksEnabled && options.fixture) headers.set('X-Pastoreo-Fixture', options.fixture)
-  if (options.body !== undefined) headers.set('Content-Type', 'application/json')
+  const bodyText = options.serializedBody ?? (options.body === undefined ? undefined : JSON.stringify(options.body))
+  if (bodyText !== undefined) headers.set('Content-Type', 'application/json')
 
   try {
     const response = await fetch(url, {
       signal, headers, cache: 'no-store',
-      method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      method: options.method ?? (bodyText === undefined ? 'GET' : 'POST'),
+      body: bodyText,
     })
     if (response.status === 202) {
       throw new ApiError('pending', 'El pronóstico todavía se está preparando.', 202)
@@ -54,7 +56,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       const failure = body as { code?: unknown; detail?: unknown } | undefined
       throw new ApiError('http',
         typeof failure?.detail === 'string' ? failure.detail : 'El servicio no pudo completar la consulta.',
-        response.status, typeof failure?.code === 'string' ? failure.code : undefined)
+        response.status, typeof failure?.code === 'string' ? failure.code : undefined, response.headers.get('Retry-After'))
     }
     if (body === null || typeof body !== 'object') {
       throw new ApiError('response', 'El servicio devolvió una respuesta ilegible.')
