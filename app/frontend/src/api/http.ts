@@ -6,6 +6,7 @@ type RequestOptions = {
   signal?: AbortSignal
   query?: Record<string, string | number>
   fixture?: string
+  method?: 'PUT'
   body?: unknown
 }
 
@@ -22,7 +23,7 @@ export function apiUrl(path: string, origin: string) {
 }
 
 export function domainUrl(path: string, origin: string) {
-  const base = (import.meta.env.VITE_DOMAIN_API_BASE_URL?.trim() || '/api').replace(/\/+$/, '')
+  const base = (import.meta.env.VITE_DOMAIN_API_BASE_URL?.trim() || '/domain-api').replace(/\/+$/, '')
   return new URL(base + path, origin)
 }
 
@@ -39,7 +40,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   try {
     const response = await fetch(url, {
       signal, headers, cache: 'no-store',
-      method: options.body === undefined ? 'GET' : 'POST',
+      method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
     if (response.status === 202) {
