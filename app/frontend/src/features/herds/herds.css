@@ -38,7 +38,7 @@
 .herd-form { margin-top: 1rem; }
 .herd-form label { display: block; font-weight: 750; margin-top: 1rem; }
 .herd-form label span { color: var(--color-muted); font-weight: 500; }
-.herd-form input, .herd-form textarea {
+.herd-form input, .herd-form textarea, .herd-form select {
   display: block; width: 100%; min-height: 48px; font-size: max(16px, 1rem);
   margin-top: .35rem; padding: .55rem .7rem;
   background: var(--color-surface); border: 1px solid var(--color-muted); border-radius: var(--radius-control);
@@ -68,3 +68,10 @@
 .herd-map .leaflet-control-zoom a:focus-visible { outline: 3px solid var(--color-ring); outline-offset: -4px; }
 .herd-editor summary { min-height: 48px; padding-block: .6rem; cursor: pointer; }
 .herd-vertices { list-style: decimal; padding-inline-start: 1.75rem; }
+
+.herd-form fieldset { min-width: 0; border: 0; padding: 0; }
+.herd-form .herd-check { display: flex; min-height: 48px; align-items: center; gap: .6rem; }
+.herd-form .herd-check input { width: 1.25rem; min-height: 1.25rem; margin: 0; accent-color: var(--color-land); }
+.herd-panel h2, .herd-panel h3, .herd-list li { overflow-wrap: anywhere; }
+.herd-history { margin-top: 1.5rem; }
+.herd-history li { padding-block: .65rem; }

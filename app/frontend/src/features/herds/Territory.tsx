@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
-import { mocksEnabled } from '../../api/http'
 import { validName } from './domain'
 import { parseGeometry, type TerritoryKind } from './geometry'
 
@@ -32,18 +31,23 @@ const testRecords = {
   routes: [newRecord(synthetic.routes.id, synthetic.routes.name, parseGeometry('routes', synthetic.routes.coordinates))],
 }
 
-function GeometryView({ geometry }: { geometry: Geometry }) {
-  const vertices = geometry.type === 'Polygon' ? geometry.coordinates[0].slice(0, -1) : geometry.coordinates
+export function GeometryView({ geometry }: { geometry: Geometry }) {
+  const rings = geometry.type === 'Polygon' ? geometry.coordinates.map((ring) => ring.slice(0, -1)) : [geometry.coordinates]
+  const count = rings.reduce((total, ring) => total + ring.length, 0)
+  const [show, setShow] = useState(false)
   return <>
-    <p>{vertices.length} vértices · longitud y latitud</p>
-    <Suspense fallback={<p role="status">Cargando vista cartográfica…</p>}><TerritoryMap geometry={geometry} /></Suspense>
-    <details><summary>Consultar coordenadas</summary>
-      <ol className="herd-vertices">{vertices.map(([lon, lat], i) => <li key={i}>{lon}, {lat}</li>)}</ol>
+    <p>{count} vértices ? longitud y latitud</p>
+    <Suspense fallback={<p role="status">Cargando vista cartogr?fica?</p>}><TerritoryMap geometry={geometry} /></Suspense>
+    <details onToggle={(event) => setShow(event.currentTarget.open)}><summary>Consultar coordenadas</summary>
+      {show && rings.map((ring, index) => <div key={index}>
+        {rings.length > 1 && <p>{index === 0 ? 'Contorno exterior' : 'Hueco ' + index}</p>}
+        <ol className="herd-vertices">{ring.map(([lon, lat], i) => <li key={i}>{lon}, {lat}</li>)}</ol>
+      </div>)}
     </details>
   </>
 }
 
-export default function Territory({ kind }: { kind: TerritoryKind }) {
+export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
   const pasture = kind === 'pastures'
   const title = pasture ? 'Pasturas' : 'Recorridos guardados'
   const action = pasture ? 'Dibujar pastura' : 'Trazar recorrido'
@@ -100,9 +104,9 @@ export default function Territory({ kind }: { kind: TerritoryKind }) {
       <div><h2 id="territory-heading">{title}</h2>
         <p>{pasture ? 'Límites de uso pastoral declarados en el mapa.' : 'Trazos manuales para recordar caminos conocidos.'}</p>
       </div>
-      {mocksEnabled && !editing && <button className="button herd-primary" onClick={start}><Plus size={19} aria-hidden="true" />{action}</button>}
+      {!editing && <button className="button herd-primary" onClick={start}><Plus size={19} aria-hidden="true" />{action}</button>}
     </header>
-    {!mocksEnabled ? <p className="herd-feedback">El servicio todavía no permite registrar {pasture ? 'pasturas' : 'recorridos'}.</p> : <>
+    <>
       <p className="herd-notice">Prototipo con geometrías sintéticas · los ejemplos duran mientras esta aplicación siga abierta.</p>
       <p className="herd-context">{pasture ? 'El límite representa uso pastoral declarado. La cobertura meteorológica se consulta en Mapa.' : 'Recorrido manual. La planificación de horarios y el registro observado con GPS quedan pendientes.'}</p>
       {notice && <p role="status" className="herd-notice">{notice}</p>}
@@ -143,6 +147,6 @@ export default function Territory({ kind }: { kind: TerritoryKind }) {
           </button>
         </li>)}
       </ul>}
-    </>}
+    </>
   </section>
 }
