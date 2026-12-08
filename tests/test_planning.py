@@ -177,6 +177,36 @@ class RepositoryTests(unittest.TestCase):
         upgraded = HerdStore(self.path)
         self.assertEqual(upgraded.get(self.references["herd"]["id"])["version"], 1)
 
+    def test_v3_migration_preserves_saved_history(self):
+        _, saved = self.plans.execute(self.payload, save=True)
+        parent = self.references["herd"]["id"]
+        with self.domain.write() as db:
+            db.execute("DROP INDEX plans_herd_date")
+            db.execute("PRAGMA user_version = 3")
+
+        def fail(db):
+            db.execute("CREATE INDEX plans_herd_date ON plans(herd_id)")
+            raise sqlite3.OperationalError("fixture")
+
+        with patch("app.herds.migrate_v4", side_effect=fail), self.assertRaises(sqlite3.OperationalError):
+            HerdStore(self.path)
+        with closing(self.domain.connect()) as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 3)
+            self.assertIsNone(db.execute("SELECT name FROM sqlite_schema WHERE name='plans_herd_date'").fetchone())
+
+        self.domain.edit("herds", parent, dict(operation_id=uid(), base_version=1, changes={"archived": True}))
+        upgraded = HerdStore(self.path)
+        offline = PlanStore(upgraded, None)
+        self.assertEqual(offline.get(saved["id"])["evaluation"], saved["evaluation"])
+        summary = offline.list(parent, "", 20)["plans"][0]
+        self.assertFalse(summary["snapshot_available"])
+        self.assertEqual(summary["forecast_id"], self.payload["snapshot_id"])
+        self.assertEqual(summary["zone_id"], self.references["zone"]["id"])
+        with closing(upgraded.connect()) as db:
+            self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0], "ok")
+            self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])
+
     def test_http(self):
         with server(self.domain, 0, self.replay) as http:
             worker = Thread(target=http.serve_forever, daemon=True)
@@ -198,7 +228,29 @@ class RepositoryTests(unittest.TestCase):
                 self.assertEqual(call("/compare", self.payload)[0], 200)
                 self.assertEqual(call("/compare", self.payload, Origin="http://example.invalid")[0], 403)
                 self.assertEqual(call("/compare", self.payload, Host="example.invalid")[0], 400)
-                self.assertEqual(call("", self.payload)[0], 201)
+                parent = self.references["herd"]["id"]
+                listing = "?herd_id=" + parent
+                for bad in ("", "?herd_id=no", listing + "&limit=0", listing + "&limit=101",
+                            listing + "&after=no", listing + "&after=" + uid(), listing + "&limit=1&limit=2"):
+                    self.assertEqual(call(bad)[0], 422)
+                self.assertEqual(call("?herd_id=" + uid())[0], 404)
+                self.assertEqual(call(listing), (200, {"plans": [], "next_cursor": None}))
+                with patch("app.planning_store.utc_now", return_value="2026-12-08T00:00:00Z"):
+                    self.assertEqual(call("", self.payload)[0], 201)
+                    second = dict(self.payload, id=uid())
+                    self.assertEqual(call("", second)[0], 201)
+                first, last = sorted([second["id"], self.payload["id"]], reverse=True)
+                page = call(listing + "&limit=1")[1]
+                self.assertEqual(page["next_cursor"], first)
+                self.assertEqual(page["plans"][0]["id"], first)
+                self.assertEqual(set(page["plans"][0]), {"id", "herd_id", "zone_id", "evaluated_at", "from",
+                                                        "to", "forecast_id", "status", "snapshot_available"})
+                page = call(listing + "&limit=1&after=" + first)[1]
+                self.assertEqual(page["plans"][0]["id"], last)
+                self.assertIsNone(page["next_cursor"])
+                _, unrelated = self.domain.register(dict(id=uid(), name="Otro"))
+                self.assertEqual(call("?herd_id=" + unrelated["id"])[1]["plans"], [])
+                self.assertEqual(call("?herd_id=" + unrelated["id"] + "&after=" + first)[0], 422)
                 self.assertEqual(call("", self.payload)[0], 200)
                 self.assertEqual(call("/" + self.payload["id"])[0], 200)
                 changed = deepcopy(self.payload)

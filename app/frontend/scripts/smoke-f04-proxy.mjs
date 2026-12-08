@@ -39,7 +39,9 @@ const requestBytes = Buffer.byteLength(JSON.stringify(body))
 assert(requestBytes > 4096 && requestBytes < 32768)
 assert.equal((await call(domain + 'plans/compare', 'POST', ' '.repeat(32769))).status, 413)
 assert.equal((await call(domain + 'plans/compare', 'PUT', body)).status, 405)
-assert.equal((await call(domain + 'plans', 'GET')).status, 405)
+assert.equal((await call(domain + 'plans')).status, 422)
+const listPath = domain + 'plans?herd_id=' + herd.id
+assert.deepEqual(await (await call(listPath)).json(), { plans: [], next_cursor: null })
 assert.equal((await call(domain + 'herds', 'POST', ' '.repeat(4097))).status, 413)
 const small = { ...body, id: randomUUID(), alternatives: [{ ...alternatives[0], zone, to: from }] }
 const smallStart = performance.now()
@@ -82,5 +84,14 @@ assert.deepEqual(await replay.json(), receipt)
 assert.equal((await call(domain + 'plans', 'POST', { ...save, alternatives: [alternatives[1]] })).status, 409)
 assert.deepEqual(await (await call(domain + 'plans/' + save.id)).json(), receipt)
 assert.equal(receipt.snapshot_available, true)
+const listing = await call(listPath, 'GET', undefined, 'gzip')
+assert.equal(listing.status, 200)
+assert.equal(listing.headers.get('cache-control'), 'no-store')
+const { plans, next_cursor } = await listing.json()
+assert.equal(next_cursor, null)
+assert.deepEqual(plans, [{
+  id: save.id, herd_id: herd.id, zone_id: full.id, evaluated_at: receipt.evaluated_at, from, to,
+  forecast_id: forecast.forecast_id, status: receipt.evaluation.results[0].status, snapshot_available: true,
+}])
 assert.equal((await call(domain + 'plans/' + body.id)).status, 404)
 console.log('Proxy F04: replay, limites, metodos, guardado y recibos verificados.')

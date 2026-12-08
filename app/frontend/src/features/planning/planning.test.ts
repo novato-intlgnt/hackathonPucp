@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { setupServer } from 'msw/node'
 import { QueryClient } from '@tanstack/react-query'
 import { planningHandlers } from '../../mocks/planning'
-import { evaluatePlan, planningError, savedPlan, savePlan } from './api'
+import { evaluatePlan, planningError, savedPlan, savedPlans, savePlan } from './api'
 import type { PlanRequest, Preference } from './contracts'
 import { buildAlternatives, windowTicks } from './draft'
 
@@ -68,6 +68,26 @@ describe('cliente P03', () => {
   it('distingue el plan guardado de la carga del snapshot', async () => {
     const save = { ...body, id: '12345678-1234-4234-8234-123456789016' }
     expect(await savePlan(save, 'stored_without_snapshot')).toMatchObject({ id: save.id, snapshot_available: false })
+  })
+
+  it('recarga el listado tras guardar y permite reintentar una lectura interrumpida', async () => {
+    const client = new QueryClient()
+    try {
+      const herd = '33333333-3333-4333-8333-333333333333'
+      const query = savedPlans(herd, null)
+      await expect(client.fetchQuery(query)).resolves.toEqual({ plans: [], next_cursor: null })
+      await expect(client.fetchQuery(savedPlans(herd, null, 'interrupted'))).rejects.toMatchObject({ kind: 'network' })
+      const save = { ...body, id: '12345678-1234-4234-8234-123456789017',
+        alternatives: [{ ...body.alternatives[0], herd: { id: herd, version: 1 } }] }
+      const receipt = await savePlan(save)
+      await client.invalidateQueries({ queryKey: query.queryKey })
+      await expect(client.fetchQuery(query)).resolves.toEqual({ plans: [{
+        id: save.id, evaluated_at: receipt.evaluated_at, herd_id: herd, zone_id: save.alternatives[0].zone.id,
+        from, to, forecast_id: save.snapshot_id, status: receipt.evaluation.results[0].status, snapshot_available: true,
+      }], next_cursor: null })
+    } finally {
+      client.clear()
+    }
   })
 
   it('respeta la cancelación del cliente', async () => {
