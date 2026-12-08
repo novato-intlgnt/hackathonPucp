@@ -10,4 +10,4 @@ Resultado: arreglo físico, ejes, tiempos, disponibilidad/motivo por hora, modo,
 
 P02 lee la salida física P01 sin correcciones adicionales. WRF es referencia de entrenamiento y evaluación y aporta la grilla de salida. GFS oficial 2024 aporta las entradas del replay. Los valores HTTP son predicciones experimentales M03@1 en modo histórico. La adquisición GFS externa y los pronósticos operativos tienen una puerta de validación propia. Los fixtures MSW se activan de forma explícita. [Contrato HTTP](API_CONTRACT.md)
 
-P03 consume el Replay residente de P02 por SHA-256. Los tiempos v?lidos y los campos f?sicos siguen en su representaci?n original; la conversi?n y los res?menes pertenecen al planificador. [Modelo de planificaci?n](backend/PLANNING_MODEL.md)
+P03 consume el Replay residente de P02 por SHA-256. Los tiempos válidos y los campos físicos siguen en su representación original; la conversión y los resúmenes pertenecen al planificador. [Modelo de planificación](backend/PLANNING_MODEL.md)

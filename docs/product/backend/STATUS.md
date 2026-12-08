@@ -10,4 +10,4 @@ P08 implementa alta idempotente, listado y detalle de rebaños en SQLite. P09 a�
 
 [Operaciones, pruebas y bloqueos P09](../phases/P09_livestock_persistence.md)
 
-P03 verifica evaluaci?n descriptiva y comparaci?n hist?rica, con almacenamiento SQLite v3 y contrato consumible por F04. [Informe](../phases/P03_planning_engine.md)
+P03 verifica evaluación descriptiva y comparación histórica, con almacenamiento SQLite v3 y contrato consumible por F04. [Informe](../phases/P03_planning_engine.md)

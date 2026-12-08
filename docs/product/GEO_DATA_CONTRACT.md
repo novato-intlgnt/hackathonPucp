@@ -18,4 +18,4 @@ Pruebas al implementar: anillo abierto, lazo en ocho, huecos exteriores o cruzad
 
 En I02, el editor captura hasta 100 vértices y un solo anillo Polygon. Una geometría más extensa o con huecos puede consultarse completa. La edición de atributos omite `geometry` y conserva el original. El borde territorial mantiene 128 KiB por solicitud y los límites propios de la API. [Evidencia I02](phases/I02_livestock_integration.md)
 
-P03 implementa evaluaci?n de Polygon y LineString guardados por intersecci?n con celdas P02. Distingue huella, celdas y pares v?lidos. Los res?menes no ponderados y sin m?tricas de superficie o longitud sustituyen la ponderaci?n propuesta en el alcance inicial de planificaci?n. [M?todo](backend/PLANNING_MODEL.md)
+P03 implementa evaluación de Polygon y LineString guardados por intersección con celdas P02. Distingue huella, celdas y pares válidos. Los resúmenes no ponderados y sin métricas de superficie o longitud sustituyen la ponderación propuesta en el alcance inicial de planificación. [Método](backend/PLANNING_MODEL.md)

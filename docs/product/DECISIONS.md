@@ -24,4 +24,4 @@ P-D14 · En revisión. HTTPServer y SQLite v2 conservan el borde local. Los reci
 
 Los recibos idempotentes confirman la operación original. El cliente recupera el detalle vigente mediante GET. Conserva la revisión de base mientras se edita y requiere intervención humana para formular una operación sobre una revisión posterior. Las revisiones territoriales se transportan como cadenas. [I02](phases/I02_livestock_integration.md)
 
-P-D15 ? Implementada para revisi?n local. P03 agrega celdas intersectadas con pesos iguales y m?scara conjunta, compara por Pareto solo con preferencias declaradas y conserva planes inmutables con sus geometr?as de entrada. [Modelo](backend/PLANNING_MODEL.md)
+P-D15 · Implementada para revisión local. P03 agrega celdas intersectadas con pesos iguales y máscara conjunta, compara por Pareto solo con preferencias declaradas y conserva planes inmutables con sus geometrías de entrada. [Modelo](backend/PLANNING_MODEL.md)

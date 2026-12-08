@@ -27,7 +27,7 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 
 8. **Integración · I02.** Servicios ganadero, territorial y de replay histórico en origen común local. [Verificación I02](phases/I02_livestock_integration.md)
 
-9. **Backend ? P03.** Motor hist?rico y contratos de F04 en revisi?n. Plan offline del navegador y sincronizaci?n siguen como alcance por autorizar. [Informe P03](phases/P03_planning_engine.md)
+9. **Backend · P03.** Motor histórico y contratos de F04 en revisión. Plan offline del navegador y sincronización siguen como alcance por autorizar. [Informe P03](phases/P03_planning_engine.md)
 
 Frontend usa `develop-frontend`, backend usa `develop-backend` y las integraciones usan `integration/*`. `develop` recibe integraciones aceptadas. [Flujo Git](GIT_WORKFLOW.md)
 

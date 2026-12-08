@@ -19,7 +19,7 @@ PREFIX = "/api/v1/"
 RESOURCE = re.compile(r"/api/v1/(herds|zones|routes)(?:/([^/]+)(/records)?)?")
 PLANS = re.compile(r"/api/v1/plans(?:/([^/]+))?")
 CONFLICTS = {
-    "territory_link_conflict": "El recorrido pertenece a otro reba?o o pastura.",
+    "territory_link_conflict": "El recorrido pertenece a otro rebaño o pastura.",
     "id_conflict": "El ID ya identifica otra operación o registro.",
     "revision_conflict": "La revisión base está desactualizada.",
     "archived_record": "El registro está archivado.",
@@ -86,7 +86,7 @@ def server(store, port, replay=None):
                 except EvaluationTimeout:
                     status, reply = 503, dict(code="evaluation_timeout", detail="Reduzca las alternativas o la ventana.")
                 except SnapshotUnavailable:
-                    status, reply = 503, dict(code="snapshot_unavailable", detail="Snapshot hist?rico no disponible.")
+                    status, reply = 503, dict(code="snapshot_unavailable", detail="Snapshot histórico no disponible.")
                 except TopologyUnavailable:
                     status, reply = 503, dict(code="topology_unavailable", detail="Instale el soporte de topología de pasturas.")
                 except TimeoutError:
@@ -161,10 +161,10 @@ def server(store, port, replay=None):
 
         def plan(self, key, query):
             if query:
-                raise ValueError("La operaci?n no admite par?metros.")
+                raise ValueError("La operación no admite parámetros.")
             self.allowed = "POST" if key in (None, "compare") else "GET"
             if self.command != self.allowed:
-                return 405, dict(code="method_not_allowed", detail="M?todo no permitido.")
+                return 405, dict(code="method_not_allowed", detail="Método no permitido.")
             if self.command == "GET":
                 return 200, plans.get(key)
             status, payload = self.body(32768)
@@ -204,7 +204,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", type=Path, default=Path(".local-runs/pastoreo-domain/herds.sqlite3"))
     parser.add_argument("--port", type=int, default=8001)
-    parser.add_argument("--replay", type=Path, help="NPZ hist?rico autorizado de M03@1.")
+    parser.add_argument("--replay", type=Path, help="NPZ histórico autorizado de M03@1.")
     args = parser.parse_args()
     try:
         store = HerdStore(args.database)
@@ -217,7 +217,7 @@ def main():
 
             replay = Replay(args.replay)
         except (ImportError, OSError, ValueError, KeyError):
-            parser.exit(1, "No se pudo cargar el replay hist?rico autorizado.\n")
+            parser.exit(1, "No se pudo cargar el replay histórico autorizado.\n")
     with server(store, args.port, replay) as http:
         print(f"Dominio en http://127.0.0.1:{http.server_port}{PREFIX}", flush=True)
         try:

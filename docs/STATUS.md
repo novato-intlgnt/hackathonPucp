@@ -14,4 +14,4 @@ I02 integró F03 y P09 en `develop` después de verificar el proxy, el replay pr
 
 [Estado de integración I02](product/phases/I02_livestock_integration.md)
 
-P03 queda en revisi?n t?cnica de equipo con planificaci?n hist?rica, comparaci?n y planes locales. [Informe P03](product/phases/P03_planning_engine.md)
+P03 queda en revisión técnica de equipo con planificación histórica, comparación y planes locales. [Informe P03](product/phases/P03_planning_engine.md)
