@@ -1,4 +1,5 @@
-﻿import { useRef } from 'react'
+﻿import { OutboxError, submitOperation } from '../../app/outbox'
+import { useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, domainUrl, request } from '../../api/http'
 
@@ -15,7 +16,12 @@ export function useDomainWrite(onSaved: (result: unknown) => void) {
   const attempt = useRef<Attempt>(undefined)
   const busy = useRef(false)
   const mutation = useMutation({
-    mutationFn: ({ path, body, method }: Attempt) => request(path, { body, method, urlFor: domainUrl }),
+    mutationFn: ({ path, body, method }: Attempt) => {
+      if (!method && path === '/v1/zones') return submitOperation({ kind: 'pasture', body })
+      if (!method && path.endsWith('/records') && (body.kind === 'count' || body.kind === 'observation'))
+        return submitOperation({ kind: body.kind, target: path.split('/')[3], body })
+      return request(path, { body, method, urlFor: domainUrl })
+    },
     retry: false, networkMode: 'always',
     async onSuccess(result) {
       // A retry can return an old receipt. Only a GET may populate the current detail.
@@ -47,6 +53,7 @@ export function useDomainWrite(onSaved: (result: unknown) => void) {
 }
 
 export function domainFailure(error: unknown) {
+  if (error instanceof OutboxError) return error.message
   if (error instanceof ApiError) {
     switch (error.code) {
       case 'revision_conflict': return 'Hay una modificación posterior. Consulta el registro actualizado y revisa tus cambios antes de guardarlos de nuevo.'

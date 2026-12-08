@@ -1,3 +1,4 @@
+import { OutboxError, submitOperation } from '../../app/outbox'
 import { LocalDraftControls } from '../../app/local-drafts'
 import { lazy, Suspense, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -23,6 +24,7 @@ function countText(count: number | null) {
 }
 
 function failureText(error: unknown) {
+  if (error instanceof OutboxError) return error.message
   if (error instanceof ApiError) {
     if (error.code === 'id_conflict') return 'El identificador ya pertenece a otro registro. Puedes conservar estos datos y generar un identificador nuevo.'
     if (error.kind === 'network' || error.kind === 'timeout') return 'No pudimos conectar con el servicio de rebaños. Revisa la conexión y vuelve a intentar.'
@@ -106,6 +108,7 @@ function HerdForm() {
   activeRef.current = active
   const [checked, setChecked] = useState(false)
   const [localError, setLocalError] = useState('')
+  const [queued, setQueued] = useState(false)
   const attempt = useRef<HerdCreate>(undefined)
   const busy = useRef(false)
   const form = useRef<HTMLFormElement>(null)
@@ -114,9 +117,16 @@ function HerdForm() {
   const fixture = useFixture()
   const client = useQueryClient()
   const mutation = useMutation({
-    mutationFn: (payload: HerdCreate) => createHerd(payload, fixture),
+    mutationFn: ({ payload, defer }: { payload: HerdCreate; defer: boolean }) => mocksEnabled
+      ? createHerd(payload, fixture)
+      : submitOperation<Herd>({ kind: 'herd', body: payload }, defer),
     retry: false, networkMode: 'always',
-    onSuccess(herd: Herd) {
+    onSuccess(herd) {
+      if (!herd) {
+        setQueued(true)
+        attempt.current = undefined
+        return
+      }
       void client.invalidateQueries({ queryKey: herdDetailKey(herd.id) })
       void client.invalidateQueries({ queryKey: herdListKey })
       setDraft({ name: '', count: '' })
@@ -133,7 +143,7 @@ function HerdForm() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy.current) return
+    if (busy.current || queued) return
     setChecked(true)
     if (errors.name || errors.count) {
       form.current?.querySelector<HTMLInputElement>(errors.name ? '#herd-name' : '#herd-count')?.focus()
@@ -147,7 +157,8 @@ function HerdForm() {
     const payload = registration(draft, conflict ? undefined : attempt.current)
     attempt.current = payload
     busy.current = true
-    mutation.mutate(payload)
+    const submitter = (event.nativeEvent as SubmitEvent).submitter
+    mutation.mutate({ payload, defer: submitter?.getAttribute('value') === 'later' })
   }
 
   if (!active) return null
@@ -178,8 +189,10 @@ function HerdForm() {
         {localError || failureText(mutation.error)}
         {locked && !mutation.isPending && <p>Conservamos tus datos para repetir el mismo registro.</p>}
       </div>}
+      {!mocksEnabled && (queued || locked) && <p role="status">Consulta el registro en <Link to="/ajustes#trabajo-pendiente">Trabajo pendiente</Link>.</p>}
       <div className="herd-form-actions">
-        <button className="button herd-primary" disabled={mutation.isPending}>
+        {!mocksEnabled && !locked && !queued && !conflict && <button className="button" value="later">Guardar para enviar despu?s</button>}
+        <button className="button herd-primary" disabled={mutation.isPending || queued}>
           {mutation.isPending ? 'Guardando…' : conflict ? 'Registrar con nuevo identificador' : locked ? 'Volver a intentar' : 'Guardar rebaño'}
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { OutboxError, submitOperation } from '../../app/outbox'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -150,7 +151,12 @@ function Planner() {
   useEffect(() => { if (error) issue.current?.focus() }, [error])
   useEffect(() => { if (evaluation) resultHeading.current?.focus() }, [evaluation])
 
-  const write = useMutation({ mutationFn: (body: PlanRequest) => savePlan(body, fixture), retry: false, networkMode: 'always' })
+  const write = useMutation({ mutationFn: async (body: PlanRequest) => {
+    if (mocksEnabled) return savePlan(body, fixture)
+    const plan = await submitOperation<SavedPlan>({ kind: 'plan', body })
+    if (!plan) throw new OutboxError('Consulta el plan en Trabajo pendiente.')
+    return plan
+  }, retry: false, networkMode: 'always' })
 
   async function compare(event: FormEvent) {
     event.preventDefault()
@@ -214,7 +220,7 @@ function Planner() {
       }, { replace: true })
       saveOperation.current = undefined
     } catch (failure) {
-      setError(planningError(failure))
+      setError(failure instanceof OutboxError ? failure.message : planningError(failure))
       if (failure instanceof ApiError && failure.status && [404, 409, 422].includes(failure.status)) {
         saveOperation.current = undefined
         setEvaluation(undefined)
