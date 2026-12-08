@@ -1,6 +1,6 @@
 # Frontend · Pastoreo Andino
 
-Mi rebaño agrupa alta y consulta de rebaños con Pasturas y Recorridos como vistas internas. Distinguir capacidades persistidas de propuestas de sesión y conservar el alcance diferido del Planificador. [Informe F03](phases/F03_livestock_workspace.md)
+Mi rebaño agrupa alta y consulta de rebaños con Pasturas y Recorridos como vistas internas. Distinguir capacidades persistidas de propuestas de sesión. [Informe F03](phases/F03_livestock_workspace.md)
 
 F00/F01 abre la interfaz web para consultar el tiempo antes de escoger cuándo y por dónde pastorear. El punto de referencia es ilustrativo. F02 incorpora la consulta geoespacial por hora y por punto, con fixtures independientes del backend. Comunidad, especies, lugares y frases en quechua se acordarán con el piloto.
 
@@ -13,3 +13,5 @@ Seleccionar skills según funcionalidades, público, estética y restricciones. 
 En el replay histórico, Inicio y Mapa comparten bloque y hora en la URL. Un enlace no disponible requiere recuperación explícita. La revisión de I01 distingue emulación móvil de pruebas de campo o hardware. [Evidencia I01](../phases/I01_weather_integration.md)
 
 I02 mantiene un modo real con P02 y P09 y un modo demo explícito de F03. Los borradores activos residen en memoria. La captura territorial usa coordenadas. Las geometrías mayores y con huecos se consultan completas y admiten edición de atributos. [Integración I02](../phases/I02_livestock_integration.md)
+
+F04 incorpora evaluación histórica, elección y consulta de planes por UUID. El público exterior y la conectividad intermitente son hipótesis de diseño. La integración con servicios combinados en navegador y la persistencia offline pertenecen a puertas posteriores. [Informe F04](phases/F04_planning_workspace.md)

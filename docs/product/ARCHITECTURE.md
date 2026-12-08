@@ -45,3 +45,5 @@ P09 usa un repositorio SQLite con claves foráneas, recibos transaccionales y un
 Vite en loopback sirve la interfaz, encamina `/api/*` a P02 y traduce `/domain-api/v1/*` a `/api/v1/*` de P09. Los dos servicios conservan sus contratos y ciclos de vida independientes. P09 mantiene SQLite y el perfil opcional Polygon. [Configuración y pruebas](phases/I02_livestock_integration.md)
 
 P03 usa adaptadores internos sobre SQLite y el lector P02 residente en el listener de dominio. El motor depende de arrays y proyecciones de entrada. Las lecturas P02 y las rutas P09 mantienen independencia funcional. [Arquitectura y alcance](phases/P03_planning_engine.md)
+
+F04 consume P03 desde el listener de dominio I02. El proxy aplica 32 KiB exclusivamente a los POST de planificación. P02 se consulta de forma independiente para horas y grilla. [F04](frontend/phases/F04_planning_workspace.md)

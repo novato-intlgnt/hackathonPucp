@@ -268,3 +268,7 @@ Adoptar selección interna y reajuste cronológico de prefijo completo para cand
 ### D070 — Consolidación técnica de entrega
 
 **2026-12-07 · IN_REVIEW.** Centralizar la política de mezcla y compartir el replay de bundles entre CLI, notebook y producto. Conservar M03 y M02 tras reproducir sus CSV congelados. Mantener el índice histórico y los artefactos privados respaldados. La revisión de entrega y las puertas operativas siguen abiertas. [Informe](DELIVERY.md)
+
+### F04 — Evaluación histórica y elección explícita
+
+F04 usa P03 en `cec8717` con ventanas UTC, etiquetas America/Lima y elección humana previa al guardado. El borrador y la identidad de un guardado incierto se conservan en memoria. Las preferencias y los límites expresan entradas de la persona. Se mantienen separados el soporte geométrico, la disponibilidad por instante y la comparación multicriterio. [Informe](product/frontend/phases/F04_planning_workspace.md)

@@ -1,6 +1,5 @@
 import { delay, http, HttpResponse } from 'msw'
 import { apiUrl } from '../api/http'
-import type { PlanComparison, PlanOption } from '../api/contracts'
 import { pilotDomain, scenarioFrom } from '../features/weather/fixtures-config'
 import { forecastsFor, gridFor, pointFor, routes, zones } from './fixtures'
 
@@ -71,18 +70,5 @@ export function handlersFor(origin: string, latency = 350) {
     http.get(path('/v1/routes'), ({ request }) => HttpResponse.json({
       routes: new URL(request.url).searchParams.get('zone_id') === zones[0].id ? routes : [],
     })),
-    http.post(path('/v1/plans/compare'), async ({ request }) => {
-      const body = await request.json() as { forecast_id?: string; alternatives?: PlanOption[] } | null
-      if (typeof body?.forecast_id !== 'string' || !Array.isArray(body.alternatives)) {
-        return problem(422, 'invalid_comparison', 'Revisa las alternativas y el bloque.')
-      }
-      const comparison: PlanComparison = {
-        forecast_id: body.forecast_id, rules_version: null,
-        alternatives: body.alternatives.map((option) => ({
-          ...option, coverage: null, evaluation: 'unavailable', reason: 'Reglas de planificación pendientes.',
-        })),
-      }
-      return HttpResponse.json(comparison)
-    }),
   ]
 }

@@ -126,17 +126,11 @@ describe('API simulada', () => {
     }
   })
 
-  it('permite recorrer las consultas propuestas sin evaluar una ruta', async () => {
+  it('conserva las consultas de geometr?a del prototipo meteorol?gico', async () => {
     const { zones } = await request<{ zones: { id: string }[] }>('/v1/zones', { query: { domain: pilotDomain } })
     const { routes } = await request<{ routes: { id: string; version: string }[] }>('/v1/routes', {
       query: { zone_id: zones[0].id },
     })
-    const { forecasts: [forecast] } = await catalog('demo')
-    const data = await request<{ alternatives: unknown[] }>('/v1/plans/compare', {
-      body: { forecast_id: forecast.forecast_id, alternatives: [{
-        route_id: routes[0].id, route_version: routes[0].version, valid_at: forecast.valid_from,
-      }] },
-    })
-    expect(data.alternatives).toEqual([expect.objectContaining({ coverage: null, evaluation: 'unavailable' })])
+    expect(routes[0].version).toEqual(expect.any(String))
   })
 })

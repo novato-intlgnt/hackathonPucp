@@ -1,4 +1,4 @@
-// Candidatos de serialización para el contrato v1. Las rutas propuestas viven en planning.ts.
+// Contrato meteorológico P02 y geometrías compartidas.
 export type Mode = 'historical' | 'live' | 'demo'
 export type Variable = 'RH' | 'T' | 'U' | 'V'
 export type LonLat = [lon: number, lat: number]
@@ -55,14 +55,4 @@ export type Grid = {
   mask: boolean[][]
   values: Partial<Record<Variable, (number | null)[][]>>
   reason: string | null
-}
-export type PlanOption = { route_id: string; route_version: string; valid_at: string }
-export type PlanComparison = {
-  forecast_id: string
-  rules_version: string | null
-  alternatives: (PlanOption & {
-    coverage: number | null
-    evaluation: 'evaluated' | 'unavailable'
-    reason: string | null
-  })[]
 }

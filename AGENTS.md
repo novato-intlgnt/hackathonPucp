@@ -11,6 +11,8 @@ Consultar primero `docs/STATUS.md`, `docs/DELIVERY.md` y las decisiones pertinen
 - Antes de cerrar, registrar pruebas, huellas, decisiones y bloqueos en los documentos de entrega. Una corrida tecnica no reemplaza la revision del equipo.
 - En frontend, seleccionar skills según funcionalidad, público, estética y restricciones. Aplicar el sistema visual y comprobar accesibilidad cuando haya cambios de interfaz. [Contexto frontend](docs/product/frontend/FRONTEND_CONTEXT.md)
 
+- F04 consume el motor P03 de referencia en `cec8717`. Conservar la separación entre huella P02 y procedencia GFS, conflictos explícitos y reintentos con el mismo cuerpo. La revisión integrada I03 y la persistencia offline requieren autorización propia. [Informe F04](docs/product/frontend/phases/F04_planning_workspace.md)
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.

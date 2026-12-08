@@ -93,3 +93,7 @@ La entrega backend P09 registra SQLite v2, operaciones ganaderas y territoriales
 I02 integra los commits de F03 y P09 en un worktree local. El informe registra qué validaciones tienen evidencia, puertos y perfiles reproducibles, privacidad, huella del NPZ y condición de merge. [Informe I02](product/phases/I02_livestock_integration.md)
 
 P03 verificó evaluación histórica, reglas, SQLite v3 y comparación en el worktree backend. [Pruebas, huella y rendimiento](product/phases/P03_planning_engine.md)
+
+## Pastoreo Andino · F04
+
+La evidencia local de planificación histórica, pruebas, huellas de referencia y límites de aceptación está en el [informe F04](product/frontend/phases/F04_planning_workspace.md).
