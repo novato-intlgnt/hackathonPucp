@@ -8,3 +8,5 @@
 | Publicación y entrega | Cotejar reglas, permisos, identidad de envíos, acceso externo, video y formulario. [Checklist](DELIVERY.md) |
 
 Las etapas de investigación y sus puertas quedan archivadas en el [índice histórico](research/README.md).
+
+Pastoreo Andino avanza por integraciones verticales. F02 y el servicio local P02 siguen en revisión. I01 comprobará el recorrido completo en el visor cuando se autorice. [Roadmap del producto](product/ROADMAP.md)

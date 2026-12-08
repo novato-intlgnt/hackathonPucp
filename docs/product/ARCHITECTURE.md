@@ -18,6 +18,12 @@
 
 ## Monolito modular
 
+P02 implementa el borde local de lectura con biblioteca estándar y NumPy. El NPZ que materializa `FieldStore` se verifica y carga una vez en memoria. La serialización y las consultas espaciales están en `app/weather_api.py`. FastAPI y Pydantic siguen como propuesta para un borde de despliegue posterior. [P02](phases/P02_weather_service.md)
+
+El frontend consume el contrato HTTP y sus fixtures explícitos. El backend valida entradas, expone procedencia y disponibilidad y adapta los campos físicos del núcleo científico independiente. La interfaz usa campos, unidades y geometría del contrato, con independencia de la arquitectura neuronal. Un fallo del servicio se muestra como tal y la simulación requiere activación explícita.
+
+Distinguir el origen y la vigencia de datos históricos, predicciones experimentales y pronósticos operativos. El replay privado conserva su identidad y linaje. La aceptación operativa requiere evidencia por modo, compatibilidad GFS, transferencia Z06 y permisos aplicables. Los cambios de modelo requieren regresión física y de contrato. La IA neurosimbólica requiere justificación científica o funcional verificable.
+
 ```text
 Adquisición GFS / replay / demo → bloque validado e inmutable
                                → servicio meteorológico → adaptador WeatherPredictor

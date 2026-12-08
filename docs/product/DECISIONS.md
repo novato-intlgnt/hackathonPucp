@@ -1,4 +1,4 @@
-# Decisiones del producto
+﻿# Decisiones del producto
 
 | ID | Estado | Decisión |
 |---|---|---|
@@ -9,5 +9,7 @@
 | P-D05 | Pendiente | Umbrales de compatibilidad GFS, tratamiento de empalmes, versión distribuible del bundle y horizonte operativo. |
 | P-D06 | Pendiente | Persistencia compartida y Capacitor dependen de necesidades verificadas. Geocerca de aviso humano opcional. |
 | P-D07 | Implementada para replay privado | Identidad `modelo@versión`, selección por modo y aprobación explícita con evidencia fijada. M03@1 y M02@1 conservan el alcance histórico de P01. Demostración y operación siguen pendientes de revisión. [Procedimiento](MODEL_EVOLUTION.md) |
+| P-D08 | Vigente | Desarrollar por integraciones verticales según las dependencias del producto. Mantener separados frontend, backend y núcleo científico, con contratos HTTP verificables y mocks explícitos. F02 conserva su alcance. Cada fase nueva requiere autorización. [Secuencia](ROADMAP.md) |
+| P-D09 | En revisión P02 | Servir M03@1 histórico desde el NPZ fijado de P01, cargado una vez, mediante HTTP local. Usar límites de celdas coherentes con punto y habilitar selección explícita de modo histórico. [Evidencia](phases/P02_weather_service.md) |
 
 [Decisiones científicas](../DECISIONS.md) · [Estado](STATUS.md)
