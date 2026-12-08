@@ -24,4 +24,4 @@ Vite imprime la URL local. Abre **Mapa** o prueba los escenarios en **Ajustes**.
 
 Para consumir la API, configura `.env.local` según `.env.example` y ejecuta `npm run dev`. El servidor de despliegue debe enviar `index.html` para rutas de interfaz como `/mapa` y dirigir el prefijo API al backend. Ante un error del servicio, la pantalla ofrece reintentar.
 
-Estado y matriz propuesta en el [informe F02](../../docs/product/frontend/phases/F02_weather_map.md).
+Para replay histórico, ejecuta el backend con el NPZ autorizado y configura el mismo origen de Vite en CORS. Los comandos independientes, la configuración para preview y el verificador Chrome están en el [informe I01](../../docs/product/phases/I01_weather_integration.md). La matriz de F02 queda en su [informe histórico](../../docs/product/frontend/phases/F02_weather_map.md).

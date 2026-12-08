@@ -13,9 +13,10 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 
 ## Secuencia de integración vertical
 
-1. **Frontend · F02.** Técnicamente suficiente para avanzar y en revisión hasta comprobar la integración con datos reales.
-2. **Backend · P02.** Auditoría y servicio HTTP de replay privado en revisión. Reusa la salida física de P01, con catálogo, grilla y punto verificados mediante el cliente F02. [Estado backend](backend/STATUS.md)
-3. **Integración · I01.** En `integration/i01`, validar en navegador catálogo → hora → grilla → punto con el replay privado y comprobar procedencia, vigencia y errores. Operación tiene su propia puerta.
+1. **Frontend · F02.** Visor geoespacial validado en I01 para replay histórico. [Estado frontend](frontend/STATUS.md)
+2. **Backend · P02.** Servicio HTTP de replay privado validado en I01 para catálogo, grilla y punto sobre la salida física de P01. [Estado backend](backend/STATUS.md)
+3. **Integración · I01.** Integración vertical de replay histórico con evidencia en navegador. [Informe I01](phases/I01_weather_integration.md)
+4. **Intervención propuesta · Meteorología operativa.** Cotejar GFS, estática y Z06 bajo autorización separada. Coordinar la puerta de permisos y la validación de campo.
 
 Frontend usa `develop-frontend`, backend usa `develop-backend` y las integraciones usan `integration/*`. `develop` recibe integraciones aceptadas. [Flujo Git](GIT_WORKFLOW.md)
 

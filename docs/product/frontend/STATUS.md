@@ -1,6 +1,6 @@
-# Estado frontend · F02 en revisión
+# Estado frontend · F02 validado para replay histórico
 
-Inicio, Mapa, Planificador, Mi rebaño y Ajustes tienen rutas. Inicio consulta catálogo y punto a través de MSW en modo demo. Mapa muestra la grilla por hora y variable, consulta por punto y declara cobertura y procedencia. Planificador y Mi rebaño presentan su alcance previsto. La API real y la persistencia offline quedan por integrar.
+Inicio y Mapa consultan el replay privado real en modo histórico. La demo usa MSW por configuración explícita. Mapa muestra la grilla por hora y variable, consulta por punto y declara cobertura y procedencia. Planificador y Mi rebaño presentan su alcance previsto. La persistencia offline queda pendiente.
 
 ## Entorno reproducible
 
@@ -32,8 +32,6 @@ El lockfile incluye binarios de esbuild, Rollup, Tailwind Oxide y Lightning CSS 
 
 ## Bloqueos y siguiente fase
 
-La serialización exacta de la API y las consultas de planificación requieren acuerdo con backend. Las pruebas actuales usan fixtures. Queda pendiente seleccionar geometrías del piloto y validar el producto con personas usuarias. F02 queda en revisión. Validación Windows y pendientes de plataforma en el [informe F02](phases/F02_weather_map.md). F03 requiere autorización propia.
-
-F02 es técnicamente suficiente para avanzar y sigue en revisión. P02 verificó el cliente HTTP contra catálogo, grilla y punto reales del replay histórico, con MSW apagado. I01 queda propuesto para la validación en navegador. [Estado backend](../backend/STATUS.md) · [Secuencia](../ROADMAP.md)
+La planificación requiere acuerdo de contrato y geometrías autorizadas. Quedan pendientes las ejecuciones nativas fuera de Windows, el hardware móvil y la validación con personas usuarias. F03 requiere autorización propia. [Integración en navegador](../phases/I01_weather_integration.md) · [Estado backend](../backend/STATUS.md)
 
 [Decisiones y propuestas](DECISIONS.md) · [F00](phases/F00_foundation.md) · [F01](phases/F01_application_shell.md)

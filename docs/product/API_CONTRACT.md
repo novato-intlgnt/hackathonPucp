@@ -1,5 +1,7 @@
 # API v1 · replay histórico P02
 
+I01 ofrece gzip a clientes que lo anuncian para cuerpos de al menos 1.024 bytes. `Vary` incluye origen y codificación. Se mantiene `Cache-Control: no-store` y el JSON decodificado es idéntico. [Validación integrada](phases/I01_weather_integration.md)
+
 Identidad común: mode (`historical`, `live`, `demo`), field_source (`gfs`, `ai`), forecast_id inmutable, grilla, emisión si se conoce, fecha de adquisición, rango de horas válidas, vigencia, cobertura, variables/unidades, versión y advertencias. Histórico exige fecha y snapshot/replay trazable. Vivo exige ciclo o snapshot trazable vigente, con antigüedad explícita si se sirve caché. Demo usa fixtures y etiqueta visible. Prohibir fallback implícito entre modos.
 
 | Operación | Entrada | Salida |

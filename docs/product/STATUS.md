@@ -21,19 +21,8 @@ P01 usa M03 por defecto, M02 como alternativa de menor costo y M00 como referenc
 
 Se recargaron pesos y estadísticos de SK02, C02, C03 y Z06. La reconstrucción privada de 264 horas produjo el mismo SHA-256 del CSV de M03 en 68,38 s y se verificó el mapa de una segunda hora con la caché. El producto guarda el lote local, informa errores de artefacto y hora y muestra la hora de Lima. [Consolidación y requisitos](../phases/08c/10_delivery_consolidation.md) · [Aplicativo](../../app/pastoreo_andino.py)
 
-## Cierre de sesión · P02 en revisión
+## I01 · Replay histórico
 
-| Campo | Recomendación |
-|---|---|
-| Frente | Integración · I01 en preparación sobre `integration/i01`. |
-| Justificación | El backend local y el cliente F02 ya intercambian datos reales de replay histórico. Falta comprobar el recorrido completo en navegador. |
-| Dependencias satisfechas | NPZ M03@1 verificado, API de catálogo, grilla y punto, CORS y contrato del cliente comprobados en Windows. |
-| Bloqueadores | F02 sigue en revisión. Pendientes las demás plataformas y CI remoto. El modo operativo requiere GFS/Z06, validación de campo y permisos aplicables. |
-| Alcance | Probar Inicio y Mapa con el replay privado, selección de hora, capa, punto y procedencia. |
-| Aceptación | El mismo bloque y hora en ambas vistas. Grilla y punto coherentes en bordes, procedencia e historial visibles, errores explícitos y ausencia de fallback a mocks. |
+F02 y P02 quedan técnicamente validados para la consulta histórica. Chrome en Windows verificó Inicio y Mapa con MSW desactivado. Se comprobaron el bloque y la hora compartidos, las capas, la consulta por punto y la consistencia de cobertura. [Informe y evidencia I01](phases/I01_weather_integration.md) · [Auditoría Git inicial](phases/I01_git_audit.md)
 
-[Frontend](frontend/STATUS.md) · [Backend](backend/STATUS.md) · [Evidencia P02](phases/P02_weather_service.md)
-
-## I01 en revisión
-
-Base compartida `a43f011` de `delivery/consolidacion-m03`. F02 y P02 se incorporaron en `integration/i01`. Chrome verificó Inicio y Mapa con replay privado y MSW desactivado. `develop` queda en la base hasta cotejar los criterios completos del prompt principal de I01. [Auditoría I01](phases/I01_git_audit.md) · [Flujo Git](GIT_WORKFLOW.md)
+Meteorología operativa es el siguiente frente propuesto. Requiere una intervención autorizada para cotejar GFS, estática y Z06. Permisos de redistribución y validación de campo siguen abiertos. CI remoto, plataformas nativas adicionales y Android físico quedan pendientes para el producto. [Roadmap](ROADMAP.md)

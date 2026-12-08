@@ -68,7 +68,7 @@ La suite pasó 32 pruebas. Se verificaron el rechazo de evidencia alterada y la 
 
 ## Checklist
 
-El recorrido Inicio → Mapa con el replay privado se verificó en Chrome para I01. La aceptación y el merge a `develop` siguen pendientes del cotejo de criterios completos. [Auditoría I01](product/phases/I01_git_audit.md)
+I01 verificó Inicio → Mapa → punto con el replay privado y contrastó grilla, procedencia, tiempos de respuesta y conectividad limitada. El cierre técnico cubre replay histórico. [Informe I01](product/phases/I01_weather_integration.md)
 
 - [x] Conservar política competitiva, respaldo y trazabilidad científica.
 - [x] Reproducir M03 y M02 desde los bundles en CPU local.

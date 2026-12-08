@@ -7,3 +7,5 @@ El inventario inicial encontró el replay Python/Matplotlib en `app/pastoreo_and
 [Contexto del producto](../PRODUCT_CONTEXT.md) · [MVP](../MVP.md) · [Estado frontend](STATUS.md)
 
 Seleccionar skills según funcionalidades, público, estética y restricciones. Para cambios visuales, aplicar el [sistema visual](DESIGN_SYSTEM.md) y verificar accesibilidad. Las integraciones de contrato conservan el diseño del visor.
+
+En el replay histórico, Inicio y Mapa comparten bloque y hora en la URL. Un enlace no disponible requiere recuperación explícita. La revisión de I01 distingue emulación móvil de pruebas de campo o hardware. [Evidencia I01](../phases/I01_weather_integration.md)

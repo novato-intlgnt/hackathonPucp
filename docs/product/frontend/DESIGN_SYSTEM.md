@@ -15,3 +15,5 @@ En móvil se usa barra inferior con etiquetas y área segura, y desde 48 rem una
 Componentes de F01: shell, indicador de conexión, navegación, secciones de destino, pantalla meteorológica, métricas, mensajes de carga/ausencia/error y accesos rápidos. Se usan componentes nativos con estilos compartidos. Se evaluará shadcn/ui cuando aparezcan patrones interactivos que justifiquen sus primitivas.
 
 En el visor, hora y variable se eligen con controles nativos de 48 px. La leyenda presenta intervalos fijos, unidad y muestra gris con etiqueta «Sin dato». La disponibilidad, la vigencia y las advertencias tienen texto. La consulta por coordenadas ofrece una alternativa al toque del mapa. Ajustar cobertura y cambiar de grilla prescinden de transiciones.
+
+El selector usa fechas abreviadas de Lima para conservar la hora y el modelo en anchos reducidos. La vista presenta el origen y la resolución junto a los controles y abre los identificadores y huellas en el detalle de procedencia. Los campos táctiles del mapa conservan al menos 16 px de texto.

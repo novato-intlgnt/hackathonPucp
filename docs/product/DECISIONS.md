@@ -10,6 +10,7 @@
 | P-D06 | Pendiente | Persistencia compartida y Capacitor dependen de necesidades verificadas. Geocerca de aviso humano opcional. |
 | P-D07 | Implementada para replay privado | Identidad `modelo@versión`, selección por modo y aprobación explícita con evidencia fijada. M03@1 y M02@1 conservan el alcance histórico de P01. Demostración y operación siguen pendientes de revisión. [Procedimiento](MODEL_EVOLUTION.md) |
 | P-D08 | Vigente | Desarrollar por integraciones verticales según las dependencias del producto. Mantener separados frontend, backend y núcleo científico, con contratos HTTP verificables y mocks explícitos. F02 conserva su alcance. Cada fase nueva requiere autorización. [Secuencia](ROADMAP.md) |
-| P-D09 | En revisión P02 | Servir M03@1 histórico desde el NPZ fijado de P01, cargado una vez, mediante HTTP local. Usar límites de celdas coherentes con punto y habilitar selección explícita de modo histórico. [Evidencia](phases/P02_weather_service.md) |
+| P-D09 | Validada en I01 | Servir M03@1 histórico desde el NPZ fijado de P01, cargado una vez, mediante HTTP local. Usar límites de celdas coherentes con punto y habilitar selección explícita de modo histórico. [Evidencia](phases/P02_weather_service.md) |
+| P-D10 | Validada para replay histórico | Compartir bloque y hora por URL, indicar selección ausente y separar la procedencia visible de los metadatos técnicos. Servir el mismo JSON con gzip negociado y mantener no-store. [I01](phases/I01_weather_integration.md) |
 
 [Decisiones científicas](../DECISIONS.md) · [Estado](STATUS.md)
