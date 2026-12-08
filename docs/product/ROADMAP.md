@@ -25,8 +25,8 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 6. **Backend · P09.** Operaciones persistentes para F03. [Informe P09](phases/P09_livestock_persistence.md)
 7. **Frontend · F03.** Alta y consultas ganaderas según P08, con prototipos territoriales en demo. [Informe F03](frontend/phases/F03_livestock_workspace.md)
 
+8. **Integración · I02.** Servicios ganadero, territorial y de replay histórico en origen común local. [Verificación I02](phases/I02_livestock_integration.md)
+
 Frontend usa `develop-frontend`, backend usa `develop-backend` y las integraciones usan `integration/*`. `develop` recibe integraciones aceptadas. [Flujo Git](GIT_WORKFLOW.md)
 
 Alternar frontend, backend e integración según necesidades verificadas. Mantener informes por frente y compatibilidad con Windows, macOS y Linux. Seleccionar skills según contexto, funcionalidad, público, estética y restricciones. Al cierre de cada sesión registrar frente recomendado, justificación, dependencias satisfechas, bloqueadores, alcance y criterios de aceptación. Cada fase nueva requiere autorización. [Criterios](VALIDATION.md)
-
-8. **Integración · I02.** Servicios ganadero, territorial y de replay histórico en origen común local. [Verificación I02](phases/I02_livestock_integration.md)

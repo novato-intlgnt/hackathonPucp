@@ -2,6 +2,12 @@
 
 I02 integra F03 y P09 con el replay histórico I01. Los datos de dominio de la verificación son sintéticos y viven en SQLite local. M03@1 consume el NPZ autorizado con SHA-256 `dbc76f79859d5ae5737321a35663bcb85ebcbe59d4c86a7dbfd80478b5d5e27f`. El modo meteorológico operativo devuelve 503. Se conserva el núcleo científico y el estado de M02, M03, M04 y Z06.
 
+## Cierre local
+
+`develop` integró I02 con el merge `b5015d5` a partir de `5c455c8`. La verificación posterior repitió 50 pruebas Python, 27 Vitest con P02, TypeScript, build, smoke de preview, proxy y lectura de SQLite en Chrome a través del preview del árbol `develop`. La primera corrida Python posterior al merge registró un `WinError 10053` transitorio en el POST directo de origen no permitido de la prueba P09. Pasaron la repetición dirigida y la suite completa consecutiva, con el rechazo Host/Origin confirmado en el proxy dev y preview. Se registró el incidente con las pruebas intactas.
+
+El runner I01 con los pines corregidos también pasó en Chrome, con datos históricos, grilla, punto y teselas bloqueadas. La prueba adicional en preview creó un Polygon con hueco, editó su nombre y comprobó que la geometría completa permanecía idéntica y la nueva revisión era la cadena `"2"`. El contraste calculado en los controles revisados fue 14,90:1 para texto sobre superficie, 11,67:1 para el botón principal y 5,33:1 para el anillo de foco sobre superficie.
+
 ## Git
 
 | Referencia de entrada | Commit |

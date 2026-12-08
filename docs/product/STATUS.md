@@ -33,4 +33,4 @@ P09 completa las operaciones backend para revisión de I02. La experiencia F03 p
 
 ## I02 · Integración local
 
-F03 y P09 están integradas en `integration/i02`. El informe conserva la matriz frontend–backend, la verificación de SQLite y la condición de merge. [Informe I02](phases/I02_livestock_integration.md)
+I02 se verificó localmente e integró F03 y P09 en `develop` mediante `b5015d5`. El informe conserva la matriz frontend–backend, la verificación de SQLite y la condición de merge. [Informe I02](phases/I02_livestock_integration.md)

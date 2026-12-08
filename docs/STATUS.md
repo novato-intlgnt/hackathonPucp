@@ -10,6 +10,6 @@ F03 verificó en frontend el registro ganadero y la demo territorial. [Informe F
 
 Cotejar Kaggle con acceso autenticado y resolver permisos de pesos y derivados antes de liberar. Validar GFS de Open-Meteo y Z06 antes de presentar un flujo operativo. El reajuste integral requiere presupuesto y aprobación. Revisar el checklist, confirmar integrantes y preparar video y formulario. [Informe del producto](../REPORTE_PRODUCTO.md) · [Archivo científico](research/README.md)
 
-I02 integra F03 y P09 en un árbol local dedicado. El cierre depende de la verificación registrada. [Informe P09](product/phases/P09_livestock_persistence.md)
+I02 integró F03 y P09 en `develop` después de verificar el proxy, el replay privado y la persistencia ganadera y territorial en local. [Informe P09](product/phases/P09_livestock_persistence.md)
 
 [Estado de integración I02](product/phases/I02_livestock_integration.md)
