@@ -108,3 +108,5 @@ F05.1 quedó integrada localmente en `3e9109f`. F05.2 registra matriz contractua
 
 
 F05.2 cerró sus comprobaciones locales y quedó integrada en d1e735c. F05.3 tiene evidencia sintética de movilidad y una prueba de concepto de relieve para revisión, con validación GPS física pendiente. [Auditoría F05.2](product/frontend/phases/F05_2_acceptance.md) · [Evidencia F05.3](product/frontend/phases/F05_3_gps.md)
+
+F05.3 repitió la suite y el QA integrado con el replay M03@1 fijado. Consulte huella, pruebas y límites de hardware en el [cierre técnico](product/frontend/phases/F05_3_gps.md).
