@@ -9,7 +9,7 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
     window.pointError = 1;
     window.makeFix = (index, accuracy = 12, age = 0) => ({
       timestamp: Date.now() - age,
-      coords: { latitude: -17, longitude: -70 + index * .0001, accuracy, altitude: null,
+      coords: { latitude: ${process.env.I04_OBSERVED === '1' ? -13.5 : -17}, longitude: ${process.env.I04_OBSERVED === '1' ? -71.59 : -70} + index * .0001, accuracy, altitude: null,
         altitudeAccuracy: null, speed: null, heading: null }
     });
     window.emitFix = (index, age = 0) => listener?.(makeFix(index, 12, age));
@@ -74,8 +74,9 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
   await saveShot('gps-posicion-sin-teselas')
   await button('Iniciar recorrido')
   await until(() => run('window.watcherCount === 1'), 'adquisición activa')
-  await run('emitFix(0, 6000)')
+  await run(process.env.I04_OBSERVED === '1' ? 'emitFix(0, 4800)' : 'emitFix(0, 6000)')
   await visible('1 punto')
+  if (process.env.I04_OBSERVED === '1') await new Promise(resolve => setTimeout(resolve, 250))
   await run('emitFix(1)')
   await visible('2 puntos · 1 tramo')
   await saveShot('gps-activo')
@@ -127,6 +128,93 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
       document.querySelector("#mobility-heading").scrollIntoView()`)
     assert.ok(await run('document.documentElement.scrollWidth <= innerWidth'))
     await saveShot('gps-texto-' + size)
+  }
+  if (process.env.I04_OBSERVED === '1') {
+    await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 })
+    await button('Preparar sincronización…')
+    await until(() => run(`(() => {
+      const consent = document.querySelector('section[aria-label="Sincronización del recorrido observado"] input[type=checkbox]');
+      if (!consent) return false;
+      consent.click();
+      return true;
+    })()`), 'consentimiento')
+    await button('Guardar intención de envío')
+    await visible('Preparado para enviar')
+    await navigate('/rebano/recorridos?i04=reload')
+    const openSaved = () => until(() => run(`(() => {
+      const saved = [...document.querySelectorAll('button.herd-row')].find(button => button.textContent.includes('Guardado en este dispositivo'));
+      if (!saved) return false;
+      saved.click();
+      return true;
+    })()`), 'recuperar intención')
+    await openSaved()
+    await visible('Preparado para enviar')
+    await run(`window.actualFetch = window.fetch;
+      window.fetch = async (...args) => {
+        const reply = await actualFetch(...args);
+        if (reply.status === 201 && String(args[0]).includes('/observed-routes')) {
+          window.initialReceipt = await reply.json();
+          window.gzipBody = args[1].body;
+          window.uploadEncoding = args[1].headers.get('Content-Encoding');
+          throw new TypeError('Respuesta descartada después de confirmar');
+        }
+        if (reply.status === 200 && args[1]?.method === 'POST' && String(args[0]).includes('/observed-routes')) {
+          window.retryReceipt = await reply.clone().json();
+        }
+        return reply;
+      }`)
+    await button('Enviar al servidor')
+    await visible('Respuesta incierta')
+    await saveShot('i04-respuesta-incierta')
+    const initial = await run('window.initialReceipt')
+    assert.match(initial.sha256, /^[a-f0-9]{64}$/)
+    const remote = await fetch(base + '/domain-api/v1/observed-routes').then(reply => reply.json())
+    assert.equal(remote.sessions.filter(session => session.id === initial.id).length, 1)
+    await new Promise(resolve => setTimeout(resolve, 2000))
+    await button('Reintentar y recuperar recibo')
+    await visible('Confirmado por el servidor')
+    assert.deepEqual(await run('window.retryReceipt'), initial)
+    assert.equal(await run('window.uploadEncoding'), 'gzip')
+    const identity = await run(`(async () => {
+      const raw = await new Response(gzipBody.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+      const reply = await actualFetch('/domain-api/v1/observed-routes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: raw,
+      });
+      return { status: reply.status, receipt: await reply.json() };
+    })()`)
+    assert.deepEqual(identity, { status: 200, receipt: initial })
+    await saveShot('i04-confirmado')
+    await button('Volver a recorridos locales')
+    await button('Consultar servidor')
+    await until(() => run(`(() => {
+      const row = document.querySelector('section[aria-label="Recorridos observados en el servidor"] .herd-row');
+      if (!row) return false;
+      row.click();
+      return true;
+    })()`), 'detalle remoto')
+    await until(() => run('document.querySelectorAll(".leaflet-overlay-pane path").length >= 2'), 'tramos remotos')
+    await saveShot('i04-recuperado-2d')
+    if (process.env.I04_TERRAIN === '1') {
+      await button('Relieve 3D')
+      await until(() => run('document.querySelector(".terrain-canvas")?.parentElement.getAttribute("aria-busy") === "false"'), 'relieve 3D remoto')
+      await saveShot('i04-recuperado-3d-movil')
+      await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 950, deviceScaleFactor: 1, mobile: false })
+      await saveShot('i04-recuperado-3d-escritorio')
+      await button('Mapa 2D')
+    }
+    await button('Eliminar del servidor…')
+    await run(`window.fetch = async (...args) => {
+      const reply = await actualFetch(...args);
+      if (reply.ok && args[1]?.method === 'DELETE' && String(args[0]).includes('/observed-routes'))
+        throw new TypeError('Respuesta DELETE descartada');
+      return reply;
+    }`)
+    await button('Confirmar eliminación del servidor')
+    await visible('Falta confirmar la eliminación')
+    await navigate('/rebano/recorridos?i04=delete-reload')
+    await button('Reintentar eliminación')
+    await visible('Eliminado del servidor')
+    await openSaved()
   }
   await button('Eliminar recorrido…')
   await button('Confirmar eliminación')

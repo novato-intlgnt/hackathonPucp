@@ -1,6 +1,6 @@
-﻿import assert from 'node:assert/strict'
+import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, unlink, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -25,7 +25,7 @@ if (mobility && !kbps) await cp(join(frontend, 'scripts/fixtures/terrain-lab.htm
 const preview = spawn(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'preview', '--port', port, '--strictPort', '--outDir', fixture], {
   cwd: frontend, stdio: 'inherit', windowsHide: true,
 })
-const startBrowser = () => spawn(executable, ['--headless', '--remote-debugging-port=0', '--no-first-run', '--disable-background-networking', ...(terrain ? ['--enable-unsafe-swiftshader'] : []),
+const startBrowser = () => spawn(executable, ['--headless', '--remote-debugging-port=0', '--no-first-run', '--disable-background-networking', ...((terrain || process.env.I04_OBSERVED) ? ['--enable-unsafe-swiftshader'] : []),
   '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' })
 let browser = startBrowser()
 
@@ -298,7 +298,8 @@ try {
     void send('Browser.close').catch(() => {})
     await closed
     socket.close()
-    if (!sync) preview.kill()
+    if (!sync && !process.env.I04_OBSERVED) preview.kill()
+    await unlink(join(profile, 'DevToolsActivePort'))
     browser = startBrowser()
     send = await connect()
     await send('Network.enable')
