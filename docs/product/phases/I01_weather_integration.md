@@ -82,3 +82,9 @@ La siguiente intervención propuesta es meteorología operativa. Primero cotejar
 - Chrome dev y preview, sin controlador MSW. Se verificaron clic, toque emulado, formulario, hora ausente, recarga, cambio rápido, teselas caídas, red bloqueada, API detenida y perfiles con red/CPU limitadas. Las primeras corridas del verificador se ajustaron para esperar la navegación y la recarga antes de consultar el DOM.
 - `git check-ignore` verificó datos oficiales, predicción generada, checkpoints, entornos privados y capturas. Los ejemplos de entorno, lockfiles, workflows, fixtures sintéticos y `experiments/registry.csv` siguen versionables. No hay rutas privadas en el staging de I01 ni diff científico respecto de `a43f011`.
 - F02 y P02 satisfacen los criterios técnicos de I01 para replay histórico. Cambios de cierre en `812ec29` (HTTP), `616ff6b` (visor) y `dbafd94` (verificador). Se conserva el historial de preparación en el [anexo Git](I01_git_audit.md).
+
+## Cierre Git
+
+`integration/i01` quedó en `03eb92e`. Merge local sin conflictos en `develop` mediante `f32b1d0`, desde la base verificada `a43f011`. En el árbol integrado volvieron a pasar Python (38), frontend (15 con contrato real), TypeScript, smoke y Chrome dev sin MSW. La evidencia posterior está en `.local-runs/pastoreo-i01/post-merge/`. Se sincronizaron por fast-forward `develop-frontend` y `develop-backend` con el cierre documentado en `develop`.
+
+El árbol conserva cambios locales en hooks, Graphify, skills, Impeccable y evidencia histórica fuera de los commits de I01. `main` permanece en `697dcf8` y M04 en su worktree `bad1ea3`. Sin push ni nueva fase.
