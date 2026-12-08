@@ -66,6 +66,8 @@
 .herd-map .leaflet-container { height: 16rem; max-height: 55dvh; background: var(--color-moss); }
 .herd-map .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 48px; }
 .herd-map .leaflet-control-zoom a:focus-visible { outline: 3px solid var(--color-ring); outline-offset: -4px; }
+.mobility-panel > p { margin-block: .5rem; max-width: 65ch; }
+.mobility-panel .leaflet-container .leaflet-control-zoom a { width: 48px; height: 48px; line-height: 48px; }
 .herd-editor summary { min-height: 48px; padding-block: .6rem; cursor: pointer; }
 .herd-vertices { list-style: decimal; padding-inline-start: 1.75rem; }
 

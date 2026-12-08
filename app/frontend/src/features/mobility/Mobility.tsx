@@ -1,0 +1,283 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { LocalDatabaseBlocked } from '../../app/local-db'
+import { mocksEnabled } from '../../api/http'
+import { gapMs, pointLimit, position, positionOptions, sampleSegment, sessionLimit, trace, type Position, type Sample } from './position'
+import { appendPoint, discardSession, listSessions, sessionPoints, storeSession, type Session } from './storage'
+import type { MapTarget } from './MobilityMap'
+
+const MobilityMap = lazy(() => import('./MobilityMap'))
+const labels = { active: 'Registro activo', paused: 'En pausa', interrupted: 'Interrumpido', finished: 'Finalizado para revisar', saved: 'Guardado en este dispositivo' }
+const errors = { 1: 'Permiso denegado. Puedes cambiarlo en los ajustes del navegador.', 2: 'No se pudo obtener la ubicación.', 3: 'Se agotó el tiempo de espera.' }
+const date = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/Lima' })
+const minutes = (ms: number) => Math.round(ms / 6000) / 10
+const countLabel = (count: number, label: string) => `${count} ${label}${count === 1 ? '' : 's'}`
+
+function storageError(error: unknown) {
+  if (error instanceof LocalDatabaseBlocked) return error.message
+  if (error instanceof DOMException && error.name === 'QuotaExceededError') return 'Falta espacio local. Se conservan los puntos guardados.'
+  return 'No se pudo acceder al registro local. Vuelve a abrir Recorridos para recuperar tus datos.'
+}
+
+export default function Mobility() {
+  const available = isSecureContext && !!navigator.geolocation
+  const [location, setLocation] = useState<Position>()
+  const [status, setStatus] = useState(available ? 'Ubicación sin solicitar.' : 'Ubicación no disponible. Abre Pastoreo Andino en HTTPS o localhost.')
+  const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [ready, setReady] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [selected, setSelected] = useState<Session>()
+  const [samples, setSamples] = useState<Sample[]>([])
+  const [target, setTarget] = useState<MapTarget>()
+  const [remove, setRemove] = useState(false)
+  const [clock, setClock] = useState(Date.now)
+  const model = useMemo(() => trace(samples), [samples])
+  const alive = useRef(false)
+  const writes = useRef<Promise<void>>(Promise.resolve())
+  const operating = useRef(false)
+  const watch = useRef<number>(undefined)
+  const title = useRef<HTMLHeadingElement>(null)
+  const stop = useRef<() => void>(() => {})
+
+  useEffect(() => {
+    alive.current = true
+    let cancelled = false
+    let release: () => void
+    const open = new Promise<void>(resolve => { release = resolve })
+    if (!navigator.locks) setNotice('Este navegador permite consultar la ubicación, pero no coordinar el registro entre pestañas.')
+    else queueMicrotask(() => {
+      if (cancelled) return
+      void navigator.locks.request('pastoreo-mobility-' + (mocksEnabled ? 'demo' : 'real'), { ifAvailable: true }, async lock => {
+        if (cancelled) return
+        if (!lock) { setNotice('Recorridos está abierto en otra pestaña. Ciérrala y vuelve a abrir esta vista.'); return }
+        const entries = await listSessions()
+        if (cancelled) return
+        setSessions(entries.map<Session>(entry => entry.state === 'active' ? { ...entry, state: 'interrupted' } : entry)
+          .sort((a, b) => b.startedAt - a.startedAt))
+        setReady(true)
+        await open
+        await writes.current
+      }).catch(error => { if (!cancelled) setNotice(storageError(error)) })
+    })
+    return () => {
+      cancelled = true
+      alive.current = false
+      stop.current()
+      release()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!location) return
+    const expiry = location.acquiredAt + 30_001 - Date.now()
+    if (expiry > 0) {
+      const timer = window.setTimeout(() => setClock(Date.now()), expiry)
+      return () => window.clearTimeout(timer)
+    }
+  }, [location])
+
+  useEffect(() => {
+    if (selected && !document.hidden) title.current?.focus({ preventScroll: true })
+  }, [selected])
+
+  function show(point: Position) {
+    setClock(Date.now())
+    setLocation(point)
+    setStatus('Permiso concedido · ubicación disponible.')
+  }
+
+  function center(point: Position) {
+    setTarget({ coordinates: [point.coordinates], accuracy: point.accuracy })
+  }
+
+  function locate() {
+    setPending(true)
+    setLocation(undefined)
+    setStatus('Buscando la ubicación del dispositivo…')
+    navigator.geolocation.getCurrentPosition(fix => {
+      if (!alive.current) return
+      const point = position(fix)
+      setPending(false)
+      if (!point) { setStatus('El dispositivo devolvió una ubicación inválida.'); return }
+      show(point)
+      if (point.quality !== 'stale') center(point)
+    }, error => {
+      if (!alive.current) return
+      setPending(false)
+      setStatus(errors[error.code as keyof typeof errors] ?? errors[2])
+    }, positionOptions)
+  }
+
+  function perform(action: () => Promise<void>) {
+    if (operating.current) return
+    operating.current = true
+    setBusy(true)
+    setNotice('')
+    writes.current = writes.current.then(action).catch(error => { if (alive.current) setNotice(storageError(error)) }).finally(() => {
+      operating.current = false
+      if (alive.current) setBusy(false)
+    })
+  }
+
+  function replace(session: Session) {
+    if (!alive.current) return
+    setSelected(session)
+    setSessions(entries => [session, ...entries.filter(entry => entry.sessionId !== session.sessionId)])
+  }
+
+  function change(state: Session['state']) {
+    if (operating.current) return
+    if (state === 'active' && (!available || document.hidden)) return
+    stop.current()
+    perform(async () => {
+      const now = Date.now()
+      const session: Session = selected ? {
+        ...selected, state, changedAt: now, finishedAt: state === 'finished' ? now : selected.finishedAt, segment: (samples.at(-1)?.segment ?? selected.segment) + Number(state === 'active'),
+        pausedMs: selected.pausedMs + (selected.state === 'paused' ? Math.max(0, now - selected.changedAt) : 0),
+      } : { schema: 1, sessionId: crypto.randomUUID(), acquiredAt: 0, startedAt: now, changedAt: now, pausedMs: 0, state, segment: 0 }
+      try { await storeSession(session) }
+      catch (error) {
+        if (selected?.state === 'active') replace({ ...selected, state: 'interrupted' })
+        throw error
+      }
+      replace(session)
+      if (state === 'active') setRemove(false)
+    })
+  }
+
+  useEffect(() => {
+    if (selected?.state !== 'active') return
+    const session = selected
+    let previous = samples.at(-1)
+    let count = samples.length
+    let segment = session.segment
+    let stopped = false
+    let saving = false
+    const close = () => {
+      stopped = true
+      window.clearTimeout(timer)
+      if (watch.current !== undefined) navigator.geolocation.clearWatch(watch.current)
+      watch.current = undefined
+    }
+    const interrupt = (message: string) => {
+      close()
+      const next: Session = { ...session, state: 'interrupted', changedAt: Date.now(), segment }
+      replace(next)
+      setNotice(message)
+      writes.current = writes.current.then(async () => { await storeSession(next) })
+        .catch(error => { if (alive.current) setNotice(storageError(error)) })
+    }
+    const hidden = () => { if (!stopped && document.hidden) interrupt('Registro interrumpido al salir del primer plano. Pueden faltar posiciones.') }
+    let timer = window.setTimeout(() => interrupt('Pasó un minuto sin posiciones utilizables. Reanuda cuando vuelva la señal.'), gapMs)
+    stop.current = close
+    document.addEventListener('visibilitychange', hidden)
+    const pagehide = () => { if (!stopped) interrupt('Registro interrumpido. Pueden faltar posiciones.') }
+    window.addEventListener('pagehide', pagehide)
+    if (document.hidden) hidden()
+    else {
+      setStatus('Buscando la ubicación del dispositivo…')
+      watch.current = navigator.geolocation.watchPosition(fix => {
+        if (stopped || document.hidden || saving) return
+        const point = position(fix)
+        if (!point) { setStatus('El dispositivo devolvió una ubicación inválida.'); return }
+        if (!previous || point.acquiredAt > previous.acquiredAt) show(point)
+        if (previous && point.acquiredAt <= previous.acquiredAt) return
+        const next = sampleSegment(point, previous, segment)
+        if (next === undefined) return
+        const sample: Sample = { ...point, sessionId: session.sessionId, segment: next }
+        saving = true
+        writes.current = writes.current.then(async () => {
+          try { await appendPoint(sample) }
+          catch (error) { if (!stopped) interrupt(storageError(error)); return }
+          previous = sample
+          count += 1
+          segment = next
+          if (alive.current) {
+            setSamples(points => [...points, sample])
+            if (count === 1) center(sample)
+          }
+          if (stopped) return
+          if (count >= pointLimit) { interrupt('Se alcanzó el límite de puntos. Finaliza este recorrido para iniciar otro.'); return }
+          window.clearTimeout(timer)
+          timer = window.setTimeout(() => interrupt('Pasó un minuto sin posiciones utilizables. Reanuda cuando vuelva la señal.'), gapMs)
+        }).finally(() => { saving = false })
+      }, error => {
+        if (stopped) return
+        const message = errors[error.code as keyof typeof errors] ?? errors[2]
+        setStatus(message)
+        interrupt(message)
+      }, positionOptions)
+    }
+    return () => {
+      close()
+      document.removeEventListener('visibilitychange', hidden)
+      window.removeEventListener('pagehide', pagehide)
+    }
+    // Capture the committed samples when entering a new segment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected])
+
+  const stale = location && (location.quality === 'stale' || clock - location.acquiredAt > 30_000)
+  const active = selected?.state === 'active'
+  const reviewing = selected?.state === 'finished' || selected?.state === 'saved'
+  return <section className="herd-panel mobility-panel" aria-labelledby="mobility-heading">
+    <h2 id="mobility-heading">Ubicación y recorrido observado</h2>
+    <p>«Mi ubicación» muestra una lectura temporal. Si inicias un recorrido, puedes pausarlo o finalizarlo en cualquier momento. Los puntos se guardan en este navegador hasta que los elimines. El registro requiere esta vista visible y el envío al servidor está deshabilitado.</p>
+    <div className="herd-form-actions">
+      <button className="button" disabled={!available || pending || active} onClick={locate}>Mi ubicación</button>
+      {location && !stale && <button className="button" onClick={() => center(location)}>Centrar ubicación</button>}
+    </div>
+    <p role="status">{status}{stale ? ' Posición antigua.' : location?.quality === 'uncertain' ? ' Precisión insuficiente para el recorrido.' : ''}</p>
+    {location && <p>Radio de precisión estimado: {Math.round(location.accuracy)} m · {date.format(location.acquiredAt)} (Lima).
+      {' '}{location.coordinates[1].toFixed(5)}, {location.coordinates[0].toFixed(5)}</p>}
+    {notice && <p role="alert" className="herd-notice">{notice}</p>}
+    {(location || samples.length > 0) && <Suspense fallback={<p role="status">Cargando mapa…</p>}>
+      <p>Vista sin mapa base. Muestra los puntos y tramos observados por este dispositivo.</p>
+      <MobilityMap point={location} segments={model.segments} target={target} />
+    </Suspense>}
+    {ready && !selected && <>
+      <button className="button herd-primary" disabled={!available || pending || busy || sessions.length >= sessionLimit ||
+        sessions.some(entry => entry.state === 'paused' || entry.state === 'interrupted')} onClick={() => change('active')}>Iniciar recorrido</button>
+      {sessions.length >= sessionLimit && <p>Hay 20 recorridos locales. Elimina uno para iniciar otro.</p>}
+      {sessions.length > 0 && <ul className="herd-list">
+        {sessions.map(entry => <li key={entry.sessionId}><button className="herd-row" disabled={busy} onClick={() => perform(async () => {
+          const points = await sessionPoints(entry.sessionId)
+          if (!alive.current) return
+          setSamples(points)
+          setTarget({ coordinates: points.map(point => point.coordinates) })
+          setSelected(entry)
+        })}><span><strong>{date.format(entry.startedAt)} (Lima)</strong><span>{labels[entry.state]}</span></span></button></li>)}
+      </ul>}
+    </>}
+    {selected && <>
+      <h3 tabIndex={-1} ref={title}>Recorrido del dispositivo</h3>
+      <p role="status">{labels[selected.state]}{selected.state === 'interrupted' ? ' · Pueden faltar posiciones.' : ''}</p>
+      <p>{countLabel(samples.length, 'punto')} · {countLabel(model.segments.length, 'tramo')} · {Math.round(model.metres)} m de distancia estimada</p>
+      {reviewing && <p>Duración: {minutes((selected.finishedAt ?? selected.changedAt) - selected.startedAt)} min · Entre posiciones del mismo tramo: {minutes(model.observedMs)} min · Pausas registradas: {minutes(selected.pausedMs)} min.</p>}
+      <div className="herd-form-actions">
+        {active && <button className="button" disabled={busy} onClick={() => change('paused')}>Pausar</button>}
+        {!active && !reviewing && samples.length < pointLimit &&
+          <button className="button herd-primary" disabled={!available || busy || pending} onClick={() => change('active')}>Reanudar</button>}
+        {!reviewing && <button className="button" disabled={busy} onClick={() => change('finished')}>Finalizar y revisar</button>}
+        {samples.length > 0 && <button className="button" onClick={() => setTarget({ coordinates: samples.map(point => point.coordinates) })}>Ver recorrido completo</button>}
+        {selected.state === 'finished' && <button className="button herd-primary" disabled={busy} onClick={() => change('saved')}>Guardar recorrido local</button>}
+        {!active && <button className="button" disabled={busy} onClick={() => {
+          setSelected(undefined); setSamples([]); setRemove(false)
+        }}>Volver a recorridos locales</button>}
+        {!active && !remove && <button className="button" disabled={busy} onClick={() => setRemove(true)}>Eliminar recorrido…</button>}
+      </div>
+      {remove && !active && <div className="herd-form-actions">
+        <p>Se borrarán el recorrido y sus puntos de este navegador.</p>
+        <button className="button" disabled={busy} onClick={() => setRemove(false)}>Conservar recorrido</button>
+        <button className="button" disabled={busy} onClick={() => perform(async () => {
+          await discardSession(selected.sessionId)
+          if (!alive.current) return
+          setSessions(entries => entries.filter(entry => entry.sessionId !== selected.sessionId))
+          setSelected(undefined); setSamples([]); setRemove(false)
+          setNotice('Recorrido local eliminado.')
+        })}>Confirmar eliminación</button>
+      </div>}
+    </>}
+  </section>
+}

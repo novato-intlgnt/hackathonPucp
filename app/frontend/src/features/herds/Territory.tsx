@@ -108,7 +108,7 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
     </header>
     <>
       <p className="herd-notice">Prototipo con geometrías sintéticas · los ejemplos duran mientras esta aplicación siga abierta.</p>
-      <p className="herd-context">{pasture ? 'El límite representa uso pastoral declarado. La cobertura meteorológica se consulta en Mapa.' : 'Recorrido manual. La planificación de horarios y el registro observado con GPS quedan pendientes.'}</p>
+      <p className="herd-context">{pasture ? 'El límite representa uso pastoral declarado. La cobertura meteorológica se consulta en Mapa.' : 'Recorrido manual de la simulación.'}</p>
       {notice && <p role="status" className="herd-notice">{notice}</p>}
       {editing ? <form ref={editor} className="herd-form herd-editor" onSubmit={inspect} noValidate>
         <h3>{action}</h3>

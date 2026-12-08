@@ -10,6 +10,8 @@ import { createHerd, herdDetailKey, herdListKey, registration, useHerd, useHerds
 import { HerdManagement } from './HerdManagement'
 import './herds.css'
 
+const Mobility = lazy(() => import('../mobility/Mobility'))
+
 const Territory = mocksEnabled
   ? lazy(() => import('./Territory').then(({ DemoTerritory }) => ({ default: DemoTerritory })))
   : lazy(() => import('./RealTerritory'))
@@ -227,7 +229,7 @@ export default function HerdWorkspace() {
       <Route index element={<HerdList key={search} />} />
       <Route path="nuevo" element={null} />
       <Route path="pasturas/*" element={<Suspense fallback={<p role="status">Cargando territorio…</p>}><Territory kind="pastures" key="pastures" /></Suspense>} />
-      <Route path="recorridos/*" element={<Suspense fallback={<p role="status">Cargando territorio…</p>}><Territory kind="routes" key="routes" /></Suspense>} />
+      <Route path="recorridos/*" element={<Suspense fallback={<p role="status">Cargando territorio…</p>}><Mobility /><Territory kind="routes" key="routes" /></Suspense>} />
       <Route path=":id" element={<HerdDetail />} />
       <Route path="*" element={<><p role="alert">Esta página de Mi rebaño no existe.</p><HerdBack /></>} />
     </Routes>
