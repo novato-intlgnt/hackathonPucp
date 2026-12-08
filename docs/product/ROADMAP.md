@@ -20,11 +20,13 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 2. **Backend · P02.** Servicio HTTP de replay privado validado en I01 para catálogo, grilla y punto sobre la salida física de P01. [Estado backend](backend/STATUS.md)
 3. **Integración · I01.** Integración vertical de replay histórico con evidencia en navegador. [Informe I01](phases/I01_weather_integration.md)
 4. **Backend · P07.** Adquisición satisfactoria con viabilidad predictiva condicionada. [Informe P07](phases/P07_operational_weather.md)
-5. **Backend · P08.** Fundación ganadera y territorial. F03 requiere autorización propia. P03 conserva planificación y offline de planes. P04–P06 conservan validación de campo, piloto y preparación de operación. Los requisitos de sincronización de registros quedan disponibles para F05, cuyo alcance sigue por acordar. [Informe P08](phases/P08_livestock_domain.md)
+5. **Backend · P08.** Fundación ganadera y territorial. P03 conserva planificación y offline de planes. P04–P06 conservan validación de campo, piloto y preparación de operación. Los requisitos de sincronización de registros quedan disponibles para F05, cuyo alcance sigue por acordar. [Informe P08](phases/P08_livestock_domain.md)
 
-6. **Backend · P09.** Operaciones persistentes para F03. I02 conserva autorización separada. [Informe P09](phases/P09_livestock_persistence.md)
-7. **Frontend ? F03.** Alta y consultas ganaderas seg?n P08, con prototipos territoriales en demo. [Informe F03](frontend/phases/F03_livestock_workspace.md)
+6. **Backend · P09.** Operaciones persistentes para F03. [Informe P09](phases/P09_livestock_persistence.md)
+7. **Frontend · F03.** Alta y consultas ganaderas según P08, con prototipos territoriales en demo. [Informe F03](frontend/phases/F03_livestock_workspace.md)
 
 Frontend usa `develop-frontend`, backend usa `develop-backend` y las integraciones usan `integration/*`. `develop` recibe integraciones aceptadas. [Flujo Git](GIT_WORKFLOW.md)
 
 Alternar frontend, backend e integración según necesidades verificadas. Mantener informes por frente y compatibilidad con Windows, macOS y Linux. Seleccionar skills según contexto, funcionalidad, público, estética y restricciones. Al cierre de cada sesión registrar frente recomendado, justificación, dependencias satisfechas, bloqueadores, alcance y criterios de aceptación. Cada fase nueva requiere autorización. [Criterios](VALIDATION.md)
+
+8. **Integración · I02.** Servicios ganadero, territorial y de replay histórico en origen común local. [Verificación I02](phases/I02_livestock_integration.md)

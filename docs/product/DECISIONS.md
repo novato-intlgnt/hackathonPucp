@@ -1,4 +1,4 @@
-﻿# Decisiones del producto
+# Decisiones del producto
 
 | ID | Estado | Decisión |
 |---|---|---|
@@ -19,3 +19,7 @@
 [Decisiones científicas](../DECISIONS.md) · [Estado](STATUS.md)
 
 P-D14 · En revisión. HTTPServer y SQLite v2 conservan el borde local. Los recibos transaccionales preservan respuestas de mutaciones. GEOS valida Polygon mediante un perfil opcional fijado. I02 probará un proxy de origen común tras autorización. [Decisión P09](phases/P09_livestock_persistence.md)
+
+### I02 · Revisiones y recibos
+
+Los recibos idempotentes confirman la operación original. El cliente recupera el detalle vigente mediante GET. Conserva la revisión de base mientras se edita y requiere intervención humana para formular una operación sobre una revisión posterior. Las revisiones territoriales se transportan como cadenas. [I02](phases/I02_livestock_integration.md)

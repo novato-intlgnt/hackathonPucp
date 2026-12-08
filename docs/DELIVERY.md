@@ -89,3 +89,5 @@ P08 valida el alta y la consulta persistentes de rebaños con pruebas de regresi
 Las bases locales v1.3 conservaron su huella archivada. La convocatoria pública exige predicciones en Kaggle, GitHub público, producto y video. El acceso autenticado y la autorización para publicar derivados siguen pendientes. [Revisión de bases y evidencia](phases/08c/10_delivery_consolidation.md#admisibilidad-y-checklist)
 
 La entrega backend P09 registra SQLite v2, operaciones ganaderas y territoriales y el diseño del puente de origen común. [Informe y matriz P09](product/phases/P09_livestock_persistence.md)
+
+I02 integra los commits de F03 y P09 en un worktree local. El informe registra qué validaciones tienen evidencia, puertos y perfiles reproducibles, privacidad, huella del NPZ y condición de merge. [Informe I02](product/phases/I02_livestock_integration.md)

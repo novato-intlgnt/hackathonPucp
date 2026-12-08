@@ -45,18 +45,6 @@ Ejemplo sintético para POST:
 {"id":"32c7314f-850c-4687-bafb-d90474fa1138","name":"Rebaño de prueba","head_count":12}
 ```
 
-## Propuesta para evolución
-
-Los métodos siguientes requieren implementación y pruebas de contrato antes de conectar UI real. Mantener `Versioned<Geometry>` y `Versioned<Line>` como proyecciones mínimas de lecturas territoriales. Los metadatos de ciclo de vida son los de Herd, con revisión decimal en cadena para geometrías. `source: 'manual'` es asignado por el servidor.
-
-| Ruta | Métodos y atributos específicos |
-|---|---|
-| /v1/zones, /v1/zones/{id} | POST de pastura con `id,name,geometry` Polygon. GET listado `{zones,next_cursor}` y detalle. `domain` es filtro opcional de intersección con huella meteorológica conocida para consumidores de planificación; omitirlo lista territorio completo. PUT permite nombre, nueva geometría y archivado |
-| /v1/routes, /v1/routes/{id} | POST con `id,name,geometry` LineString, `zone_id?`, `herd_id?` (UUID o null, por defecto null). GET listado `{routes,next_cursor}` y detalle. `zone_id` filtra por pastura vinculada. PUT actualiza nombre, geometría, vínculos y archivado |
-| /v1/herds/{id} | PUT para cambiar `name` o archivar. Cantidad se cambia mediante evento |
-| /v1/herds/{id}/records | GET `{records,next_cursor}`; POST `id,kind,observed_at` y `head_count` entero si `kind=count` o `text` de 1–1000 caracteres si `kind=observation`. La respuesta de alta contiene evento con `created_at,herd_id,source` y el rebaño resultante |
-
-Colecciones replican semántica de cursor, alta y reintento. Las mutaciones PUT llevan `operation_id` UUID v4, `base_version` del mismo tipo que el registro y `changes` con campos editables o `{archived:true}` por separado. Los conteos además llevan `base_version` del rebaño y usan el ID del evento para deduplicar antes de revisar la versión. Éxito 200 con revisión actualizada. 409 `revision_conflict`, `id_conflict`, `archived_record` o `observation_out_of_order`; 404 para referencia ausente y 422 `invalid_input` para esquema o geometría. Incrementar el límite de cuerpo de las rutas de geometría a 128 KiB y mantener el límite de vértices del contrato. `/v1/plans` y `/v1/plans/compare` conservan su alcance de planificación.
 ## Operaciones P09
 
 Las rutas de la tabla llevan el prefijo `/api`. Listados y detalles siguen las reglas de paginación y UUID de P08. Un UUID mal formado produce 422 y una referencia ausente produce 404.
@@ -79,3 +67,7 @@ POST de manejo devuelve 201 con `{record,herd}`, o 200 con la misma respuesta al
 La deduplicación es local a la instalación. Las altas se distinguen por colección e ID. PUT comparte `operation_id` entre colecciones. Los eventos comparten ID entre rebaños. Para cada operación se valida y normaliza la entrada, se consulta el recibo y se verifica revisión y estado. Una misma clave con solicitud válida diferente produce 409. Las marcas de tiempo de recepción vienen del servidor.
 
 Host debe coincidir con `127.0.0.1:<puerto>` y Origin, si está presente, con el origen del listener. Los cuerpos requieren `Content-Length` único, JSON UTF-8 y una conexión sin Transfer-Encoding. El servicio usa un timeout de socket de cinco segundos y respuestas `Cache-Control: no-store`. El perfil geoespacial opcional habilita escrituras de Polygon. Sin él, devuelven 503 `topology_unavailable`. Las lecturas y las operaciones que no cambian geometría siguen disponibles.
+
+## Operaciones propuestas y diferidas
+
+La planificación reserva `/v1/plans` y `/v1/plans/compare` como propuestas. P03 conserva el filtro territorial `domain`, las referencias a revisiones de pasturas y recorridos, y los snapshots meteorológicos. I02 consume las operaciones P08 y P09 de las tablas anteriores por `/domain-api/v1/` en Vite local. La API del dominio conserva `/api/v1/` en el listener P09. [Integración I02](../phases/I02_livestock_integration.md)

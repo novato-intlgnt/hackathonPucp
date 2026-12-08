@@ -7,7 +7,7 @@ Consultar primero `docs/STATUS.md`, `docs/DELIVERY.md` y las decisiones pertinen
 - Antes de cambiar codigo, inspeccionar Git, dependencias y controles de paridad. Ejecutar la suite y repetir el replay si cambia la ruta predictiva.
 - Mantener datos y artefactos originales intactos y privados. Las bases oficiales prevalecen y los permisos de redistribucion de derivados siguen en revision.
 - No iniciar experimentos ni reajuste integral sin alcance, presupuesto y autorizacion explicita.
-- I01 autoriza ramas, commits y merges locales controlados. Auditar Git al iniciar cada fase y preservar cambios previos, historial cientifico y archivos privados. Pushes, publicaciones, submissions y merges hacia main requieren permiso explicito. [Flujo Git](docs/product/GIT_WORKFLOW.md)
+- I01 e I02 autorizan ramas, commits y merges locales controlados en sus respectivos alcances. Antes de actualizar un árbol ya abierto, verificar cambios locales y si admite fast-forward. Auditar Git al iniciar cada fase y preservar cambios previos, historial cientifico y archivos privados. Pushes, publicaciones, submissions y merges hacia main requieren permiso explicito. [Flujo Git](docs/product/GIT_WORKFLOW.md)
 - Antes de cerrar, registrar pruebas, huellas, decisiones y bloqueos en los documentos de entrega. Una corrida tecnica no reemplaza la revision del equipo.
 - En frontend, seleccionar skills según funcionalidad, público, estética y restricciones. Aplicar el sistema visual y comprobar accesibilidad cuando haya cambios de interfaz. [Contexto frontend](docs/product/frontend/FRONTEND_CONTEXT.md)
 

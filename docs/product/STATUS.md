@@ -1,4 +1,4 @@
-﻿# Estado · Pastoreo Andino
+# Estado · Pastoreo Andino
 
 **P01 autorizado. Núcleo físico M03/M02 verificado en replay privado. Validación operativa y revisión del equipo pendientes.** Esta línea corre en paralelo a 00–08C. HEAD de referencia de P00 `697dcf8`.
 
@@ -30,3 +30,7 @@ F02 y P02 quedan técnicamente validados para la consulta histórica. Chrome en 
 P07 cerró la adquisición GFS con viabilidad predictiva condicionada. P08 validó alta y lectura de rebaños localmente. F03 documentó el contraste con estos contratos. Permisos de redistribución, validación de campo, CI remoto, plataformas nativas adicionales y Android físico siguen abiertos. [Roadmap](ROADMAP.md) · [Informe P08](phases/P08_livestock_domain.md)
 
 P09 completa las operaciones backend para revisión de I02. La experiencia F03 permanece en `develop-frontend`. [Informe P09](phases/P09_livestock_persistence.md)
+
+## I02 · Integración local
+
+F03 y P09 están integradas en `integration/i02`. El informe conserva la matriz frontend–backend, la verificación de SQLite y la condición de merge. [Informe I02](phases/I02_livestock_integration.md)

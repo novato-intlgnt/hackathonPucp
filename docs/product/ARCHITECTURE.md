@@ -39,3 +39,7 @@ Cachear adquisición por modo, proveedor, ciclo o snapshot, cobertura, grilla y 
 Referencia conceptual BurrosMX app-fusion, registrada como app/fusion en 08C. Los patrones adoptados tendrán implementación propia. La revisión pública del commit archivado quedó inaccesible en P00. Aplican las restricciones 7c/7d. Código, pesos, interfaz y artefactos de otros equipos se mantienen fuera de la implementación. [Referencia registrada](../phases/08c/01_architecture_redesign.md) · [Fuentes y permisos](DATA_SOURCES.md)
 
 P09 usa un repositorio SQLite con claves foráneas, recibos transaccionales y una migración v1→v2. Shapely/GEOS se carga al escribir Polygon con el perfil geoespacial. La recomendación I02 es un proxy loopback con prefijos separados y validación de origen en ambos bordes. [Implementación y alternativas](phases/P09_livestock_persistence.md)
+
+## I02 · Origen común local
+
+Vite en loopback sirve la interfaz, encamina `/api/*` a P02 y traduce `/domain-api/v1/*` a `/api/v1/*` de P09. Los dos servicios conservan sus contratos y ciclos de vida independientes. P09 mantiene SQLite y el perfil opcional Polygon. [Configuración y pruebas](phases/I02_livestock_integration.md)

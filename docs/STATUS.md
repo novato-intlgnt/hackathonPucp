@@ -1,4 +1,4 @@
-﻿# Estado operativo
+# Estado operativo
 
 **Consolidación de entrega en revisión del equipo.** M03 es la referencia competitiva (0.49238) y M02 el respaldo eficiente (0.49212). La evidencia técnica, ramas, pruebas y artefactos están en el [informe de consolidación](DELIVERY.md). Pastoreo Andino ejecuta un replay privado.
 
@@ -6,8 +6,10 @@
 
 Pastoreo Andino completó la validación técnica local de I01 para el replay privado histórico de M03@1. P07 cerró la adquisición GFS con viabilidad predictiva condicionada. P08 comprobó alta y lectura persistente de rebaños con contratos para revisión antes de F03. [Informe I01](product/phases/I01_weather_integration.md) · [Informe P07](product/phases/P07_operational_weather.md) · [Informe P08](product/phases/P08_livestock_domain.md)
 
-F03 verific? en frontend el registro ganadero y la demo territorial. [Informe F03](product/frontend/phases/F03_livestock_workspace.md)
+F03 verificó en frontend el registro ganadero y la demo territorial. [Informe F03](product/frontend/phases/F03_livestock_workspace.md)
 
 Cotejar Kaggle con acceso autenticado y resolver permisos de pesos y derivados antes de liberar. Validar GFS de Open-Meteo y Z06 antes de presentar un flujo operativo. El reajuste integral requiere presupuesto y aprobación. Revisar el checklist, confirmar integrantes y preparar video y formulario. [Informe del producto](../REPORTE_PRODUCTO.md) · [Archivo científico](research/README.md)
 
-P09 queda en revisión técnica del equipo en `develop-backend`. I02 requiere autorización y revisión de las operaciones y pruebas de navegador. [Informe P09](product/phases/P09_livestock_persistence.md)
+I02 integra F03 y P09 en un árbol local dedicado. El cierre depende de la verificación registrada. [Informe P09](product/phases/P09_livestock_persistence.md)
+
+[Estado de integración I02](product/phases/I02_livestock_integration.md)
