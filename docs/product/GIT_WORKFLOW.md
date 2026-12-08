@@ -34,3 +34,5 @@ Versionar código, contratos, registros como `experiments/registry.csv`, manifie
 M03 es la referencia y M02 el respaldo. Preservar pesos, política, unidades, orientación, UTC, Z06 y orden de operaciones. Los derivados requieren autorización de redistribución. Quedan prohibidas las operaciones destructivas, la reescritura científica y la publicación, push, force push o merge a `main` sin autorización explícita.
 
 I02 usa un worktree local dedicado bajo una ruta ignorada para conservar los árboles frontend, backend y científico. Antes de sincronizar, verificar el índice, cambios locales y fast-forward en cada árbol. [Auditoría I02](phases/I02_livestock_integration.md)
+
+I03 usa el mismo patr?n de worktree dedicado e integra P03 y F04 desde la base I02. [Auditor?a I03](phases/I03_planning_integration.md)

@@ -25,3 +25,5 @@ La API de dominio P09 añade escrituras y lecturas territoriales, edición ganad
 ## Consumo del Planificador
 
 El catálogo P02 sigue siendo fuente de las horas originales. El frontend envía `forecast_id` como `snapshot_id` de solicitud P03 y presenta la procedencia GFS de `snapshot.snapshot_id` por separado. Las operaciones de planificación usan el prefijo público del dominio y siguen el contrato backend fijado en `cec8717`. [Matriz F04](frontend/phases/F04_planning_workspace.md#matriz-de-consumo)
+
+Las respuestas exitosas de planificaci?n de al menos 1 KiB negocian gzip y mantienen no-store. [I03](phases/I03_planning_integration.md)

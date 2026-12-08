@@ -23,3 +23,5 @@ El selector usa fechas abreviadas de Lima para conservar la hora y el modelo en 
 En I02, los flujos ganaderos usan formularios, filas y mensajes de estado del sistema existente. El conflicto mantiene el borrador, ofrece consultar el registro vigente y requiere una confirmación posterior para guardar. El archivo tiene una confirmación con texto sobre conservación de detalle, historial o vínculos. [Auditoría I02](../phases/I02_livestock_integration.md)
 
 El Planificador agrupa los campos obligatorios por alternativa y usa detalles desplegables para límites, preferencias, celdas y procedencia. La cobertura precede a los indicadores. Estados textuales, controles de 48 px, unidades visibles y resúmenes aritméticos permiten leer la comparación sin interpretar una escala de riesgo. [Diseño y auditoría F04](phases/F04_planning_workspace.md)
+
+En I03 se comprob? la disposici?n del plan consultado en escritorio, m?vil y tablet, y con texto al 200 % en tablet. Mantener salida textual para la grilla y estados de guardado y conexi?n visibles. [Evidencia I03](../phases/I03_planning_integration.md)

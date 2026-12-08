@@ -272,3 +272,5 @@ Adoptar selección interna y reajuste cronológico de prefijo completo para cand
 ### F04 — Evaluación histórica y elección explícita
 
 F04 usa P03 en `cec8717` con ventanas UTC, etiquetas America/Lima y elección humana previa al guardado. El borrador y la identidad de un guardado incierto se conservan en memoria. Las preferencias y los límites expresan entradas de la persona. Se mantienen separados el soporte geométrico, la disponibilidad por instante y la comparación multicriterio. [Informe](product/frontend/phases/F04_planning_workspace.md)
+
+I03 reutiliz? el NPZ autorizado de M03@1 con huella id?ntica antes y despu?s de las pruebas. El cambio de transporte no altera el c?lculo ni los artefactos cient?ficos. [Informe I03](product/phases/I03_planning_integration.md)

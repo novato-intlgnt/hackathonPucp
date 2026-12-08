@@ -20,3 +20,5 @@ F02 carga Leaflet bajo demanda en `/mapa`. `GeoMap` ofrece navegación, selecci�
 F03 consume las operaciones P08 de rebaños desde `VITE_DOMAIN_API_BASE_URL` y mantiene las claves TanStack bajo `domain/herds`. El adaptador HTTP centralizado conserva cancelación de lecturas. El formulario controla el reintento idempotente. Los prototipos territoriales se restringen a la demo, con geometría sintética de sesión y Leaflet bajo demanda. [Informe y contrato fijado](phases/F03_livestock_workspace.md)
 
 F04 carga `features/planning` desde `/planificador/*`. Usa `domainUrl` para P03/P09 y consultas P02 para el catálogo y grilla. El borrador, el cuerpo de reintento y la selección humana viven en memoria. TanStack Query gobierna la lectura por UUID y MSW opera solo en demo. El motor y Pareto se consumen como resultados de P03. [Matriz de consumo](phases/F04_planning_workspace.md#matriz-de-consumo)
+
+I03 comprob? en preview la configuraci?n real de origen com?n con P02 y P03/P09 y la consulta de planes guardados. [Informe I03](../phases/I03_planning_integration.md)

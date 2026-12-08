@@ -15,3 +15,5 @@ En el replay histórico, Inicio y Mapa comparten bloque y hora en la URL. Un enl
 I02 mantiene un modo real con P02 y P09 y un modo demo explícito de F03. Los borradores activos residen en memoria. La captura territorial usa coordenadas. Las geometrías mayores y con huecos se consultan completas y admiten edición de atributos. [Integración I02](../phases/I02_livestock_integration.md)
 
 F04 incorpora evaluación histórica, elección y consulta de planes por UUID. El público exterior y la conectividad intermitente son hipótesis de diseño. La integración con servicios combinados en navegador y la persistencia offline pertenecen a puertas posteriores. [Informe F04](phases/F04_planning_workspace.md)
+
+I03 verific? la compilaci?n real en preview con los listeners locales. Los planes guardados se consultan por UUID. [Informe I03](../phases/I03_planning_integration.md)

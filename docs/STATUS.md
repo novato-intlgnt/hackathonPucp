@@ -17,3 +17,5 @@ I02 integró F03 y P09 en `develop` después de verificar el proxy, el replay pr
 P03 queda en revisión técnica de equipo con planificación histórica, comparación y planes locales. [Informe P03](product/phases/P03_planning_engine.md)
 
 F04 implementó el planificador histórico en `develop-frontend`, con verificación local de contratos P03, demo, proxy y guardado por UUID. La revisión del equipo y las comprobaciones combinadas de I03 siguen pendientes. [Informe F04](product/frontend/phases/F04_planning_workspace.md)
+
+I03 integra P03 y F04 en una rama local de revisión. [Informe I03](product/phases/I03_planning_integration.md)

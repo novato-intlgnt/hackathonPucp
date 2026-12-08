@@ -36,3 +36,5 @@ Alternar frontend, backend e integración según necesidades verificadas. Manten
 **P03 · PWA y planificación.** Motor backend disponible en `develop-backend` en `cec8717`. La PWA sigue pendiente.
 
 **Frontend · F04.** Flujo histórico de evaluación, comparación y consulta por UUID. Revisión local del equipo antes de una eventual autorización I03. [F04](frontend/phases/F04_planning_workspace.md)
+
+I03 cuenta con integraci?n local en revisi?n. F05 requiere aceptar los pendientes de descubrimiento de planes, conectividad y persistencia local. [Informe I03](phases/I03_planning_integration.md)
