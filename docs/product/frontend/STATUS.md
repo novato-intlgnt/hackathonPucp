@@ -1,6 +1,6 @@
-# Estado frontend · F02 validado para replay histórico
+# Estado frontend · F03 para revisión técnica
 
-Inicio y Mapa consultan el replay privado real en modo histórico. La demo usa MSW por configuración explícita. Mapa muestra la grilla por hora y variable, consulta por punto y declara cobertura y procedencia. Planificador y Mi rebaño presentan su alcance previsto. La persistencia offline queda pendiente.
+Inicio y Mapa consultan el replay privado real en modo histórico. La demo usa MSW por configuración explícita. Mapa muestra la grilla por hora y variable, consulta por punto y declara cobertura y procedencia. F03 implementa alta, listado y detalle de rebaños según P08, y prototipos territoriales en modo demo. Planificador conserva su alcance futuro. [Informe F03](phases/F03_livestock_workspace.md)
 
 ## Entorno reproducible
 
@@ -32,6 +32,6 @@ El lockfile incluye binarios de esbuild, Rollup, Tailwind Oxide y Lightning CSS 
 
 ## Bloqueos y siguiente fase
 
-La planificación requiere acuerdo de contrato y geometrías autorizadas. Quedan pendientes las ejecuciones nativas fuera de Windows, el hardware móvil y la validación con personas usuarias. F03 requiere autorización propia. [Integración en navegador](../phases/I01_weather_integration.md) · [Estado backend](../backend/STATUS.md)
+La planificación requiere acuerdo de contrato y geometrías autorizadas. Quedan pendientes las ejecuciones nativas fuera de Windows, el hardware móvil y la validación con personas usuarias. I02 requiere autorización propia. [Integración en navegador](../phases/I01_weather_integration.md) · [Estado backend](../backend/STATUS.md)
 
 [Decisiones y propuestas](DECISIONS.md) · [F00](phases/F00_foundation.md) · [F01](phases/F01_application_shell.md)
