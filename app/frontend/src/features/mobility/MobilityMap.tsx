@@ -1,3 +1,5 @@
+import { TerrainSurface } from '../terrain/TerrainSurface'
+import type { FeatureCollection } from 'geojson'
 import { useEffect } from 'react'
 import { latLng, latLngBounds } from 'leaflet'
 import { Circle, CircleMarker, MapContainer, Polyline, useMap, ZoomControl } from 'react-leaflet'
@@ -23,7 +25,17 @@ export default function MobilityMap({ point, segments, target }: {
   segments: Position['coordinates'][][]
   target?: MapTarget
 }) {
-  return <div className="herd-map" role="group" aria-label="Mapa del dispositivo y del recorrido, sin mapa base">
+  const features: FeatureCollection = {
+    type: 'FeatureCollection',
+    features: segments.filter((line) => line.length).map((line) => ({
+      type: 'Feature',
+      geometry: line.length === 1 ? { type: 'Point', coordinates: line[0] } : { type: 'LineString', coordinates: line },
+      properties: {},
+    })),
+  }
+  if (point) features.features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: point.coordinates }, properties: {} })
+  return <TerrainSurface features={features} target={target?.coordinates}>
+    <div className="herd-map" role="group" aria-label="Mapa del dispositivo y del recorrido, sin mapa base">
     <MapContainer center={[0, 0]} zoom={2} scrollWheelZoom={false} zoomAnimation={false} fadeAnimation={false}
       attributionControl={false} zoomControl={false}>
       <Fit target={target} />
@@ -36,5 +48,6 @@ export default function MobilityMap({ point, segments, target }: {
         <CircleMarker center={mapPoint(point.coordinates)} radius={5} pathOptions={{ color: '#173f35', fillOpacity: 1 }} />
       </>}
     </MapContainer>
-  </div>
+    </div>
+  </TerrainSurface>
 }

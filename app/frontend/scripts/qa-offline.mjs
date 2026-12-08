@@ -15,21 +15,23 @@ const kbps = Number(process.env.F05_KBPS ?? 0)
 if (!executable) throw new Error('Define F05_CHROME con la ruta de Chromium.')
 await mkdir(output, { recursive: true })
 const profile = await mkdtemp(join(output, 'profile-'))
-const base = 'http://127.0.0.1:18351'
+const terrain = process.env.F05_TERRAIN === '1'
+const port = terrain ? String(18356 + [0, 128, 512, 2000].indexOf(kbps)) : '18351'
+const base = 'http://127.0.0.1:' + port
 assert.equal(await fetch(base, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false), false, 'El puerto de QA debe estar libre')
 const fixture = kbps ? join(frontend, 'dist') : await mkdtemp(join(output, 'build-'))
 if (!kbps) await cp(join(frontend, 'dist'), fixture, { recursive: true })
 if (mobility && !kbps) await cp(join(frontend, 'scripts/fixtures/terrain-lab.html'), join(fixture, 'terrain-lab.html'))
-const preview = spawn(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'preview', '--port', '18351', '--strictPort', '--outDir', fixture], {
+const preview = spawn(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'preview', '--port', port, '--strictPort', '--outDir', fixture], {
   cwd: frontend, stdio: 'inherit', windowsHide: true,
 })
-const startBrowser = () => spawn(executable, ['--headless', '--remote-debugging-port=0', '--no-first-run', '--disable-background-networking',
+const startBrowser = () => spawn(executable, ['--headless', '--remote-debugging-port=0', '--no-first-run', '--disable-background-networking', ...(terrain ? ['--enable-unsafe-swiftshader'] : []),
   '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' })
 let browser = startBrowser()
 
 async function until(check, description) {
-  for (let attempt = 0; attempt < 800; attempt++) {
-    try { if (await check()) return } catch (error) { if (attempt === 799) throw error }
+  for (let attempt = 0; attempt < (terrain ? 3600 : 800); attempt++) {
+    try { if (await check()) return } catch (error) { if (attempt === (terrain ? 3599 : 799)) throw error }
     await delay(50)
   }
   throw new Error('Sin respuesta: ' + description)
@@ -93,6 +95,64 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png' })
     await writeFile(join(profile, name + '.png'), Buffer.from(data, 'base64'))
   }
+  if (terrain) {
+    const width = kbps ? 390 : 1280
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: Boolean(kbps) })
+    await navigate('/rebano/pasturas')
+    await button('Registrar pastura')
+    await run(`(() => {
+      for (const [selector, value] of [
+        ['form input[required]', 'Pastura de prueba'],
+        ['form textarea', ['-71.605, -13.515', '-71.575, -13.515', '-71.575, -13.49', '-71.605, -13.49'].join(String.fromCharCode(10))],
+      ]) {
+        const field = document.querySelector(selector)
+        Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value').set.call(field, value)
+        field.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+    })()`)
+    await button('Revisar trazo')
+    await until(() => run('Boolean(document.querySelector(".leaflet-container"))'), 'Leaflet por defecto')
+    assert.equal(await run('performance.getEntriesByType("resource").some(entry => /TerrainMap-|maplibre-gl-worker-|terrain-pilot/.test(entry.name))'), false)
+    await run('window.terrainStart = performance.now()')
+    await button('Relieve 3D')
+    await until(() => run('document.body.innerText.includes("Relieve no disponible") || (document.querySelector(".terrain-canvas")?.parentElement.getAttribute("aria-busy") === "false" && performance.getEntriesByType("resource").filter(entry => /terrain-pilot.*png/.test(entry.name)).length >= 4)'), 'teselas reales en MapLibre')
+    assert.equal(await run('document.body.innerText.includes("Relieve no disponible")'), false)
+
+    const readyMs = await run('Math.round(performance.now() - window.terrainStart)')
+    const resources = await run(`performance.getEntriesByType("resource")
+      .filter(entry => /TerrainMap-|maplibre-gl-worker-|terrain-pilot/.test(entry.name))
+      .map(entry => ({ resource: new URL(entry.name).pathname.split('/').at(-1), bytes: entry.transferSize, endMs: Math.round(entry.responseEnd - window.terrainStart) }))`)
+    await run('document.querySelector(".terrain-canvas").scrollIntoView({block:"center"})')
+    assert.equal(await run('document.documentElement.scrollWidth <= innerWidth'), true)
+    await saveShot('relieve-real-' + (kbps || 'escritorio'))
+    const frameMs = await run(`new Promise(resolve => {
+      let start
+      let count = 0
+      const rotate = document.querySelector('[aria-label="Controles del relieve"]').querySelectorAll('button')[2]
+      const frame = time => {
+        start ??= time
+        if (++count > 12) return resolve(Math.round(time - start))
+        rotate.click()
+        requestAnimationFrame(frame)
+      }
+      requestAnimationFrame(frame)
+    })`)
+    await button('Mapa 2D')
+    await until(() => run('!document.querySelector(".terrain-canvas canvas") && Boolean(document.querySelector(".leaflet-container"))'), 'liberación al volver a Leaflet')
+    await button('Relieve 3D')
+    await until(() => run('Boolean(document.querySelector(".terrain-canvas canvas"))'), 'reinicio del relieve')
+    await run('document.querySelector(".terrain-canvas canvas").dispatchEvent(new Event("webglcontextlost", { cancelable: true }))')
+    const returnedTo2D = () => run('document.body.innerText.includes("Relieve no disponible. Mostrando el mapa 2D.")')
+    await until(returnedTo2D, 'degradación WebGL')
+    if (!kbps) {
+      await send('Network.setCacheDisabled', { cacheDisabled: true })
+      await send('Network.setBlockedURLs', { urls: ['*/terrain-pilot/*.png'] })
+      await button('Relieve 3D')
+      await until(returnedTo2D, 'degradación al bloquear las teselas')
+      await send('Network.setBlockedURLs', { urls: [] })
+    }
+    console.log(JSON.stringify({ kbps, readyMs, frameMs, resources, profile }))
+  } else {
   if (mobility && !kbps) {
     await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 950, deviceScaleFactor: 1, mobile: false })
     await navigate('/terrain-lab.html')
@@ -624,6 +684,7 @@ try {
   }
   if (mobility) await verifyMobility({ send, run, navigate, button, until, saveShot, base, preserveV2: !sync })
   console.log('Chrome verificó manifest, caché pública, navegación offline y recuperación y borrado explícitos.')
+  }
 } finally {
   socket?.close()
   browser.kill()

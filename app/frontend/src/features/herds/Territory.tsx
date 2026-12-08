@@ -36,7 +36,7 @@ export function GeometryView({ geometry }: { geometry: Geometry }) {
   const count = rings.reduce((total, ring) => total + ring.length, 0)
   const [show, setShow] = useState(false)
   return <>
-    <p>{count} vértices ? longitud y latitud</p>
+    <p>{count} vértices · longitud y latitud</p>
     <Suspense fallback={<p role="status">Cargando vista cartogr?fica?</p>}><TerritoryMap geometry={geometry} /></Suspense>
     <details onToggle={(event) => setShow(event.currentTarget.open)}><summary>Consultar coordenadas</summary>
       {show && rings.map((ring, index) => <div key={index}>
