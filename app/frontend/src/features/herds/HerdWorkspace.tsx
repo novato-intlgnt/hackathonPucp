@@ -3,10 +3,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ChevronRight, Footprints, MapPin, Plus, Sprout } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation, useMatch, useNavigate, useParams } from 'react-router'
 import { ApiError, mocksEnabled } from '../../api/http'
+import { domainFailure } from './domain-write'
 import { createHerd, herdDetailKey, herdListKey, registration, useHerd, useHerds, uuidV4, validateDraft, type Draft, type Herd, type HerdCreate } from './domain'
+import { HerdManagement } from './HerdManagement'
 import './herds.css'
 
-const Territory = lazy(() => import('./Territory'))
+const Territory = mocksEnabled
+  ? lazy(() => import('./Territory').then(({ DemoTerritory }) => ({ default: DemoTerritory })))
+  : lazy(() => import('./RealTerritory'))
 
 function useFixture() {
   const { search } = useLocation()
@@ -24,7 +28,7 @@ function failureText(error: unknown) {
     if (error.status === 404 && error.code === 'not_found') return 'No encontramos ese rebaño.'
     if (error.status === 422) return 'El servicio rechazó los datos. Revisa el nombre y la cantidad.'
   }
-  return 'El servicio de rebaños no pudo completar la solicitud. Vuelve a intentar.'
+  return domainFailure(error)
 }
 
 function HerdList() {
@@ -89,6 +93,7 @@ function HerdDetail() {
         <div><dt>Estado</dt><dd>{herd.archived_at ? 'Archivado' : 'Activo'}</dd></div>
         <div><dt>Registro</dt><dd><time dateTime={herd.created_at}>{new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'America/Lima' }).format(new Date(herd.created_at))}</time></dd></div>
       </dl>}
+      {herd && !mocksEnabled && <HerdManagement key={herd.id} herd={herd} refresh={async () => { const result = await query.refetch(); return result.isSuccess ? result.data : undefined }} />}
     </>}
   </section>
 }
@@ -111,7 +116,7 @@ function HerdForm() {
     mutationFn: (payload: HerdCreate) => createHerd(payload, fixture),
     retry: false, networkMode: 'always',
     onSuccess(herd: Herd) {
-      client.setQueryData([...herdDetailKey(herd.id), fixture], herd)
+      void client.invalidateQueries({ queryKey: herdDetailKey(herd.id) })
       void client.invalidateQueries({ queryKey: herdListKey })
       setDraft({ name: '', count: '' })
       attempt.current = undefined
@@ -175,15 +180,18 @@ function HerdForm() {
 
 export default function HerdWorkspace() {
   const { search } = useLocation()
+  const tabs = new URLSearchParams(search)
+  tabs.delete('registro')
+  const tabSearch = tabs.toString()
   return <div className="herd-workspace">
     <header className="page-intro herd-intro">
       <h1>Mi rebaño</h1>
       <p>Registra tus rebaños y reúne tus referencias de pastoreo.</p>
     </header>
     <nav className="herd-tabs" aria-label="Gestión ganadera y territorial">
-      <NavLink to={{ pathname: '/rebano', search }} end><Sprout size={19} aria-hidden="true" />Rebaños</NavLink>
-      <NavLink to={{ pathname: 'pasturas', search }}><MapPin size={19} aria-hidden="true" />Pasturas</NavLink>
-      <NavLink to={{ pathname: 'recorridos', search }}><Footprints size={19} aria-hidden="true" />Recorridos</NavLink>
+      <NavLink to={{ pathname: '/rebano', search: tabSearch }} end><Sprout size={19} aria-hidden="true" />Rebaños</NavLink>
+      <NavLink to={{ pathname: '/rebano/pasturas', search: tabSearch }}><MapPin size={19} aria-hidden="true" />Pasturas</NavLink>
+      <NavLink to={{ pathname: '/rebano/recorridos', search: tabSearch }}><Footprints size={19} aria-hidden="true" />Recorridos</NavLink>
     </nav>
     {mocksEnabled && <p className="herd-notice">Simulación · los datos de rebaños se guardan en memoria.</p>}
     <HerdForm />
