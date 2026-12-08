@@ -1,0 +1,50 @@
+"""Transactional SQLite schema evolution for the local domain."""
+
+V2 = (
+    """CREATE TABLE zones (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 120),
+        geometry TEXT NOT NULL,
+        source TEXT NOT NULL CHECK(source = 'manual'),
+        version INTEGER NOT NULL CHECK(version > 0),
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, archived_at TEXT
+    ) STRICT""",
+    """CREATE TABLE routes (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL CHECK(length(name) BETWEEN 1 AND 120),
+        geometry TEXT NOT NULL,
+        source TEXT NOT NULL CHECK(source = 'manual'),
+        zone_id TEXT REFERENCES zones(id),
+        herd_id TEXT REFERENCES herds(id),
+        version INTEGER NOT NULL CHECK(version > 0),
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL, archived_at TEXT
+    ) STRICT""",
+    """CREATE TABLE records (
+        id TEXT PRIMARY KEY NOT NULL,
+        herd_id TEXT NOT NULL REFERENCES herds(id),
+        kind TEXT NOT NULL,
+        observed_at TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        source TEXT NOT NULL CHECK(source = 'manual'),
+        head_count INTEGER,
+        text TEXT,
+        CHECK ((kind = 'count' AND head_count IS NOT NULL
+                AND head_count BETWEEN 0 AND 2147483647 AND text IS NULL)
+            OR (kind = 'observation' AND head_count IS NULL
+                AND text IS NOT NULL AND length(text) BETWEEN 1 AND 1000))
+    ) STRICT""",
+    "CREATE INDEX routes_zone ON routes(zone_id, id) WHERE archived_at IS NULL",
+    "CREATE INDEX records_herd ON records(herd_id, id)",
+    "CREATE INDEX records_latest_count ON records(herd_id, observed_at) WHERE kind = 'count'",
+    """CREATE TABLE receipts (
+        scope TEXT NOT NULL, id TEXT NOT NULL,
+        request TEXT NOT NULL, response TEXT NOT NULL,
+        PRIMARY KEY (scope, id)
+    ) STRICT""",
+)
+
+
+def migrate_v2(db):
+    for statement in V2:
+        db.execute(statement)
+    db.execute("PRAGMA user_version = 2")
