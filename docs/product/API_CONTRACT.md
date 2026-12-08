@@ -1,5 +1,7 @@
 # API v1 · replay histórico P02
 
+El contrato ganadero y territorial usa el mismo prefijo y formato de errores, con servicio local independiente durante P08. [API de dominio](backend/DOMAIN_API.md)
+
 I01 ofrece gzip a clientes que lo anuncian para cuerpos de al menos 1.024 bytes. `Vary` incluye origen y codificación. Se mantiene `Cache-Control: no-store` y el JSON decodificado es idéntico. [Validación integrada](phases/I01_weather_integration.md)
 
 Identidad común: mode (`historical`, `live`, `demo`), field_source (`gfs`, `ai`), forecast_id inmutable, grilla, emisión si se conoce, fecha de adquisición, rango de horas válidas, vigencia, cobertura, variables/unidades, versión y advertencias. Histórico exige fecha y snapshot/replay trazable. Vivo exige ciclo o snapshot trazable vigente, con antigüedad explícita si se sirve caché. Demo usa fixtures y etiqueta visible. Prohibir fallback implícito entre modos.
@@ -17,3 +19,5 @@ Forecasts se materializan por bloque fuera de cada consulta espacial. Límites d
 P02 implementa los tres GET con prefijo configurable en el cliente, `/api` en el servidor local. El catálogo indica disponibilidad y metadatos del único dominio `cordillera-blanca`. `from`/`to` son inclusivos y opcionales en catálogo. `hours` enumera únicamente horas materializadas en ese rango. `forecast_id` es el SHA-256 del NPZ y permanece estable al filtrar. `acquired_at`, `issued_at` y `generated_at` admiten null si la procedencia carece de fecha verificable. Modos `live` y `demo` devuelven 503.
 
 Grilla acepta `bbox=O,S,E,N`, `valid_at` y `variables=RH,T,U,V` o un subconjunto sin duplicados. Una hora ausente devuelve 404. Punto acepta hora exacta o rango completo y devuelve `insufficient_context` para una hora exacta ausente. En un rango devuelve las horas materializadas. Fecha UTC con formato `YYYY-MM-DDTHH:MM:SSZ`. Coordenadas inválidas, parámetros repetidos y rangos invertidos devuelven 422. El servidor limita la consulta a 2.048 caracteres y la grilla a su dominio de 2.450 celdas. Polígono y planes siguen como propuestas. [Informe P02](phases/P02_weather_service.md)
+
+La API de dominio P09 añade escrituras y lecturas territoriales, edición ganadera e historial bajo su borde HTTP loopback. El contrato de P02 sigue rigiendo el replay y el 503 operativo. [API de dominio](backend/DOMAIN_API.md)

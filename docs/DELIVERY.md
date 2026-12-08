@@ -68,7 +68,13 @@ La suite pasó 32 pruebas. Se verificaron el rechazo de evidencia alterada y la 
 
 ## Checklist
 
+P07 obtuvo una muestra GFS por ciclo y ejecutó 38 pruebas con el replay privado. La viabilidad predictiva operativa sigue sin acreditar. [Evidencia, huellas y bloqueos P07](product/phases/P07_operational_weather.md)
+
+F03 registra verificación frontend y evidencia sintética de Mi rebaño en la rama de frontend. La integración posterior requiere alcance aprobado. [Informe F03](product/frontend/phases/F03_livestock_workspace.md)
+
 I01 verificó Inicio → Mapa → punto con el replay privado y contrastó grilla, procedencia, tiempos de respuesta y conectividad limitada. El cierre técnico cubre replay histórico. [Informe I01](product/phases/I01_weather_integration.md)
+
+P08 valida el alta y la consulta persistentes de rebaños con pruebas de regresión del replay privado. Los contratos territoriales quedan para revisión previa a F03. [Informe P08](product/phases/P08_livestock_domain.md)
 
 - [x] Conservar política competitiva, respaldo y trazabilidad científica.
 - [x] Reproducir M03 y M02 desde los bundles en CPU local.
@@ -81,3 +87,7 @@ I01 verificó Inicio → Mapa → punto con el replay privado y contrastó grill
 - [ ] Confirmar integrantes, video, reporte y formulario. La convocatoria fija el 8 de diciembre a las 23:59. [Convocatoria DSC PUCP](https://luma.com/rdg0awcq) · [Bases enlazadas por la organización](https://drive.google.com/file/d/1O0cks2-KBW8M9Hs8cqAbpCTM1IK7_u6H/view)
 
 Las bases locales v1.3 conservaron su huella archivada. La convocatoria pública exige predicciones en Kaggle, GitHub público, producto y video. El acceso autenticado y la autorización para publicar derivados siguen pendientes. [Revisión de bases y evidencia](phases/08c/10_delivery_consolidation.md#admisibilidad-y-checklist)
+
+La entrega backend P09 registra SQLite v2, operaciones ganaderas y territoriales y el diseño del puente de origen común. [Informe y matriz P09](product/phases/P09_livestock_persistence.md)
+
+I02 integra los commits de F03 y P09 en un worktree local. El informe registra qué validaciones tienen evidencia, puertos y perfiles reproducibles, privacidad, huella del NPZ y condición de merge. [Informe I02](product/phases/I02_livestock_integration.md)

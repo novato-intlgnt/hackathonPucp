@@ -1,5 +1,7 @@
 # Sistema visual inicial
 
+En Mi rebaño, las listas usan filas separadas con nombre y cantidad. Los formularios preservan etiquetas visibles y errores asociados. Las acciones principales heredan ladera y los avisos combinan texto y color. La navegación móvil redistribuye destinos completos al ampliar texto. [Aplicación en F03](phases/F03_livestock_workspace.md)
+
 El fondo claro, el verde de ladera y el acento de arcilla definen la identidad. La cabecera meteorológica usa curvas de nivel decorativas en CSS. El logo, la iconografía y las métricas se sirven localmente. Se usa tipografía de sistema para lectura y Georgia para títulos y cifras, evitando solicitudes de fuentes.
 
 | Grupo | Tokens y patrón |
@@ -17,3 +19,5 @@ Componentes de F01: shell, indicador de conexión, navegación, secciones de des
 En el visor, hora y variable se eligen con controles nativos de 48 px. La leyenda presenta intervalos fijos, unidad y muestra gris con etiqueta «Sin dato». La disponibilidad, la vigencia y las advertencias tienen texto. La consulta por coordenadas ofrece una alternativa al toque del mapa. Ajustar cobertura y cambiar de grilla prescinden de transiciones.
 
 El selector usa fechas abreviadas de Lima para conservar la hora y el modelo en anchos reducidos. La vista presenta el origen y la resolución junto a los controles y abre los identificadores y huellas en el detalle de procedencia. Los campos táctiles del mapa conservan al menos 16 px de texto.
+
+En I02, los flujos ganaderos usan formularios, filas y mensajes de estado del sistema existente. El conflicto mantiene el borrador, ofrece consultar el registro vigente y requiere una confirmación posterior para guardar. El archivo tiene una confirmación con texto sobre conservación de detalle, historial o vínculos. [Auditoría I02](../phases/I02_livestock_integration.md)
