@@ -20,6 +20,12 @@ const proxy = (req, res, next) => {
     return fail(403, 'invalid_origin', 'Origen no autorizado.')
   }
 
+  const plans = /^\/domain-api\/v1\/plans(?:\/|$)/.test(pathname)
+  const planWrite = pathname === '/domain-api/v1/plans' || pathname === '/domain-api/v1/plans/compare'
+  if (plans && req.method !== (planWrite ? 'POST' : 'GET')) {
+    res.setHeader('Allow', planWrite ? 'POST' : 'GET')
+    return fail(405, 'method_not_allowed', 'Método no permitido.')
+  }
   const write = domain && (req.method === 'POST' || req.method === 'PUT')
   if (req.method !== 'GET' && !write) {
     res.setHeader('Allow', domain ? 'GET, POST, PUT' : 'GET')
@@ -29,7 +35,7 @@ const proxy = (req, res, next) => {
     return fail(400, 'invalid_length', 'Longitud de solicitud inválida.')
   }
   const territory = /^\/domain-api\/v1\/(zones|routes)(\/|$)/.test(pathname)
-  if (write && Number(length) > (territory ? 128 * 1024 : 4096)) {
+  if (write && Number(length) > (territory ? 128 * 1024 : planWrite ? 32 * 1024 : 4096)) {
     return fail(413, 'payload_too_large', 'La solicitud supera el límite de tamaño.')
   }
 
