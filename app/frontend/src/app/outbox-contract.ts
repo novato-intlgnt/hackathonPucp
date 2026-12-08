@@ -19,10 +19,13 @@ const revision = (value: unknown) => typeof value === 'number' && Number.isSafeI
 const name = (value: unknown) => typeof value === 'string' && validName(value)
 const keys = (value: object, allowed: string) => Object.keys(value).every((key) => allowed.split(' ').includes(key))
 const territorialRevision = (value: unknown) => typeof value === 'string' && /^[1-9]\d*$/.test(value)
-const criterion = (value: { scope?: string; metric?: string; statistic?: string } | null) => !!value
-  && (value.scope === 'zone' || value.scope === 'route')
-  && ['temperature_c', 'relative_humidity_pct', 'wind_speed_m_s'].includes(value.metric ?? '')
-  && ['min', 'max', 'mean'].includes(value.statistic ?? '')
+function criterion(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== 'object') return false
+  const { scope, metric, statistic } = value as Record<string, unknown>
+  return (scope === 'zone' || scope === 'route')
+    && typeof metric === 'string' && ['temperature_c', 'relative_humidity_pct', 'wind_speed_m_s'].includes(metric)
+    && typeof statistic === 'string' && ['min', 'max', 'mean'].includes(statistic)
+}
 
 export function decode(op: Operation) {
   if (!op || op.schema !== 1 || !uuid(op.id) || !uuid(op.identity)
@@ -64,10 +67,10 @@ export function decode(op: Operation) {
         && uuid(alternative.herd?.id) && revision(alternative.herd.version) && keys(alternative.herd, 'id version')
         && uuid(alternative.zone?.id) && territorialRevision(alternative.zone.version) && keys(alternative.zone, 'id version')
         && (alternative.route === undefined || (uuid(alternative.route?.id) && territorialRevision(alternative.route.version) && keys(alternative.route, 'id version')))
-        && (alternative.constraints === undefined || (Array.isArray(alternative.constraints) && alternative.constraints.every((item) =>
+        && (alternative.constraints === undefined || (Array.isArray(alternative.constraints) && alternative.constraints.every((item: unknown) =>
           criterion(item) && keys(item, 'scope metric statistic operator limit')
           && (item.operator === 'at_most' || item.operator === 'at_least') && Number.isFinite(item.limit))))
-        && (body.preferences === undefined || (Array.isArray(body.preferences) && body.preferences.every((item) =>
+        && (body.preferences === undefined || (Array.isArray(body.preferences) && body.preferences.every((item: unknown) =>
           criterion(item) && keys(item, 'scope metric statistic direction') && (item.direction === 'minimize' || item.direction === 'maximize')))))
         return { path: '/v1/plans', body }
     }
