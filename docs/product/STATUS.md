@@ -14,7 +14,7 @@
 - Identidad y niveles del GFS de entrenamiento, ciclos, plazos, empalmes y tratamiento operativo de 00 UTC. Las sondas Open-Meteo revelaron diferencias de coordenadas con GFS global y falta de datos para los lotes GFS025 probados. Sigue pendiente el cotejo pareado.
 - Confirmación de comunidad, ovinos, zonas y recorridos, responsables y revisión lingüística.
 
-P01 usa M03 por defecto, M02 como alternativa de menor costo y M00 como referencia. P02 queda pendiente. [Registro P01](phases/P01_weather_engine.md) · [Inventario](ARCHITECTURE.md) · [Controles](VALIDATION.md) · [Roadmap](ROADMAP.md) · [Decisiones](DECISIONS.md)
+P01 usa M03 por defecto, M02 como alternativa de menor costo y M00 como referencia. [Registro P01](phases/P01_weather_engine.md) · [Inventario](ARCHITECTURE.md) · [Controles](VALIDATION.md) · [Roadmap](ROADMAP.md) · [Decisiones](DECISIONS.md)
 
 
 ## Evidencia de integración
@@ -27,4 +27,6 @@ Se recargaron pesos y estadísticos de SK02, C02, C03 y Z06. La reconstrucción 
 
 F02 y P02 quedan técnicamente validados para la consulta histórica. Chrome en Windows verificó Inicio y Mapa con MSW desactivado. Se comprobaron el bloque y la hora compartidos, las capas, la consulta por punto y la consistencia de cobertura. [Informe y evidencia I01](phases/I01_weather_integration.md) · [Auditoría Git inicial](phases/I01_git_audit.md)
 
-Meteorología operativa es el siguiente frente propuesto. Requiere una intervención autorizada para cotejar GFS, estática y Z06. Permisos de redistribución y validación de campo siguen abiertos. CI remoto, plataformas nativas adicionales y Android físico quedan pendientes para el producto. [Roadmap](ROADMAP.md)
+P07 cerró la adquisición GFS con viabilidad predictiva condicionada. P08 validó alta y lectura de rebaños localmente. F03 documentó el contraste con estos contratos. Permisos de redistribución, validación de campo, CI remoto, plataformas nativas adicionales y Android físico siguen abiertos. [Roadmap](ROADMAP.md) · [Informe P08](phases/P08_livestock_domain.md)
+
+P09 completa las operaciones backend para revisión de I02. La experiencia F03 permanece en `develop-frontend`. [Informe P09](phases/P09_livestock_persistence.md)

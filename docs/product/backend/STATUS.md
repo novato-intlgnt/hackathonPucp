@@ -2,12 +2,10 @@
 
 **P02 validado para replay histórico en I01.** Catálogo, grilla y punto funcionan con el replay privado M03@1 en Windows. [Evidencia I01](../phases/I01_weather_integration.md) · [Auditoría P02](../phases/P02_weather_service.md)
 
-P01 documenta un servicio meteorológico local, adquisición GFS para cotejo, replay físico privado y almacén NPZ. Esta es la evidencia de partida. La auditoría pendiente debe confirmar qué existe en el árbol actual, qué se expone por HTTP y qué requiere el visor. [P01](../phases/P01_weather_engine.md) · [Arquitectura](../ARCHITECTURE.md)
+P01 conserva adquisición para cotejo, replay físico y almacén NPZ. La consulta meteorológica conserva los modos explícitos y metadatos de procedencia. [P01](../phases/P01_weather_engine.md) · [Contrato HTTP](../API_CONTRACT.md) · [Evolución](../MODEL_EVOLUTION.md)
 
-## Alcance auditado
+P07 cerró la adquisición NOAA GFS 0,25° con viabilidad predictiva condicionada. P02 conserva 503 para solicitudes operativas. [Informe P07](../phases/P07_operational_weather.md)
 
-- Recuperar fases y decisiones vigentes. Inventariar adquisición, catálogo, grilla, punto, almacenamiento y caché. Identificar servicios reutilizables y brechas verificadas antes de proponer P02. [Roadmap](../ROADMAP.md) · [Decisiones](../DECISIONS.md)
-- Evaluar M03 y M02 por modo. Comparar inferencia precalculada y bajo demanda, almacenamiento, claves e invalidación de caché y costos medidos de CPU, memoria, latencia y disco. Conservar pruebas de regresión al sustituir modelos. [Evolución](../MODEL_EVOLUTION.md)
-- Verificar catálogo, grilla y punto mediante pruebas con respuestas del servicio. Cotejar identidad, origen, vigencia, horas UTC, unidades, orientación, bbox, cobertura, máscara/null, errores y CORS. Registrar brechas y proponer el primer flujo del visor con una fuente identificada. [Contrato HTTP](../API_CONTRACT.md) · [Pendientes del visor](../frontend/DECISIONS.md#por-acordar-con-backend)
+P08 implementa alta idempotente, listado y detalle de rebaños en SQLite. P09 añade persistencia territorial, edición, archivo e historial. F03 se audita en su rama y la conexión real queda para I02. [Informe P08](../phases/P08_livestock_domain.md)
 
-El modo operativo sigue condicionado al cotejo GFS y Z06, evidencia por modo y permisos aplicables.
+[Operaciones, pruebas y bloqueos P09](../phases/P09_livestock_persistence.md)

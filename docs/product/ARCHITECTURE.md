@@ -27,12 +27,15 @@ Distinguir el origen y la vigencia de datos históricos, predicciones experiment
 ```text
 Adquisición GFS / replay / demo → bloque validado e inmutable
                                → servicio meteorológico → adaptador WeatherPredictor
-                               → almacén de campos → consultas espaciales → API FastAPI
+                               → almacén de campos → consultas espaciales → HTTP P02
+Dominio ganadero y territorial → SQLite v2 local → HTTP P09
 API → React / TypeScript / Vite / Leaflet → PWA e IndexedDB
 ```
 
-FastAPI y Pydantic en el borde HTTP. Núcleo científico propio NumPy/PyTorch. Módulos de adquisición, inferencia, consultas espaciales, reglas de planificación y persistencia. Preferir Shapely para geometrías cuando se necesite, PyProj para proyecciones, Rasterio para rasters y NetworkX si el piloto exige análisis de redes. PostgreSQL/PostGIS cuando haga falta persistir y consultar datos compartidos. Capacitor opcional para Android y Supabase opcional para autenticación/sincronización. Mantener un proceso inicial, sin microservicios, Kubernetes, Redis ni mapas 3D.
+Núcleo científico propio NumPy/PyTorch. Los adaptadores locales HTTP y SQLite de P08 se mantienen independientes de P02. FastAPI y Pydantic siguen como candidatos para un futuro borde compartido. Shapely/GEOS valida Polygon en P09. PyProj queda como candidato si se justifican métricas. PostgreSQL y PostGIS quedan sujetos a necesidades demostradas de concurrencia y consulta espacial. Capacitor y las opciones de autenticación y sincronización quedan sujetos al piloto. [Decisiones de P08](phases/P08_livestock_domain.md)
 
 Cachear adquisición por modo, proveedor, ciclo o snapshot, cobertura, grilla y huella del bloque. Cachear inferencia por huella del bloque y contexto, grilla, versión/hash del manifiesto y política de inferencia. Un trabajo por clave en vuelo dentro del proceso, con caché reconsultada antes de ejecutar, espera compartida, publicación atómica al terminar y liberación de la clave tras error. Si se añaden procesos, se requiere coordinación compartida antes de prometer la misma garantía. Consultas espaciales leen campos ya materializados. Los clientes guardan plan, procedencia y caducidad. La cola offline usa ID de operación estable, revisión base y deduplicación transaccional.
 
 Referencia conceptual BurrosMX app-fusion, registrada como app/fusion en 08C. Los patrones adoptados tendrán implementación propia. La revisión pública del commit archivado quedó inaccesible en P00. Aplican las restricciones 7c/7d. Código, pesos, interfaz y artefactos de otros equipos se mantienen fuera de la implementación. [Referencia registrada](../phases/08c/01_architecture_redesign.md) · [Fuentes y permisos](DATA_SOURCES.md)
+
+P09 usa un repositorio SQLite con claves foráneas, recibos transaccionales y una migración v1→v2. Shapely/GEOS se carga al escribir Polygon con el perfil geoespacial. La recomendación I02 es un proxy loopback con prefijos separados y validación de origen en ambos bordes. [Implementación y alternativas](phases/P09_livestock_persistence.md)

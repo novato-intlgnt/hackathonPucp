@@ -9,4 +9,4 @@
 
 Las etapas de investigación y sus puertas quedan archivadas en el [índice histórico](research/README.md).
 
-Pastoreo Andino avanza por integraciones verticales. F02 y el servicio local P02 siguen en revisión. I01 comprobará el recorrido completo en el visor cuando se autorice. [Roadmap del producto](product/ROADMAP.md)
+Pastoreo Andino avanza por integraciones verticales. I01 verificó F02 y P02 para el replay histórico. P07 cerró la adquisición operativa con viabilidad predictiva condicionada y P08 estableció la fundación de dominio. F03 implementó la experiencia frontend y P09 completa sus operaciones backend para revisión previa a I02. [Roadmap del producto](product/ROADMAP.md)
