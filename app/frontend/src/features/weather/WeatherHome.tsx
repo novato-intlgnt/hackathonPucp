@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 import { ArrowUpRight, CalendarDays, CircleAlert, Clock3, Droplets, FlaskConical, Map, MapPin, Sprout, Thermometer, Wind } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 import { ApiError, mocksEnabled } from '../../api/http'
+import { LocalCopy } from '../../app/local-drafts'
 import type { Fields, Forecast, Mode } from '../../api/contracts'
 import { samplePoint } from './fixtures-config'
 import { displayMetrics, limaDate } from './presentation'
@@ -11,6 +13,7 @@ import { availableFrames } from './map-data'
 const modeLabel: Record<Mode, string> = {
   historical: 'Replay histórico', demo: 'Demostración', live: 'En vivo',
 }
+type HistoricalPoint = { forecast: Forecast; fields: Fields; coordinates: typeof samplePoint }
 const actions = [
   { to: '/mapa', label: 'Ver mapa', detail: 'Zonas de pastoreo', icon: Map },
   { to: '/planificador', label: 'Planificar salida', detail: 'Horarios y recorridos', icon: CalendarDays },
@@ -44,11 +47,14 @@ export function WeatherMetrics({ fields }: { fields: Fields }) {
   </dl>
 }
 
-function ForecastDetails({ forecast, fixture }: { forecast: Forecast; fixture?: string }) {
+function ForecastDetails({ forecast, fixture, copy }: {
+  forecast: Forecast; fixture?: string; copy: (value: HistoricalPoint | undefined) => void
+}) {
   const point = useQuery(weatherQueries.point(forecast.forecast_id, {
     coordinates: samplePoint, valid_at: forecast.valid_from,
   }, fixture))
   const hour = point.data?.series.find((entry) => entry?.valid_at === forecast.valid_from)
+  const fields = hour?.availability === 'available' ? hour.values : undefined
   return <>
     <div className="weather-meta">
       <span className="mode">{modeLabel[forecast.mode]}</span>
@@ -67,10 +73,13 @@ function ForecastDetails({ forecast, fixture }: { forecast: Forecast; fixture?: 
       <div><dt>Fuente</dt><dd>{forecast.source}</dd></div>
       <div><dt>Modelo</dt><dd>{forecast.model ?? 'Sin modelo de IA informado'}</dd></div>
     </dl>
+    {!mocksEnabled && forecast.mode === 'historical' && fields &&
+      <button type="button" className="button mt-4" onClick={() => copy({ forecast, fields, coordinates: samplePoint })}>Seleccionar esta hora para guardar</button>}
   </>
 }
 
 export function WeatherHome() {
+  const [selected, setSelected] = useState<HistoricalPoint>()
   const { catalog, fixture } = useWeatherCatalog()
   const [params] = useSearchParams()
   const blocks = catalog.data?.forecasts ?? []
@@ -102,8 +111,16 @@ export function WeatherHome() {
           {catalog.isSuccess && (unavailableHour
             ? <Feedback title="Hora del enlace no disponible" detail="Abre el mapa y elige una hora del catálogo." />
             : forecast
-            ? <ForecastDetails key={forecast.forecast_id} forecast={forecast} fixture={fixture} />
+            ? <ForecastDetails key={forecast.forecast_id} forecast={forecast} fixture={fixture} copy={setSelected} />
             : <Feedback title="Sin pronósticos disponibles" detail="El servicio todavía no tiene un bloque para este modo y dominio." />)}
+          {selected && <p>Hora elegida para copiar: {limaDate(selected.forecast.valid_from)} · Lima.</p>}
+          {!mocksEnabled && <LocalCopy slot="weather:reference" value={selected}>
+            {({ forecast: historical, fields, coordinates }) => <>
+              <p>Dato histórico válido el {limaDate(historical.valid_from)} · Lima.</p>
+              <p>{historical.model} · {historical.source} · {coordinates.join(', ')}</p>
+              <WeatherMetrics fields={fields} />
+            </>}
+          </LocalCopy>}
         </div>
       </section>
       <aside className="surface warnings" aria-labelledby="warnings-title">

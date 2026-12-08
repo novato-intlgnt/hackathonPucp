@@ -16,8 +16,8 @@ function fitCoverage(map: LeafletMap, [west, south, east, north]: Bbox) {
   map.fitBounds([[south, west], [north, east]], { padding: [24, 24], maxZoom: 12, animate: false })
 }
 
-export function GeoMap({ center, bounds, selected, onSelect, geometry, markers, children }: {
-  center: LonLat; bounds?: Bbox; selected?: LonLat; onSelect: (point: LonLat) => void
+export function GeoMap({ center, bounds, selected, onSelect, geometry, markers, children, showTiles = true }: {
+  center: LonLat; bounds?: Bbox; selected?: LonLat; onSelect?: (point: LonLat) => void; showTiles?: boolean
   geometry?: GeoJsonObject; markers?: { id: string; point: LonLat }[]; children?: ReactNode
 }) {
   const [map, setMap] = useState<LeafletMap | null>(null)
@@ -38,9 +38,9 @@ export function GeoMap({ center, bounds, selected, onSelect, geometry, markers, 
       <MapContainer ref={setMap} center={leafletPosition(center)} zoom={8} minZoom={3} preferCanvas
         scrollWheelZoom={false} zoomControl={false} zoomAnimation={false} fadeAnimation={false} markerZoomAnimation={false}>
         <ZoomControl zoomInTitle="Acercar" zoomOutTitle="Alejar" />
-        <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxNativeZoom={19} noWrap
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' eventHandlers={tiles} />
-        <MapInteraction onSelect={onSelect} />
+        {showTiles && <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxNativeZoom={19} noWrap
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' eventHandlers={tiles} />}
+        {onSelect && <MapInteraction onSelect={onSelect} />}
         {children}
         {geometry && <GeoJSON key={JSON.stringify(geometry)} data={geometry} />}
         {markers?.map(({ id, point }) => <CircleMarker key={id} center={leafletPosition(point)} radius={6} />)}
@@ -52,6 +52,7 @@ export function GeoMap({ center, bounds, selected, onSelect, geometry, markers, 
       <button className="button" disabled={!bounds || !map}
         onClick={() => { if (map && bounds) fitCoverage(map, bounds) }}>Ajustar a cobertura</button>
       {tilesFailed && <p role="status">Algunas teselas del mapa base no cargaron. Puedes consultar la capa meteorológica.</p>}
+      {!showTiles && <p>Copia histórica sin mapa base.</p>}
     </div>
   </>
 }

@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
-import type { Forecast, LonLat } from '../../api/contracts'
+import type { Forecast, Grid, LonLat } from '../../api/contracts'
 import { mocksEnabled } from '../../api/http'
+import { LocalCopy } from '../../app/local-drafts'
 import { Feedback, QueryError, WeatherMetrics } from './WeatherHome'
 import { pilotDomain, samplePoint } from './fixtures-config'
 import { useWeatherCatalog, weatherQueries } from './queries'
@@ -50,7 +51,11 @@ function PointResult({ forecast, validAt, point, fixture }: {
   </>
 }
 
-function Viewer({ frames, fixture }: { frames: ReturnType<typeof availableFrames>; fixture?: string }) {
+type HistoricalGrid = { forecast: Forecast; validAt: string; grid: Grid }
+
+function Viewer({ frames, fixture, copy }: {
+  frames: ReturnType<typeof availableFrames>; fixture?: string; copy: (selection: HistoricalGrid) => void
+}) {
   const [params, setParams] = useSearchParams()
   const selectedIndex = frames.findIndex(({ forecast, validAt }) =>
     forecast.forecast_id === params.get('bloque') && validAt === params.get('hora'))
@@ -118,6 +123,8 @@ function Viewer({ frames, fixture }: { frames: ReturnType<typeof availableFrames
         <p>{data.shape.join(' × ')} celdas · {forecast.grid.resolution_km == null ? 'Resolución sin informar' : 'Resolución ' + forecast.grid.resolution_km + ' km'} · {counts} de {data.shape[0] * data.shape[1]} con dato</p>
         {(!counts || data.reason) && <p role="status">{data.reason ?? 'La capa no contiene datos en la cobertura consultada.'}</p>}
         {coverage && (data.shape[0] < 2 || data.shape[1] < 2) && <p>La grilla carece de ejes suficientes para dibujar límites de celda. Puedes consultar el punto.</p>}
+        {!mocksEnabled && forecast.mode === 'historical' && <button type="button" className="button"
+          onClick={() => copy({ forecast, validAt, grid: data })}>Seleccionar esta grilla para guardar</button>}
       </div>}
     </section>
     <section className="surface map-panel" aria-labelledby="point-title">
@@ -147,7 +154,30 @@ function Viewer({ frames, fixture }: { frames: ReturnType<typeof availableFrames
   </>
 }
 
+function SavedGrid({ copy }: { copy: HistoricalGrid }) {
+  const [variable, setVariable] = useState<WeatherLayer>('T')
+  const scale = scales[variable]
+  return <>
+    <p>Grilla histórica del {limaDate(copy.validAt)} · Lima. {copy.forecast.model} · {copy.forecast.source}.</p>
+    <label>Capa<select value={variable} onChange={(event) => setVariable(event.target.value as WeatherLayer)}>
+      {Object.entries(scales).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
+    </select></label>
+    <GeoMap center={samplePoint} bounds={centerCoverage(copy.grid)} showTiles={false}>
+      <WeatherLayers grid={copy.grid} variable={variable} />
+    </GeoMap>
+    <p>{scale.name} ({scale.unit}) · {copy.grid.shape.join(' × ')} celdas.</p>
+    <div className="map-legend"><ul aria-label="Escala y valores faltantes">
+      {scale.colors.map((color, index) => <li key={color}><span style={{ background: color }} aria-hidden="true" />
+        {index === 0 ? '< ' + scale.thresholds[0]
+          : index === scale.thresholds.length ? '≥ ' + scale.thresholds[index - 1]
+            : scale.thresholds[index - 1] + ' a < ' + scale.thresholds[index]}</li>)}
+      <li><span style={{ background: missingColor }} aria-hidden="true" />Sin dato</li>
+    </ul></div>
+  </>
+}
+
 export default function WeatherMapPage() {
+  const [selected, setSelected] = useState<HistoricalGrid>()
   const { catalog, fixture, mode } = useWeatherCatalog()
   const frames = availableFrames(catalog.data?.forecasts ?? [])
   const unavailable = catalog.data?.forecasts.filter((block) => block.coverage !== 'available') ?? []
@@ -160,8 +190,12 @@ export default function WeatherMapPage() {
       <Link to="/ajustes">Ver escenarios</Link></div>}
     {catalog.isError ? <QueryError error={catalog.error} retry={() => void catalog.refetch()} />
       : catalog.isPending ? <p role="status">Cargando horas disponibles…</p>
-      : frames.length ? <Viewer key={fixture ?? mode} frames={frames} fixture={fixture} />
+      : frames.length ? <Viewer key={fixture ?? mode} frames={frames} fixture={fixture} copy={setSelected} />
       : <Feedback title="Sin horas disponibles" detail="El catálogo no ofrece horas consultables para este dominio y modo." />}
+    {selected && <p>Hora elegida para copiar: {limaDate(selected.validAt)} · Lima.</p>}
+    {!mocksEnabled && <LocalCopy slot="weather:grid" value={selected}>
+      {(copy) => <SavedGrid key={copy.forecast.forecast_id + copy.validAt} copy={copy} />}
+    </LocalCopy>}
     {unavailable.length > 0 && <section className="surface map-panel"><h2>Horas no disponibles</h2>
       <ul>{unavailable.map((block) => <li key={block.forecast_id}>{limaDate(block.valid_from)} · Lima · {block.unavailable_reason
         ?? (block.coverage === 'no_coverage' ? 'Sin cobertura' : 'Contexto insuficiente')}</li>)}</ul></section>}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ApiError, mocksEnabled } from '../../api/http'
+import { LocalCopy, LocalDraftControls } from '../../app/local-drafts'
 import { useHerd, useHerds, uuidV4 } from '../herds/domain'
 import { pilotDomain } from '../weather/fixtures-config'
 import { limaDate } from '../weather/presentation'
@@ -239,6 +240,13 @@ function Planner() {
     <form className="surface plan-editor" noValidate aria-describedby={error ? 'plan-error' : undefined} onSubmit={compare}>
       <fieldset disabled={frozen}>
         <legend><h2>Preparar alternativas</h2></legend>
+        <LocalDraftControls key={fixture ?? 'real'} slot={`planner:${fixture ?? 'real'}`}
+          value={{ block: snapshot?.forecast_id ?? block, drafts, preferences }}
+          restore={(saved) => {
+            setBlock(saved.block)
+            setDrafts(saved.drafts)
+            setPreferences(saved.preferences)
+          }} />
         {catalog.isPending && <p role="status">Cargando horarios históricos…</p>}
         {catalog.isError && <><p role="alert">{planningError(catalog.error)}</p>
           <button type="button" className="button" onClick={() => void catalog.refetch()}>Volver a consultar horarios</button></>}
@@ -298,6 +306,13 @@ function Saved() {
     {!uuidV4.test(id) ? <p role="alert">Revisa el identificador del plan. Debe ser un UUID válido.</p> : <>
       {query.isPending && <p role="status">Consultando plan…</p>}
       {query.isError && <><p role="alert">{planningError(query.error)}</p><button className="button" onClick={() => void query.refetch()}>Volver a intentar</button></>}
+      {!mocksEnabled && <LocalCopy key={id} slot={`plan:${id}`} value={query.data}>
+        {(plan) => <>
+          <p>Plan histórico {plan.id} · Evaluado el {limaDate(plan.evaluated_at)}</p>
+          <p>La disponibilidad del bloque en el servicio requiere una consulta.</p>
+          <Results evaluation={plan.evaluation} />
+        </>}
+      </LocalCopy>}
       {query.data && <section className="surface plan-editor"><h2>Evaluación guardada</h2>
         <p>Identificador · {query.data.id}</p><p>Evaluado el {limaDate(query.data.evaluated_at)}</p>
         <p>{query.data.snapshot_available ? 'El bloque histórico está cargado en el servicio de planificación.' : 'El bloque histórico no está cargado. Puedes consultar el resultado guardado.'}

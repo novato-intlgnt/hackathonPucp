@@ -1,3 +1,4 @@
+import { LocalDraftControls } from '../../app/local-drafts'
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
@@ -115,6 +116,17 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
     <h3>{archive ? 'Archivar' : current ? 'Editar' : 'Registrar'} {kind === 'pastures' ? 'pastura' : 'recorrido'}</h3>
     {archive ? <p>El registro quedará archivado. Su detalle y sus vínculos existentes seguirán disponibles.</p> : <>
       <fieldset disabled={save.locked || reviewing}>
+        <LocalDraftControls slot={`territory:${kind}:${current?.id ?? 'new'}`}
+          value={{ name, version, herd, zone, replaceGeometry, coordinates }}
+          restore={(saved) => {
+            setName(saved.name)
+            setVersion(saved.version)
+            setHerd(saved.herd)
+            setZone(saved.zone)
+            setReplaceGeometry(saved.replaceGeometry)
+            setCoordinates(saved.coordinates)
+            setPreview(undefined)
+          }} />
         <label>Nombre<input required value={name} onChange={(e) => setName(e.target.value)} aria-describedby={error ? 'territory-write-error' : undefined} /></label>
         {current && canEditGeometry && <label className="herd-check"><input type="checkbox" checked={replaceGeometry}
           onChange={(e) => { setReplaceGeometry(e.target.checked); setPreview(undefined) }} />Editar coordenadas</label>}

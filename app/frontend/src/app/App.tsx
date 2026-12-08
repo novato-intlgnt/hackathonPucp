@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { CalendarDays, House, Map, Mountain, Settings, Sprout, Wifi, WifiOff } from 'lucide-react'
 import { mocksEnabled } from '../api/http'
 import { WeatherHome } from '../features/weather/WeatherHome'
 import { scenarios } from '../features/weather/fixtures-config'
+import { LocalStorageSettings } from './local-drafts'
 
 const WeatherMapPage = lazy(() => import('../features/weather/WeatherMapPage'))
 const PlanningPage = lazy(() => import('../features/planning/PlanningPage'))
@@ -30,7 +31,7 @@ function ConnectivityIndicator() {
   const online = useSyncExternalStore(subscribeConnection, () => navigator.onLine)
   const Icon = online ? Wifi : WifiOff
   return <span role="status" className="connection" data-online={online}><Icon size={17} aria-hidden="true" />
-    {online ? 'En línea' : 'Sin conexión'}
+    {online ? 'Red detectada' : 'Red no detectada'}
   </span>
 }
 
@@ -88,6 +89,22 @@ function SectionPage({ title, description }: { title: string; description: strin
 }
 
 function Preferences() {
+  const [offlineState, setOfflineState] = useState('')
+  async function checkOffline() {
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration()
+      if (!registration || !registration.active?.scriptURL.endsWith('/pastoreo-worker.js')) {
+        setOfflineState('Aún no se ha preparado la apertura sin conexión.')
+        return
+      }
+      if (!registration.waiting && navigator.onLine) await registration.update()
+      setOfflineState(registration.waiting
+        ? 'Actualización disponible. Guarda los borradores, cierra todas las pestañas de Pastoreo Andino y vuelve a abrir la aplicación.'
+        : 'Aplicación preparada para abrir sin conexión. Los servicios se comprueban al consultar datos.')
+    } catch {
+      setOfflineState('No se pudo consultar si hay actualizaciones. Vuelve a intentar cuando tengas conexión.')
+    }
+  }
   return <>
     <h1>Ajustes</h1>
     <section className="surface mt-6 p-6">
@@ -99,6 +116,13 @@ function Preferences() {
         ))}
       </ul>}
     </section>
+    {!mocksEnabled && <section className="surface mt-6 p-6">
+      <h2>Uso sin conexión</h2>
+      {window.matchMedia('(display-mode: standalone)').matches && <p>Aplicación abierta en modo instalado.</p>}
+      <button type="button" className="button mt-5" onClick={() => void checkOffline()}>Comprobar aplicación y actualizaciones</button>
+      <p role="status">{offlineState}</p>
+      <LocalStorageSettings />
+    </section>}
   </>
 }
 

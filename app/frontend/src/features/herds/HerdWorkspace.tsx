@@ -1,3 +1,4 @@
+import { LocalDraftControls } from '../../app/local-drafts'
 import { lazy, Suspense, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ChevronRight, Footprints, MapPin, Plus, Sprout } from 'lucide-react'
@@ -154,6 +155,14 @@ function HerdForm() {
     <HerdBack />
     <h2 id="herd-form-heading">Registrar rebaño</h2>
     <form ref={form} noValidate onSubmit={submit} className="herd-form">
+      <fieldset disabled={locked}>
+        <LocalDraftControls slot={`herd:${fixture}`} value={draft} restore={(saved) => {
+          attempt.current = undefined
+          setChecked(false)
+          mutation.reset()
+          setDraft(saved)
+        }} />
+      </fieldset>
       <label htmlFor="herd-name">Nombre del rebaño <span>· obligatorio</span></label>
       <input id="herd-name" name="name" required value={draft.name} readOnly={locked}
         aria-invalid={checked && !!errors.name} aria-describedby={checked && errors.name ? 'herd-name-error' : undefined}
