@@ -56,13 +56,3 @@ export type Grid = {
   values: Partial<Record<Variable, (number | null)[][]>>
   reason: string | null
 }
-export type PlanOption = { route_id: string; route_version: string; valid_at: string }
-export type PlanComparison = {
-  forecast_id: string
-  rules_version: string | null
-  alternatives: (PlanOption & {
-    coverage: number | null
-    evaluation: 'evaluated' | 'unavailable'
-    reason: string | null
-  })[]
-}
