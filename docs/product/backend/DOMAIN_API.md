@@ -71,3 +71,5 @@ Host debe coincidir con `127.0.0.1:<puerto>` y Origin, si está presente, con el
 ## Operaciones propuestas y diferidas
 
 La planificación reserva `/v1/plans` y `/v1/plans/compare` como propuestas. P03 conserva el filtro territorial `domain`, las referencias a revisiones de pasturas y recorridos, y los snapshots meteorológicos. I02 consume las operaciones P08 y P09 de las tablas anteriores por `/domain-api/v1/` en Vite local. La API del dominio conserva `/api/v1/` en el listener P09. [Integración I02](../phases/I02_livestock_integration.md)
+
+En la rama frontend, F04 consume las operaciones de planificación ya implementadas en `develop-backend`, referencia `cec8717`. La tabla anterior conserva el contexto de I02. El contrato canónico se consulta en `docs/product/backend/PLANNING_API.md` de esa revisión y se coordina desde la integración. [Matriz frontend](../frontend/phases/F04_planning_workspace.md#matriz-de-consumo)

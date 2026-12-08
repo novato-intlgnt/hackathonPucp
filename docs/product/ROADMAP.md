@@ -30,3 +30,7 @@ P01 fue autorizado y cuenta con replay físico reproducible. Su validación oper
 Frontend usa `develop-frontend`, backend usa `develop-backend` y las integraciones usan `integration/*`. `develop` recibe integraciones aceptadas. [Flujo Git](GIT_WORKFLOW.md)
 
 Alternar frontend, backend e integración según necesidades verificadas. Mantener informes por frente y compatibilidad con Windows, macOS y Linux. Seleccionar skills según contexto, funcionalidad, público, estética y restricciones. Al cierre de cada sesión registrar frente recomendado, justificación, dependencias satisfechas, bloqueadores, alcance y criterios de aceptación. Cada fase nueva requiere autorización. [Criterios](VALIDATION.md)
+
+**P03 · PWA y planificación.** Motor backend disponible en `develop-backend` en `cec8717`. La PWA sigue pendiente.
+
+**Frontend · F04.** Flujo histórico de evaluación, comparación y consulta por UUID. Revisión local del equipo antes de una eventual autorización I03. [F04](frontend/phases/F04_planning_workspace.md)

@@ -21,3 +21,5 @@ En el visor, hora y variable se eligen con controles nativos de 48 px. La leyend
 El selector usa fechas abreviadas de Lima para conservar la hora y el modelo en anchos reducidos. La vista presenta el origen y la resolución junto a los controles y abre los identificadores y huellas en el detalle de procedencia. Los campos táctiles del mapa conservan al menos 16 px de texto.
 
 En I02, los flujos ganaderos usan formularios, filas y mensajes de estado del sistema existente. El conflicto mantiene el borrador, ofrece consultar el registro vigente y requiere una confirmación posterior para guardar. El archivo tiene una confirmación con texto sobre conservación de detalle, historial o vínculos. [Auditoría I02](../phases/I02_livestock_integration.md)
+
+El Planificador agrupa los campos obligatorios por alternativa y usa detalles desplegables para límites, preferencias, celdas y procedencia. La cobertura precede a los indicadores. Estados textuales, controles de 48 px, unidades visibles y resúmenes aritméticos permiten leer la comparación sin interpretar una escala de riesgo. [Diseño y auditoría F04](phases/F04_planning_workspace.md)

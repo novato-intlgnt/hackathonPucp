@@ -21,3 +21,7 @@ P02 implementa los tres GET con prefijo configurable en el cliente, `/api` en el
 Grilla acepta `bbox=O,S,E,N`, `valid_at` y `variables=RH,T,U,V` o un subconjunto sin duplicados. Una hora ausente devuelve 404. Punto acepta hora exacta o rango completo y devuelve `insufficient_context` para una hora exacta ausente. En un rango devuelve las horas materializadas. Fecha UTC con formato `YYYY-MM-DDTHH:MM:SSZ`. Coordenadas inválidas, parámetros repetidos y rangos invertidos devuelven 422. El servidor limita la consulta a 2.048 caracteres y la grilla a su dominio de 2.450 celdas. Polígono y planes siguen como propuestas. [Informe P02](phases/P02_weather_service.md)
 
 La API de dominio P09 añade escrituras y lecturas territoriales, edición ganadera e historial bajo su borde HTTP loopback. El contrato de P02 sigue rigiendo el replay y el 503 operativo. [API de dominio](backend/DOMAIN_API.md)
+
+## Consumo del Planificador
+
+El catálogo P02 sigue siendo fuente de las horas originales. El frontend envía `forecast_id` como `snapshot_id` de solicitud P03 y presenta la procedencia GFS de `snapshot.snapshot_id` por separado. Las operaciones de planificación usan el prefijo público del dominio y siguen el contrato backend fijado en `cec8717`. [Matriz F04](frontend/phases/F04_planning_workspace.md#matriz-de-consumo)

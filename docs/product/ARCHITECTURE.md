@@ -43,3 +43,5 @@ P09 usa un repositorio SQLite con claves foráneas, recibos transaccionales y un
 ## I02 · Origen común local
 
 Vite en loopback sirve la interfaz, encamina `/api/*` a P02 y traduce `/domain-api/v1/*` a `/api/v1/*` de P09. Los dos servicios conservan sus contratos y ciclos de vida independientes. P09 mantiene SQLite y el perfil opcional Polygon. [Configuración y pruebas](phases/I02_livestock_integration.md)
+
+F04 consume P03 desde el listener de dominio I02. El proxy aplica 32 KiB exclusivamente a los POST de planificación. P02 se consulta de forma independiente para horas y grilla. [F04](frontend/phases/F04_planning_workspace.md)

@@ -13,3 +13,5 @@ Cotejar Kaggle con acceso autenticado y resolver permisos de pesos y derivados a
 I02 integró F03 y P09 en `develop` después de verificar el proxy, el replay privado y la persistencia ganadera y territorial en local. [Informe P09](product/phases/P09_livestock_persistence.md)
 
 [Estado de integración I02](product/phases/I02_livestock_integration.md)
+
+F04 implementó el planificador histórico en `develop-frontend`, con verificación local de contratos P03, demo, proxy y guardado por UUID. La revisión del equipo y las comprobaciones combinadas de I03 siguen pendientes. [Informe F04](product/frontend/phases/F04_planning_workspace.md)
