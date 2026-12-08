@@ -84,7 +84,38 @@ try {
   await send('Network.setBlockedURLs', { urls: ['*://*.tile.openstreetmap.org/*', '*://*.basemaps.cartocdn.com/*'] })
   await viewport(1366, 900)
 
-  if (process.env.I02_TERRITORY_BENCHMARK === '1') {
+  if (process.env.I02_A11Y === '1') {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+    await go('/rebano/nuevo', 'Cantidad de animales')
+    await run("document.querySelector('#herd-name').focus()")
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 })
+    assert.equal(await run('document.activeElement.id'), 'herd-count')
+    assert.equal(await run("matchMedia('(prefers-reduced-motion: reduce)').matches"), true)
+    const results = []
+    for (const [width, height] of [[390,844],[844,390],[800,1000],[1366,900]]) {
+      await viewport(width, height, width < 900)
+      for (const zoom of [100,125,200]) {
+        await run(`document.documentElement.style.zoom = '${zoom}%'`)
+        results.push(await run(`({
+          width:${width},height:${height},zoom:${zoom},
+          scrollWidth:document.documentElement.scrollWidth,
+          clientWidth:document.documentElement.clientWidth,
+          controls:[...document.querySelectorAll('.herd-form input,.herd-form button')].map(e=>({label:e.labels?.[0]?.innerText??e.innerText, height:e.offsetHeight})),
+          focus:getComputedStyle(document.querySelector('#herd-count')).outlineStyle,
+          text:getComputedStyle(document.querySelector('#herd-count')).color,
+          fill:getComputedStyle(document.querySelector('#herd-count')).backgroundColor,
+        })`))
+      }
+    }
+    for (const sample of results) {
+      assert.ok(sample.scrollWidth <= sample.clientWidth + 1, JSON.stringify(sample))
+      assert.ok(sample.controls.every((control) => control.label && control.height >= 48))
+    }
+    assert.ok(results.some((sample) => sample.focus !== 'none'))
+    await writeFile(join(output, 'accessibility.json'), JSON.stringify(results, null, 2))
+    await screen('20-registro-foco')
+  } else if (process.env.I02_TERRITORY_BENCHMARK === '1') {
     await go('/rebano/pasturas', 'Registrar pastura')
     const rows = await run(`Promise.all([128,512,2000].flatMap(kbps => [5,100,2000].map(positions => ({kbps,positions}))).map(async ({kbps,positions}) => {
       const ring = Array.from({length:positions-1}, (_,i) => {
@@ -278,7 +309,7 @@ try {
     console.log('Navegador I02: persistencia, conflicto, recibo tras interrupción, historial, territorio y archivo.')
   }
   assert.deepEqual(errors, [])
-  await writeFile(join(output, process.env.I02_TERRITORY_BENCHMARK ? 'requests-territory-network.json' : process.env.I02_ABSENT ? 'requests-absent-' + process.env.I02_ABSENT + '.json' : process.env.I02_RESUME === '1' ? 'requests-restart.json' : 'requests.json'),
+  await writeFile(join(output, process.env.I02_A11Y ? 'requests-accessibility.json' : process.env.I02_TERRITORY_BENCHMARK ? 'requests-territory-network.json' : process.env.I02_ABSENT ? 'requests-absent-' + process.env.I02_ABSENT + '.json' : process.env.I02_RESUME === '1' ? 'requests-restart.json' : 'requests.json'),
     JSON.stringify([...requests.values()], null, 2))
 } finally {
   socket?.close()
