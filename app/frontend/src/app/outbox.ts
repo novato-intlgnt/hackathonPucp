@@ -58,8 +58,7 @@ async function send<T>(op: Operation): Promise<T> {
 export function submitOperation<T>(intent: Intent, defer = false): Promise<T | undefined> {
   return exclusive(async () => {
     const candidate = prepare(intent)
-    const existing = (await listOperations()).find((op) => op.state !== 'cancelled'
-      && op.kind === candidate.kind && op.identity === candidate.identity && op.target === candidate.target)
+    const existing = (await listOperations()).find((op) => op.kind === candidate.kind && op.identity === candidate.identity && op.target === candidate.target)
     if (existing && existing.body !== candidate.body) throw new OutboxError('La operación original conserva otros datos. Revísala en Trabajo pendiente.')
     const op = existing ?? candidate
     if (!existing) await write((store) => store.add(op))

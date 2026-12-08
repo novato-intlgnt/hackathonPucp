@@ -96,7 +96,7 @@ function HerdDetail() {
         <div><dt>Estado</dt><dd>{herd.archived_at ? 'Archivado' : 'Activo'}</dd></div>
         <div><dt>Registro</dt><dd><time dateTime={herd.created_at}>{new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'America/Lima' }).format(new Date(herd.created_at))}</time></dd></div>
       </dl>}
-      {herd && !mocksEnabled && <HerdManagement key={herd.id} herd={herd} refresh={async () => { const result = await query.refetch(); return result.isSuccess ? result.data : undefined }} />}
+      {herd && !mocksEnabled && <HerdManagement key={herd.id} herd={herd} reviewRecord={state?.reviewRecord} refresh={async () => { const result = await query.refetch(); return result.isSuccess ? result.data : undefined }} />}
     </>}
   </section>
 }

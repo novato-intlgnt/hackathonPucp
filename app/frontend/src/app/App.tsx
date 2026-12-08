@@ -1,3 +1,4 @@
+import { PendingWork } from './PendingWork'
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { CalendarDays, House, Map, Mountain, Settings, Sprout, Wifi, WifiOff } from 'lucide-react'
@@ -123,6 +124,7 @@ function Preferences() {
       <p role="status">{offlineState}</p>
       <LocalStorageSettings />
     </section>}
+    {!mocksEnabled && <PendingWork />}
   </>
 }
 

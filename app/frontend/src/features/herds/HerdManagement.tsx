@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { domainUrl, request } from '../../api/http'
 import { herdDetailKey, validateDraft, type Herd } from './domain'
@@ -12,10 +13,15 @@ type RecordPage = { records: RecordItem[]; next_cursor: string | null }
 const dateFormat = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' })
 const labels = { name: 'Editar nombre', count: 'Registrar conteo', observation: 'Añadir observación', archive: 'Archivar rebaño' }
 
-export function HerdManagement({ herd, refresh }: { herd: Herd; refresh: () => Promise<Herd | undefined> }) {
-  const [action, setAction] = useState<Action>()
-  const [value, setValue] = useState('')
-  const [observed, setObserved] = useState('')
+type ReviewRecord = { kind: 'count' | 'observation'; body: { observed_at: string; head_count?: number; text?: string } }
+
+export function HerdManagement({ herd, refresh, reviewRecord }: { herd: Herd; refresh: () => Promise<Herd | undefined>; reviewRecord?: ReviewRecord }) {
+  const reviewDraft = herd.archived_at ? undefined : reviewRecord
+  const [action, setAction] = useState<Action | undefined>(reviewDraft?.kind)
+  const [value, setValue] = useState(String(reviewDraft?.body.head_count ?? reviewDraft?.body.text ?? ''))
+  const [observed, setObserved] = useState(() => reviewDraft
+    ? new Date(Date.parse(reviewDraft.body.observed_at) - 5 * 3600_000).toISOString().slice(0, 23)
+    : '')
   const [version, setVersion] = useState(herd.version)
   const [cursor, setCursor] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
@@ -92,7 +98,7 @@ export function HerdManagement({ herd, refresh }: { herd: Herd; refresh: () => P
         <input required type="datetime-local" value={observed} readOnly={save.locked} onChange={(e) => setObserved(e.target.value)} />
       </label>}
       {error && <p role="alert" id="herd-manage-error">{error}</p>}
-      {save.error && <p role="alert">{domainFailure(save.error)}</p>}
+      {save.error && <p role="alert">{domainFailure(save.error)} <Link to="/ajustes#trabajo-pendiente">Trabajo pendiente</Link></p>}
       {herd.archived_at && <p role="status">Este rebaño ya está archivado.</p>}
       <div className="herd-form-actions">
         <button type="button" className="button" disabled={save.isPending || reviewing}
