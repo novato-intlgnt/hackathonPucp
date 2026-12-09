@@ -1,10 +1,11 @@
 import { ApiError, domainUrl, mocksEnabled, request } from '../../api/http'
+import type { Position } from '../mobility/position'
 import { subscribePosition } from '../mobility/acquisition'
 import { validPolygon } from './geometry'
 import { initial, interrupt, observe, rules, type State } from './state'
 import { deleteFence, readFence, record, writeFence, type Fence, type Pasture } from './storage'
 
-type View = { fence?: Fence; state: State; owner: boolean; busy: boolean; notice: string }
+type View = { fence?: Fence; eventPoint?: Position; state: State; owner: boolean; busy: boolean; notice: string }
 let view: View = { state: initial, owner: false, busy: false, notice: '' }
 const listeners = new Set<() => void>()
 const lockName = 'pastoreo-geofence-' + (mocksEnabled ? 'demo' : 'real')
@@ -115,7 +116,7 @@ export function checkFence(version: string, archived: boolean, id: string) {
 export async function verifySavedFence() {
   const fence = view.fence
   if (!fence || view.owner || fence.status === 'revision') return
-  if (await incompatible(fence, AbortSignal.timeout(8000))) {
+  if (await incompatible(fence, AbortSignal.timeout(8000)) && view.fence?.id === fence.id) {
     await checkFence(fence.pasture.version, true, fence.pasture.id)
   }
 }
@@ -173,7 +174,7 @@ export function startFence() {
     }
     fence = await save(record({ ...current, status: 'running', confirmed: state.confirmed }, { type: 'started', before: state.confirmed }))
     end = finish
-    publish({ state, owner: true, busy: false })
+    publish({ state, eventPoint: undefined, owner: true, busy: false })
     document.addEventListener('visibilitychange', hidden)
     window.addEventListener('pagehide', leaving)
     window.addEventListener('online', verify)
@@ -199,7 +200,8 @@ export function startFence() {
               fence = await save(record({ ...fence, confirmed: next.confirmed }, ...events))
             }
             state = next
-            publish({ state })
+            const marked = events.some(event => event.type === 'entry' || event.type === 'exit' || event.type === 'changed')
+            publish({ state, eventPoint: marked ? point : view.eventPoint })
           }),
           error: error => {
             if (error.code === 1) {
@@ -220,7 +222,7 @@ export function startFence() {
       window.removeEventListener('pagehide', leaving)
       window.removeEventListener('online', verify)
       window.clearInterval(revisionTimer)
-      publish({ state: initial, owner: false })
+      publish({ state: initial, eventPoint: undefined, owner: false })
     }
   })
 }

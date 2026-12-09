@@ -83,3 +83,5 @@
 
 .geofence-consent { display: flex; gap: .65rem; align-items: start; min-height: 48px; padding-block: .65rem; }
 .geofence-consent input { inline-size: 1.25rem; block-size: 1.25rem; flex: none; }
+
+.geofence-panel { overflow-wrap: anywhere; }

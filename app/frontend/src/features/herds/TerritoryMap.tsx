@@ -18,12 +18,15 @@ function Fit({ geometry }: { geometry: Geometry }) {
   return null
 }
 
-export default function TerritoryMap({ geometry, location }: { geometry: Geometry; location?: Position }) {
+export default function TerritoryMap({ geometry, location, eventPoint }: { geometry: Geometry; location?: Position; eventPoint?: Position }) {
   const features: FeatureCollection = { type: 'FeatureCollection', features: [{ type: 'Feature', geometry, properties: {} }] }
   if (location) {
     features.features.push({ type: 'Feature', geometry: accuracyRing(location), properties: { accuracy: true } },
       { type: 'Feature', geometry: { type: 'Point', coordinates: location.coordinates }, properties: {} })
   }
+  if (eventPoint) features.features.push({
+    type: 'Feature', geometry: { type: 'Point', coordinates: eventPoint.coordinates }, properties: { crossing: true },
+  })
   return <TerrainSurface features={features} target={geometry.coordinates.flat(geometry.type === 'Polygon' ? 1 : 0) as [number, number][]}>
     <div role="group" aria-label="Vista cartográfica del trazo" className="herd-map">
     <MapContainer center={[0, 0]} zoom={2} scrollWheelZoom={false} zoomAnimation={false} fadeAnimation={false}
@@ -34,6 +37,8 @@ export default function TerritoryMap({ geometry, location }: { geometry: Geometr
         <Circle center={mapPoint(location.coordinates)} radius={location.accuracy} pathOptions={{ color: '#946021', fillOpacity: .16 }} />
         <CircleMarker center={mapPoint(location.coordinates)} radius={5} pathOptions={{ color: '#173f35', fillOpacity: 1 }} />
       </>}
+      {eventPoint && <CircleMarker center={mapPoint(eventPoint.coordinates)} radius={9}
+        pathOptions={{ color: '#946021', fill: false, weight: 3 }} />}
       <ZoomControl zoomInTitle="Acercar mapa" zoomOutTitle="Alejar mapa" />
     </MapContainer>
     </div>

@@ -38,7 +38,7 @@ export function GeofenceNotice() {
 
 type Selection = Omit<Pasture, 'geometry'> & { geometry: { type: string } | Polygon; archived_at: string | null }
 export function Geofence({ pasture }: { pasture?: Selection }) {
-  const { fence, busy, owner, notice, state } = useSyncExternalStore(subscribe, snapshot)
+  const { fence, eventPoint, busy, owner, notice, state } = useSyncExternalStore(subscribe, snapshot)
   const [consent, setConsent] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [map, setMap] = useState(false)
@@ -62,7 +62,7 @@ export function Geofence({ pasture }: { pasture?: Selection }) {
   const events = fence?.events.slice(expanded ? 0 : -8).reverse()
   const location = owner ? state.latest : undefined
 
-  return <section className="herd-panel" aria-labelledby="geofence-heading">
+  return <section className="herd-panel geofence-panel" aria-labelledby="geofence-heading">
     <header className="herd-panel-header"><div>
       <h2 id="geofence-heading">Supervisión de pastura</h2>
       <p>Supervisa este dispositivo con la aplicación visible. Puedes usar el límite guardado sin conexión.</p>
@@ -110,7 +110,8 @@ export function Geofence({ pasture }: { pasture?: Selection }) {
       <details className="herd-editor" onToggle={event => setMap(event.currentTarget.open)}>
         <summary>Ver límite y ubicación en el mapa</summary>
         {map && <Suspense fallback={<p role="status">Cargando mapa…</p>}>
-          <TerritoryMap geometry={fence.pasture.geometry} location={location} />
+          <TerritoryMap geometry={fence.pasture.geometry} location={location} eventPoint={eventPoint} />
+          {eventPoint && <p>El marcador ocre ubica la lectura del último cambio registrado en esta supervisión.</p>}
         </Suspense>}
       </details>
       <details className="herd-editor">
@@ -121,6 +122,7 @@ export function Geofence({ pasture }: { pasture?: Selection }) {
           <p><time dateTime={new Date(event.at).toISOString()}>{date.format(event.at)}</time>
             {event.after && ' · ' + side[event.after]}</p>
           {event.evidence?.length && <p>{event.evidence.length === 3 ? 'Tres lecturas consecutivas durante al menos 10 segundos.' : 'Nueva referencia.'}
+            {' '}Última lectura {date.format(event.evidence.at(-1)!.acquiredAt)}.
             {' '}Precisión de {Math.min(...event.evidence.map(item => item.accuracy))} a {Math.max(...event.evidence.map(item => item.accuracy))} m.</p>}
         </li>)}</ol>
         {fence.events.length > 8 && <button className="button" onClick={() => setExpanded(!expanded)}>
