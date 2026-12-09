@@ -1,3 +1,4 @@
+import { errorText, message } from '../../i18n/runtime'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { LocalDraftControls } from '../../app/local-drafts'
 import { useState, type FormEvent } from 'react'
@@ -67,8 +68,8 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
     return points.map((point) => point.join(', ')).join('\n')
   })
   const [preview, setPreview] = useState<Geometry>()
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [error, setError] = useState<Error>()
+  const [notice, setNotice] = useState<Error>()
   const [reviewing, setReviewing] = useState(false)
   const save = useDomainWrite((receipt) => saved((receipt as Entry).id))
   const geometry = current?.geometry
@@ -78,11 +79,11 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!archive && !validName(name)) { setError('Escribe un nombre de 1 a 120 caracteres imprimibles.'); return }
-    setError('')
+    if (!archive && !validName(name)) { setError(message('herds.realTerritory.error1')); return }
+    setError(undefined)
     if (replaceGeometry && !preview && !archive) {
       try { setPreview(parseGeometry(kind, coordinates)) }
-      catch (err) { setError((err as Error).message) }
+      catch (err) { setError(err as Error) }
       return
     }
     const path = pathFor(kind === 'pastures' ? 'zones' : 'routes')
@@ -102,7 +103,7 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
     setReviewing(true)
     const fresh = current ? await refresh() : undefined
     setReviewing(false)
-    if (current && !fresh) { setError('Vuelve a intentar consultar el registro vigente.'); return }
+    if (current && !fresh) { setError(message('herds.realTerritory.error2')); return }
     if (fresh) {
       setVersion(fresh.version)
       const latest = fresh.geometry
@@ -112,7 +113,7 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
       }
     }
     save.review()
-    setNotice('Revisa el detalle vigente y tu borrador antes de confirmar.')
+    setNotice(message('herds.realTerritory.notice1'))
   }
 
   return <form className="herd-form herd-editor" onSubmit={submit}>
@@ -145,8 +146,8 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
       </fieldset>
       {preview && <section aria-label={t('herds.realTerritory.previsualizacionDeGeometria')}><GeometryView geometry={preview} /></section>}
     </>}
-    {notice && <p role="status">{notice}</p>}
-    {error && <p role="alert" id="territory-write-error">{error}</p>}
+    {notice && <p role="status">{errorText(notice, t)}</p>}
+    {error && <p role="alert" id="territory-write-error">{errorText(error, t)}</p>}
     {save.error && <p role="alert">{domainFailure(save.error, t)}</p>}
     <div className="herd-form-actions">
       <button type="button" className="button" disabled={save.isPending || reviewing} onClick={close}>{t('herds.realTerritory.cancelar')}</button>
@@ -167,7 +168,7 @@ export default function RealTerritory({ kind }: { kind: TerritoryKind }) {
   const id = params.get('registro')
   const [cursor, setCursor] = useState<string | null>(null)
   const [action, setAction] = useState<'new' | 'edit' | 'archive'>()
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<Error>()
   const list = usePage<Territory>(collection, cursor)
   const detail = useQuery({
     queryKey: ['domain', collection, 'detail', id],
@@ -184,18 +185,18 @@ export default function RealTerritory({ kind }: { kind: TerritoryKind }) {
       return next
     })
     setAction(undefined)
-    setNotice('')
+    setNotice(undefined)
   }
 
   return <><section className="herd-panel" aria-labelledby="real-territory-heading">
     <header className="herd-panel-header">
       <div><h2 id="real-territory-heading">{title}</h2>
         <p>{kind === 'pastures' ? t('herds.realTerritory.limitesDeUsoPastoralDeclarados') : t('herds.realTerritory.trazosManualesDeCaminosDeclarados')}</p></div>
-      {!id && !action && <button className="button herd-primary" onClick={() => { setNotice(''); setAction('new') }}>
+      {!id && !action && <button className="button herd-primary" onClick={() => { setNotice(undefined); setAction('new') }}>
         {kind === 'pastures' ? t('herds.realTerritory.registrarPastura') : t('herds.realTerritory.registrarRecorrido')}
       </button>}
     </header>
-    {notice && <p role="status" className="herd-notice">{notice}</p>}
+    {notice && <p role="status" className="herd-notice">{errorText(notice, t)}</p>}
     {id && !action && <button className="button" onClick={() => select()}>{t('herds.realTerritory.volverAlListado')}</button>}
     {id && !uuidV4.test(id) ? <p role="alert">{t('herds.realTerritory.elIdentificadorTerritorialEsInvalido')}</p> : <>
       {query.isPending && action !== 'new' && <p role="status">{t('herds.realTerritory.cargandoTerritorio')}</p>}
@@ -215,7 +216,7 @@ export default function RealTerritory({ kind }: { kind: TerritoryKind }) {
     {action && (action === 'new' || current) && <TerritoryEditor key={id ?? 'new'} kind={kind}
       current={action === 'new' ? undefined : current} archive={action === 'archive'}
       refresh={async () => { const result = await detail.refetch(); return result.isSuccess ? result.data : undefined }}
-      close={() => setAction(undefined)} saved={(savedId) => { select(savedId); setCursor(null); setNotice('Registro guardado.') }} />}
+      close={() => setAction(undefined)} saved={(savedId) => { select(savedId); setCursor(null); setNotice(message('herds.realTerritory.notice2')) }} />}
     {!id && !action && list.data && <>
       {!list.data[collection]?.length && <p>{t('herds.realTerritory.aunNoHayRegistrosEn')}</p>}
       <ul className="herd-list">{list.data[collection]?.map((entry) => <li key={entry.id}>

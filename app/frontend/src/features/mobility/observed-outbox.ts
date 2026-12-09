@@ -1,3 +1,4 @@
+import { message } from '../../i18n/runtime'
 import { ApiError, domainUrl, request } from '../../api/http'
 import { localTransaction } from '../../app/local-db'
 import { classify, exclusive, OutboxError } from '../../app/outbox'
@@ -23,7 +24,7 @@ export const observedOperation = (id: string) => localTransaction<ObservedOperat
 const persist = (op: ObservedOperation) => localTransaction('outbox', 'readwrite', store => store.put(op))
 const fix = async (id: string, selection: ObservedConsent) => {
   const session = await getSession(id)
-  if (!session) throw new OutboxError('El recorrido local ya no está disponible.')
+  if (!session) throw new OutboxError(message('mobility.observedError.missing'))
   const bytes = new TextEncoder().encode(serializeObservedV1(session, await sessionPoints(id), selection))
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
   return { bytes, sha256: Array.from(hash, byte => byte.toString(16).padStart(2, '0')).join('') }
@@ -41,8 +42,8 @@ export const prepareObserved = (id: string, selection: ObservedConsent) => exclu
 export const removeLocalObserved = (id: string) => exclusive(async () => {
   const op = await observedOperation(id)
   if (op && ['sending', 'uncertain'].includes(op.state))
-    throw new OutboxError('Concilia el envío antes de eliminar el recorrido local.')
-  if (op?.state === 'pending') throw new OutboxError('Cancela la preparación antes de eliminar el recorrido local.')
+    throw new OutboxError(message('mobility.observedError.reconcile'))
+  if (op?.state === 'pending') throw new OutboxError(message('mobility.observedError.cancelFirst'))
   await discardSession(id)
 })
 
@@ -52,43 +53,45 @@ export const cancelObserved = (id: string) => exclusive(async () => {
     await localTransaction('outbox', 'readwrite', store => store.delete(key(id)))
 })
 
-export const sendObserved = (id: string, signal: AbortSignal, progress: (text: string) => void) => exclusive(async () => {
+export type UploadProgress = 'mobility.observedSync.verifyRoute' | 'mobility.observedSync.compress' | 'mobility.observedSync.upload'
+
+export const sendObserved = (id: string, signal: AbortSignal, progress: (text: UploadProgress) => void) => exclusive(async () => {
   const op = await observedOperation(id)
   if (!op || !['pending', 'sending', 'uncertain'].includes(op.state)) return
-  if (op.retryAt && op.retryAt > Date.now()) throw new OutboxError('Espera unos segundos antes de reintentar.')
-  progress('Verificando el recorrido…')
+  if (op.retryAt && op.retryAt > Date.now()) throw new OutboxError(message('mobility.observedError.retry'))
+  progress('mobility.observedSync.verifyRoute')
   const { bytes, sha256 } = await fix(id, op.selection)
   if (op.serializer !== observedSerializerVersion || sha256 !== op.sha256) {
     await persist({ ...op, state: op.attempts ? 'uncertain' : 'failed', failure: { code: 'local_hash_changed' } })
-    throw new OutboxError(op.attempts
-      ? 'La huella local cambió tras un intento. Conserva el recorrido mientras revisas su estado en el servidor.'
-      : 'La huella local cambió. Revisa el recorrido y confirma una nueva intención.')
+    throw new OutboxError(message(op.attempts
+      ? 'mobility.observedError.changedSent'
+      : 'mobility.observedError.changedLocal'))
   }
   let body = new Blob([bytes], { type: 'application/json' })
   let gzip = false
   if (typeof CompressionStream !== 'undefined') {
-    progress('Comprimiendo el recorrido…')
+    progress('mobility.observedSync.compress')
     const compressed = await new Response(body.stream().pipeThrough(new CompressionStream('gzip'))).blob()
     if (compressed.size <= 768 * 1024) {
       body = compressed
       gzip = true
     }
   }
-  if (body.size > 3 * 1024 * 1024) throw new OutboxError('El recorrido supera el límite de envío.')
+  if (body.size > 3 * 1024 * 1024) throw new OutboxError(message('mobility.observedError.size'))
   signal.throwIfAborted()
   const sending = { ...op, state: 'sending' as const, attempts: op.attempts + 1, retryAt: undefined }
   await persist(sending)
-  progress('Enviando y esperando el recibo…')
+  progress('mobility.observedSync.upload')
   let receipt: ObservedReceipt
   try {
     receipt = await request<ObservedReceipt>(observedPath, { urlFor: domainUrl, signal, upload: { body, gzip } })
     if (receipt.id !== id || receipt.sha256 !== sha256 || receipt.version !== '1' ||
       typeof receipt.confirmed_at !== 'string' || !receipt.confirmed_at.endsWith('Z') || !Number.isFinite(Date.parse(receipt.confirmed_at)))
-      throw new ApiError('response', 'El recibo no coincide con el recorrido.')
+      throw new ApiError('response', message('mobility.observedError.receipt'))
   } catch (error) {
     const result = classify(error, sending.attempts)
     await persist({ ...sending, ...result })
-    if (result.state === 'uncertain') throw new OutboxError('Falta confirmar el resultado. Reintenta para recuperar el recibo.')
+    if (result.state === 'uncertain') throw new OutboxError(message('mobility.observedError.uncertain'))
     throw error
   }
   await persist({ ...sending, state: 'confirmed', failure: undefined, receipt })
@@ -108,7 +111,7 @@ export const deleteObserved = (id: string, signal: AbortSignal) => exclusive(asy
       urlFor: domainUrl, method: 'DELETE', signal,
     })
     if (receipt.id !== id || typeof receipt.deleted_at !== 'string' || !Number.isFinite(Date.parse(receipt.deleted_at)))
-      throw new ApiError('response', 'Falta confirmar la eliminación.')
+      throw new ApiError('response', message('mobility.observedError.deleteReceipt'))
     await localTransaction('outbox', 'readwrite', store => store.delete(deletion.id))
   } catch (error) {
     if (error instanceof ApiError && error.status === 404)

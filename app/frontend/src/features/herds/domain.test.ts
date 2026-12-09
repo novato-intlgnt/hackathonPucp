@@ -20,8 +20,8 @@ afterAll(() => {
 })
 
 it('valida límites y conserva la distinción entre cantidad desconocida y cero', () => {
-  expect(validateDraft({ name: '  ', count: '1e3' })).toEqual({ name: expect.any(String), count: expect.any(String) })
-  expect(validateDraft({ name: 'a'.repeat(121), count: '2147483648' })).toEqual({ name: expect.any(String), count: expect.any(String) })
+  expect(validateDraft({ name: '  ', count: '1e3' })).toEqual({ name: expect.any(Error), count: expect.any(Error) })
+  expect(validateDraft({ name: 'a'.repeat(121), count: '2147483648' })).toEqual({ name: expect.any(Error), count: expect.any(Error) })
   expect(validateDraft({ name: 'Rebaño 🐑', count: '2147483647' })).toEqual({ name: undefined, count: undefined })
   expect(registration({ name: ' Ladera ', count: '' })).toMatchObject({ name: 'Ladera', head_count: null })
   expect(registration({ name: 'Ladera', count: '0' })).toMatchObject({ head_count: 0 })

@@ -1,3 +1,4 @@
+import { errorText } from '../../i18n/runtime'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { limaFormatter, peruvianNumber, type Message } from '../../i18n/runtime'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -17,7 +18,7 @@ const labels = { active: 'mobility.session.active', paused: 'mobility.session.pa
   interrupted: 'mobility.session.interrupted', finished: 'mobility.session.finished', saved: 'mobility.session.saved' } as const
 const errors = { 1: 'mobility.status.denied', 2: 'mobility.status.failed', 3: 'mobility.status.timeout' } as const
 type Status = Extract<Message, `mobility.status.${string}`>
-type Notice = { key: Extract<Message, `mobility.notice.${string}`> | Status } | { detail: string }
+type Notice = { key: Extract<Message, `mobility.notice.${string}`> | Status } | { detail: Error }
 const date = limaFormatter({ dateStyle: 'short', timeStyle: 'medium',})
 const decimal = peruvianNumber({ maximumFractionDigits: 1 })
 const minutes = (ms: number) => decimal.format(ms / 60_000)
@@ -25,7 +26,7 @@ const whole = peruvianNumber({ maximumFractionDigits: 0 })
 const plural = new Intl.PluralRules('es-PE')
 
 function storageError(error: unknown): Notice {
-  if (error instanceof LocalDatabaseBlocked || error instanceof OutboxError) return { detail: error.message }
+  if (error instanceof LocalDatabaseBlocked || error instanceof OutboxError) return { detail: error }
   return { key: error instanceof DOMException && error.name === 'QuotaExceededError' ? 'mobility.notice.quota' : 'mobility.notice.storage' }
 }
 
@@ -241,7 +242,7 @@ export default function Mobility() {
     </div>
     <p role="status">{t(status)}{stale ? ' ' + t('mobility.mobility.posicionAntigua') : location?.quality === 'uncertain' ? ' ' + t('mobility.mobility.precisionInsuficienteParaElRecorrido') : ''}</p>
     {location && <p>{t('mobility.mobility.radioDePrecisionEstimado')}{' '}{Math.round(location.accuracy)}{' '}{t('mobility.mobility.m')}{' '}{date.format(location.acquiredAt)}{' '}{t('mobility.mobility.lima')}{' '}{' '}{location.coordinates[1].toFixed(5)}, {location.coordinates[0].toFixed(5)}</p>}
-    {notice && <p role="alert" className="herd-notice">{'key' in notice ? t(notice.key) : notice.detail}</p>}
+    {notice && <p role="alert" className="herd-notice">{'key' in notice ? t(notice.key) : errorText(notice.detail, t)}</p>}
     {(location || samples.length > 0) && <Suspense fallback={<p role="status">{t('mobility.mobility.cargandoMapa')}</p>}>
       <p>{t('mobility.mobility.vistaSinMapaBaseMuestra')}</p>
       <MobilityMap point={location} segments={model.segments} target={target} />

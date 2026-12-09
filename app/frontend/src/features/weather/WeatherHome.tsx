@@ -1,3 +1,4 @@
+import { errorText } from '../../i18n/runtime'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { ArrowUpRight, CalendarDays, CircleAlert, Clock3, Droplets, FlaskConical, Map, MapPin, Sprout, Thermometer, Wind } from 'lucide-react'
@@ -35,7 +36,7 @@ export function QueryError({ error, retry }: { error: Error; retry: () => void }
   const { t } = useLocale()
   const title = t(error instanceof ApiError && error.kind === 'network' ? 'weather.interrupted'
     : error instanceof ApiError && error.kind === 'pending' ? 'weather.pending' : 'weather.loadError')
-  return <Feedback title={title} detail={error.message} retry={retry} />
+  return <Feedback title={title} detail={errorText(error, t)} retry={retry} />
 }
 
 export function WeatherMetrics({ fields }: { fields: Fields }) {

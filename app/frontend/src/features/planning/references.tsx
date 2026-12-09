@@ -51,11 +51,11 @@ function Choice<T extends Herd | Territory>({ collection, label, items, value, c
         <option value="">{reason ? t('planning.references.sinRecorrido') : t('planning.references.eligeUnaOpcion')}</option>
         {value && !items.some((item) => item.id === value.id) && <option value={value.id}>{selected?.name ?? t('planning.references.seleccionActual')}</option>}
         {items.map((item) => <option key={item.id} value={item.id}>{item.name}{reason?.(item) ? t('planning.references.vinculoIncompatible') : ''}
-          {'head_count' in item ? ' · ' + (item.head_count === null ? 'cantidad desconocida' : item.head_count + ' cabezas') : ''}</option>)}
+          {'head_count' in item ? ' · ' + (item.head_count === null ? t('planning.references.unknownCount') : t(item.head_count === 1 ? 'planning.references.headOne' : 'planning.references.headOther', { count: item.head_count })) : ''}</option>)}
       </select>
     </label>
     {load.isPending && <p role="status">{t('planning.references.cargandoOpciones')}</p>}
-    {Boolean(load.error) && <><p role="alert">{planningError(load.error)}</p><button type="button" className="button" onClick={() => void refresh()}>{t('planning.references.recargarOpciones')}</button></>}
+    {Boolean(load.error) && <><p role="alert">{planningError(load.error, t)}</p><button type="button" className="button" onClick={() => void refresh()}>{t('planning.references.recargarOpciones')}</button></>}
     {!load.isPending && !load.error && !items.length && <p>{t('planning.references.noHayRegistrosActivosEn')}</p>}
     {value && <><p>{t('planning.references.revisionElegida')}{' '}{value.version}</p>
       {current && reason?.(current) && <p role="alert">{reason(current)}</p>}
@@ -68,7 +68,7 @@ function Choice<T extends Herd | Territory>({ collection, label, items, value, c
         } catch (failure) { setError(failure) }
         finally { setConsulting(false) }
       }}>{t('planning.references.consultarRevisionVigente')}</button>
-      {Boolean(error) && <p role="alert">{planningError(error)}</p>}
+      {Boolean(error) && <p role="alert">{planningError(error, t)}</p>}
       {review && <div aria-live="polite"><p>{review.name}{' '}{t('planning.references.revision')}{' '}{review.version} · {review.archived_at ? t('planning.references.archivado') : t('planning.references.activo')}</p>
         {reason?.(review) && <p>{reason(review)}</p>}
         {!review.archived_at && !reason?.(review) && <button type="button" className="button" onClick={() => {
@@ -111,7 +111,7 @@ export function TerritoryChoice({ collection, value, change, herd, zone }: {
   })
   const reason = collection === 'routes' ? (item: Territory) =>
     (item.herd_id && item.herd_id !== herd) || (item.zone_id && item.zone_id !== zone)
-      ? 'Este recorrido está vinculado a otro rebaño o pastura. Revisa las referencias antes de evaluar.' : undefined : undefined
+      ? t('planning.references.incompatibleRoute') : undefined : undefined
   return <div><Choice collection={collection} label={reason ? t('planning.references.recorridoOpcional') : t('planning.references.pastura')} items={load.data?.[collection] ?? []}
     value={value} load={load} reason={reason} change={(item) => change(item && { id: item.id, version: item.version })} />
     {collection === 'zones' && load.isSuccess && !load.data.zones?.length && !cursor && <Link to="/rebano/pasturas">{t('planning.references.irAPasturas')}</Link>}

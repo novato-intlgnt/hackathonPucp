@@ -1,3 +1,4 @@
+import { errorText, message } from '../../i18n/runtime'
 import { queryOptions } from '@tanstack/react-query'
 import { translator } from '../../i18n/runtime'
 import { ApiError, domainUrl, request } from '../../api/http'
@@ -14,7 +15,7 @@ function territoryMatches(value: Evaluation['results'][number]['territories']['z
 }
 
 function unexpected(): never {
-  throw new ApiError('response', 'El servicio devolvió una evaluación inesperada.')
+  throw new ApiError('response', message('planning.response.evaluation'))
 }
 
 function checked(evaluation: Evaluation | undefined, id: string, snapshot?: string) {
@@ -100,5 +101,5 @@ export function planningError(error: unknown, t = spanish) {
   if (error.status === 422) return t('planning.error.invalid')
   if (error.kind === 'network') return t('planning.error.network')
   if (error.kind === 'timeout') return t('planning.error.timeout')
-  return error.message
+  return errorText(error, t)
 }

@@ -55,3 +55,18 @@ export function pendingCount(t: ReturnType<typeof translator>, count: number) {
     count: integer.format(count),
   })
 }
+
+class LocalizedError extends Error {
+  constructor(readonly render: (t: ReturnType<typeof translator>) => string) {
+    super(render(translator('es-PE')))
+  }
+}
+
+export function message<K extends Message>(key: K, ...args: Arguments<K>): Error {
+  return new LocalizedError(t => t(key, ...args))
+}
+
+export function errorText(error: Error, t: ReturnType<typeof translator>): string {
+  return error.cause instanceof LocalizedError ? error.cause.render(t)
+    : error instanceof LocalizedError ? error.render(t) : error.message
+}

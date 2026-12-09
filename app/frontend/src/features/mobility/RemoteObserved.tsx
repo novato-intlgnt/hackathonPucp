@@ -1,3 +1,4 @@
+import { errorText, message } from '../../i18n/runtime'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { domainUrl, request } from '../../api/http'
@@ -19,8 +20,8 @@ export default function RemoteObserved({ localIds }: { localIds: string[] }) {
   const [selected, setSelected] = useState<Summary>()
   const [segments, setSegments] = useState<Position['coordinates'][][]>()
   const [remove, setRemove] = useState(false)
-  const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
+  const [notice, setNotice] = useState<'mobility.remoteObserved.deleted'>()
+  const [error, setError] = useState<Error>()
   const [deletions, setDeletions] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const current = useRef<AbortController>(null)
@@ -28,7 +29,7 @@ export default function RemoteObserved({ localIds }: { localIds: string[] }) {
     let alive = true
     void pendingObservedDeletions().then(rows => {
       if (alive) setDeletions(rows.map(row => row.identity))
-    }).catch(() => { if (alive) setError('No se pudieron consultar las eliminaciones pendientes.') })
+    }).catch(() => { if (alive) setError(message('mobility.remoteObserved.deletionsError')) })
     return () => { alive = false; current.current?.abort() }
   }, [])
 
@@ -36,10 +37,10 @@ export default function RemoteObserved({ localIds }: { localIds: string[] }) {
     if (current.current) return
     const controller = new AbortController()
     current.current = controller
-    setBusy(true); setError(''); setNotice('')
+    setBusy(true); setError(undefined); setNotice(undefined)
     try { await action(controller.signal) }
     catch (failure) {
-      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'No se completó la consulta.')
+      if (!controller.signal.aborted) setError(failure instanceof Error ? failure : message('mobility.remoteObserved.queryError'))
     } finally { current.current = null; setBusy(false) }
   }
 
@@ -60,7 +61,7 @@ export default function RemoteObserved({ localIds }: { localIds: string[] }) {
         })
         if (result.session.id !== session.id || result.positions.length > 500 ||
           (result.next_offset !== null && (result.next_offset <= offset || result.next_offset >= 6000)))
-          throw new Error('La página recibida no corresponde al recorrido.')
+          throw message('mobility.remoteObserved.pageMismatch')
         for (const point of result.positions) {
           const line = lines.get(point.segment_id)
           if (line) line.push(point.coordinates)
@@ -78,7 +79,7 @@ export default function RemoteObserved({ localIds }: { localIds: string[] }) {
       finally { setDeletions((await pendingObservedDeletions()).map(row => row.identity)) }
       setPage(value => value && ({ ...value, sessions: value.sessions.filter(item => item.id !== id) }))
       setSelected(undefined); setSegments(undefined); setRemove(false)
-      setNotice('Eliminado del servidor. Si existe una copia en este dispositivo, permanece disponible.')
+      setNotice('mobility.remoteObserved.deleted')
     })
   }
 
@@ -86,11 +87,11 @@ export default function RemoteObserved({ localIds }: { localIds: string[] }) {
     <h3>{t('mobility.remoteObserved.recorridosConfirmadosPorElServidor')}</h3>
     <button className="button" disabled={busy} onClick={() => list()}>{page ? t('mobility.remoteObserved.actualizarLista') : t('mobility.remoteObserved.consultarServidor')}</button>
     {busy && <p role="status">{t('mobility.remoteObserved.consultandoElServidor')}</p>}
-    {error && <p role="alert">{error}{remove ? t('mobility.remoteObserved.repiteLaEliminacionParaRecuperar') : ''}</p>}
+    {error && <p role="alert">{errorText(error, t)}{remove ? t('mobility.remoteObserved.repiteLaEliminacionParaRecuperar') : ''}</p>}
     {deletions.map(id => <p key={id}>{t('mobility.remoteObserved.faltaConfirmarLaEliminacionDe')}{' '}{id}.{' '}
       <button className="button" disabled={busy} onClick={() => deleteRemote(id)}>{t('mobility.remoteObserved.reintentarEliminacion')}</button>
     </p>)}
-    {notice && <p role="status">{notice}</p>}
+    {notice && <p role="status">{t(notice)}</p>}
     {page && <ul className="herd-list">{page.sessions.map(session => <li key={session.id}>
       <button className="herd-row" disabled={busy} onClick={() => detail(session)}>
         {new Date(session.started_at).toLocaleString('es-PE', { timeZone: 'America/Lima' })}{' '}{t('mobility.remoteObserved.lima')}{' '}{session.position_count}{' '}{t('mobility.remoteObserved.puntos')}{' '}{localIds.includes(session.id) && t('mobility.remoteObserved.tambienGuardadoEnEsteDispositivo')}

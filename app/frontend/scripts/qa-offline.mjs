@@ -205,6 +205,8 @@ try {
       }
       await navigate('/mapa')
       await until(() => run('document.querySelector(".leaflet-control-zoom-in")?.title.startsWith("［")'), 'zoom localizado')
+      await until(() => run(`[...document.querySelectorAll('option')].some(option => option.value === 'RH' && option.textContent.startsWith('［'))`), 'opciones de capas localizadas')
+      assert.equal(await run(`document.querySelector('.leaflet-control-zoom-in').getAttribute('aria-label').startsWith('［')`), true)
       await run('void (window.f055Map = document.querySelector(".leaflet-container"))')
       const { targetId } = await send('Target.createTarget', { url: base + '/ajustes', background: true })
       const tab = await connect(targetId)
@@ -213,6 +215,7 @@ try {
         select.value = 'es-PE'
         select.dispatchEvent(new Event('change', { bubbles: true }))`, tab)
       await until(() => run('document.querySelector(".leaflet-control-zoom-in")?.title === "Acercar"'), 'zoom tras cambio de idioma')
+      await until(() => run(`[...document.querySelectorAll('option')].some(option => option.value === 'RH' && option.textContent === 'Humedad relativa')`), 'opciones de capas tras cambio de idioma')
       assert.equal(await run('window.f055Map === document.querySelector(".leaflet-container")'), true, 'Leaflet conserva su instancia')
       await send('Target.closeTarget', { targetId })
       console.log(JSON.stringify({ layouts, leafletPreserved: true }))
@@ -562,6 +565,11 @@ try {
       await button('Evaluar alternativa')
       await until(() => run('Boolean(document.querySelector("#plan-results"))'), 'evaluación real')
       await run('document.querySelector("#plan-results").parentElement.querySelector("input[type=radio]")?.click()')
+      await keepStateChangingLanguage(`({
+        result: document.querySelector('#plan-results').parentElement.innerText,
+        choice: document.querySelector('#plan-results').parentElement.querySelector('input:checked')?.value,
+        references: [...document.querySelectorAll('.plan-alternative select')].map(field => field.value),
+      })`)
       await run(`window.fetchBeforePlanLoss = fetch
         window.fetch = async (input, options) => {
           const response = await window.fetchBeforePlanLoss(input, options)
@@ -851,7 +859,7 @@ try {
     }
     console.log('Perfil y capturas sintéticas:', profile)
   }
-  if (mobility) await verifyMobility({ send, run, navigate, button, until, saveShot, base, relay, connect, restartObservedBrowser: () => restartBrowser('-observed'), restartObservedDomain, preserveV2: !sync })
+  if (mobility) await verifyMobility({ send, run, navigate, button, until, saveShot, base, relay, connect, keepStateChangingLanguage, restartObservedBrowser: () => restartBrowser('-observed'), restartObservedDomain, preserveV2: !sync })
   console.log('Chrome verificó manifest, caché pública, navegación offline y recuperación y borrado explícitos.')
   }
 } finally {

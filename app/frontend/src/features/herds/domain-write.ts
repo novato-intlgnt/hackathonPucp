@@ -1,3 +1,4 @@
+import { errorText } from '../../i18n/runtime'
 ﻿import { OutboxError, submitOperation } from '../../app/outbox'
 import { translator } from '../../i18n/runtime'
 import { useRef } from 'react'
@@ -56,7 +57,7 @@ export function useDomainWrite(onSaved: (result: unknown) => void) {
 const spanish = translator('es-PE')
 
 export function domainFailure(error: unknown, t = spanish) {
-  if (error instanceof OutboxError) return error.message
+  if (error instanceof OutboxError) return errorText(error, t)
   if (error instanceof ApiError) {
     switch (error.code) {
       case 'revision_conflict': return t('herds.error.revision')

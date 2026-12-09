@@ -1,3 +1,4 @@
+import { message } from '../../i18n/runtime'
 import { useQuery } from '@tanstack/react-query'
 import { domainUrl, request } from '../../api/http'
 
@@ -25,9 +26,9 @@ export function validName(name: string) {
 
 export function validateDraft({ name, count }: Draft) {
   return {
-    name: validName(name) ? undefined : 'Escribe un nombre de 1 a 120 caracteres imprimibles.',
+    name: validName(name) ? undefined : message('herds.validation.name'),
     count: count === '' || (/^\d+$/.test(count) && Number(count) <= maxCount)
-      ? undefined : 'Ingresa un número entero entre 0 y 2 147 483 647.',
+      ? undefined : message('herds.validation.count'),
   }
 }
 

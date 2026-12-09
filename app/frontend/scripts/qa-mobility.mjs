@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-export async function verifyMobility({ send, run, navigate, button, until, saveShot, base, relay, connect, restartObservedBrowser, restartObservedDomain, preserveV2 }) {
+export async function verifyMobility({ send, run, navigate, button, until, saveShot, base, relay, connect, keepStateChangingLanguage, restartObservedBrowser, restartObservedDomain, preserveV2 }) {
   // Synthetic observations never resolve a physical device position.
   const provider = `(() => {
     let listener, rejectWatch;
@@ -222,6 +222,7 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
     await saveShot('i04-respuesta-incierta')
     const initial = relay.receipt()
     assert.match(initial.sha256, /^[a-f0-9]{64}$/)
+    await keepStateChangingLanguage(`document.querySelector('section[aria-label="Sincronización del recorrido observado"]').innerText`)
     const remote = await fetch(base + '/domain-api/v1/observed-routes').then(reply => reply.json())
     assert.equal(remote.sessions.filter(session => session.id === initial.id).length, 1)
     await restartObservedDomain()
@@ -252,6 +253,7 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
       return true;
     })()`), 'detalle remoto')
     await until(() => run('document.querySelectorAll(".leaflet-overlay-pane path").length >= 2'), 'tramos remotos')
+    await keepStateChangingLanguage(`[...document.querySelectorAll('.leaflet-overlay-pane path')].map(path => path.getAttribute('d'))`)
     await saveShot('i04-recuperado-2d')
     if (process.env.I04_TERRAIN === '1') {
       await button('Relieve 3D')

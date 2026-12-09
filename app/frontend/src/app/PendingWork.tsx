@@ -1,3 +1,4 @@
+import { errorText } from '../i18n/runtime'
 import { limaFormatter, pendingCount, type Message } from '../i18n/runtime'
 import { useLocale } from '../i18n/LocaleProvider'
 import { useEffect, useRef, useState } from 'react'
@@ -31,7 +32,7 @@ export function PendingWork() {
   const client = useQueryClient()
   const [items, setItems] = useState<Operation[]>()
   const [message, setMessage] = useState<'sync.reviewed' | 'sync.cancelled' | 'sync.confirmed'>()
-  const [error, setError] = useState<{ key: 'sync.storageError' | 'sync.reviewError' | 'sync.sendError' | 'sync.refreshError' } | { detail: string }>()
+  const [error, setError] = useState<{ key: 'sync.storageError' | 'sync.reviewError' | 'sync.sendError' | 'sync.refreshError' } | { detail: Error }>()
   const [busy, setBusy] = useState<string>()
   const [review, setReview] = useState<{ id: string; herd: Herd }>()
   const running = useRef(false)
@@ -66,7 +67,7 @@ export function PendingWork() {
         setMessage('sync.confirmed')
       }
     } catch (failure) {
-      setError(failure instanceof OutboxError ? { detail: failure.message }
+      setError(failure instanceof OutboxError ? { detail: failure }
         : { key: action === 'review' ? 'sync.reviewError' : 'sync.sendError' })
     } finally {
       try { await load() } catch { setError({ key: 'sync.refreshError' }) }
@@ -80,7 +81,7 @@ export function PendingWork() {
     <p>{t('app.pendingWork.lasOperacionesQuedanEnEste')}</p>
     {items && <p>{pendingCount(t, items.filter((item) => !['confirmed', 'cancelled'].includes(item.state)).length)}</p>}
     <p role="status">{message && t(message)}</p>
-    {error && <p role="alert">{'key' in error ? t(error.key) : error.detail}</p>}
+    {error && <p role="alert">{'key' in error ? t(error.key) : errorText(error.detail, t)}</p>}
     <button type="button" className="button" onClick={() => {
       setError(undefined)
       void load().catch(() => setError({ key: 'sync.storageError' }))
@@ -98,7 +99,7 @@ export function PendingWork() {
         <p>{t(busy === item.id && retry ? 'app.pendingWork.procesandoSolicitud' : reason ? states.blocked : states[item.state])}</p>
         {uncertain && <p>{t('app.pendingWork.elServicioPodriaHaberGuardado')}</p>}
         {failure && Object.hasOwn(reasons, failure) && <p>{t(reasons[failure as keyof typeof reasons])}</p>}
-        {reason && <p>{reason}</p>}
+        {reason && <p>{errorText(reason, t)}</p>}
         {item.retryAt && item.retryAt > Date.now() && <p>{t('app.pendingWork.proximoIntentoDesdeLas')}{' '}{date.format(item.retryAt)}.</p>}
         {item.state === 'confirmed' && item.kind === 'plan' && <Link to={'/planificador/' + item.identity}>{t('app.pendingWork.abrirPlanConfirmado')}</Link>}
         {item.state === 'confirmed' && item.kind === 'herd' && <Link to={'/rebano/' + item.identity}>{t('app.pendingWork.abrirRebanoConfirmado')}</Link>}

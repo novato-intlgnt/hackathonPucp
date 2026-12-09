@@ -1,3 +1,4 @@
+import { errorText, message } from '../../i18n/runtime'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { limaFormatter } from '../../i18n/runtime'
 import { useState, type FormEvent } from 'react'
@@ -27,8 +28,8 @@ export function HerdManagement({ herd, refresh, reviewRecord }: { herd: Herd; re
     : '')
   const [version, setVersion] = useState(herd.version)
   const [cursor, setCursor] = useState<string | null>(null)
-  const [notice, setNotice] = useState('')
-  const [error, setError] = useState('')
+  const [notice, setNotice] = useState<Error>()
+  const [error, setError] = useState<Error>()
   const [reviewing, setReviewing] = useState(false)
   const path = '/v1/herds/' + herd.id
   const history = useQuery({
@@ -40,7 +41,7 @@ export function HerdManagement({ herd, refresh, reviewRecord }: { herd: Herd; re
   const save = useDomainWrite(() => {
     setAction(undefined)
     setCursor(null)
-    setNotice('Registro guardado.')
+    setNotice(message('herds.herdManagement.notice1'))
   })
 
   function start(next: Action) {
@@ -48,22 +49,22 @@ export function HerdManagement({ herd, refresh, reviewRecord }: { herd: Herd; re
     setObserved('')
     setVersion(herd.version)
     setAction(next)
-    setError('')
-    setNotice('')
+    setError(undefined)
+    setNotice(undefined)
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const validation = validateDraft({ name: action === 'name' ? value : herd.name, count: action === 'count' ? value : '' })
-    const invalid = action === 'name' ? validation.name : action === 'count' ? validation.count || (!value && 'Ingresa el total observado.')
-      : action === 'observation' && (!value.trim() || [...value.trim()].length > 1000) && 'Escribe una observación de 1 a 1 000 caracteres.'
+    const invalid = action === 'name' ? validation.name : action === 'count' ? validation.count || (!value && message('herds.validation.requiredCount'))
+      : action === 'observation' && (!value.trim() || [...value.trim()].length > 1000) && message('herds.validation.observation')
     if (invalid) { setError(invalid); return }
     const moment = new Date(observed + '-05:00')
     if ((action === 'count' || action === 'observation') && (!/^\d{4}-/.test(observed) || !Number.isFinite(moment.getTime()))) {
-      setError('Ingresa una fecha y hora observadas válidas.')
+      setError(message('herds.herdManagement.error1'))
       return
     }
-    setError('')
+    setError(undefined)
     save.send(() => {
       if (action === 'name' || action === 'archive') {
         return { path, method: 'PUT', body: changesFor(version, action === 'name' ? { name: value.trim() } : { archived: true }) }
@@ -78,15 +79,15 @@ export function HerdManagement({ herd, refresh, reviewRecord }: { herd: Herd; re
     setReviewing(true)
     const current = await refresh()
     setReviewing(false)
-    if (!current) { setError('Vuelve a intentar consultar el registro vigente.'); return }
+    if (!current) { setError(message('herds.herdManagement.error2')); return }
     setVersion(current.version)
-    setError('')
+    setError(undefined)
     save.review()
-    setNotice('Registro actualizado. Revisa tu borrador antes de confirmar.')
+    setNotice(message('herds.herdManagement.notice2'))
   }
 
   return <>
-    {notice && <p role="status" className="herd-notice">{notice}</p>}
+    {notice && <p role="status" className="herd-notice">{errorText(notice, t)}</p>}
     {!herd.archived_at && !action && <div className="herd-form-actions">{(Object.keys(labels) as Action[]).map((key) =>
       <button key={key} className="button" onClick={() => start(key)}>{labels[key]}</button>)}</div>}
     {action && <form className="herd-form" onSubmit={submit}>
@@ -99,7 +100,7 @@ export function HerdManagement({ herd, refresh, reviewRecord }: { herd: Herd; re
         </label>}
       {(action === 'count' || action === 'observation') && <label>{t('herds.herdManagement.fechaYHoraObservadasLima')}{' '}<input required type="datetime-local" value={observed} readOnly={save.locked} onChange={(e) => setObserved(e.target.value)} />
       </label>}
-      {error && <p role="alert" id="herd-manage-error">{error}</p>}
+      {error && <p role="alert" id="herd-manage-error">{errorText(error, t)}</p>}
       {save.error && <p role="alert">{domainFailure(save.error, t)} <Link to="/ajustes#trabajo-pendiente">{t('herds.herdManagement.trabajoPendiente')}</Link></p>}
       {herd.archived_at && <p role="status">{t('herds.herdManagement.esteRebanoYaEstaArchivado')}</p>}
       <div className="herd-form-actions">

@@ -1,3 +1,4 @@
+import { errorText, message } from '../../i18n/runtime'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { limaFormatter } from '../../i18n/runtime'
 import { OutboxError, submitOperation } from '../../app/outbox'
@@ -24,12 +25,13 @@ function useFixture() {
   return mocksEnabled ? new URLSearchParams(search).get('ganaderia') ?? '' : ''
 }
 
-function countText(count: number | null) {
-  return count === null ? 'Cantidad desconocida' : count.toLocaleString('es-PE') + ' animales'
+function countText(count: number | null, t: ReturnType<typeof useLocale>['t']) {
+  return count === null ? t('herds.count.unknown')
+    : t(count === 1 ? 'herds.count.animalOne' : 'herds.count.animalOther', { count: count.toLocaleString('es-PE') })
 }
 
 function failureText(error: unknown, t: ReturnType<typeof useLocale>['t']) {
-  if (error instanceof OutboxError) return error.message
+  if (error instanceof OutboxError) return errorText(error, t)
   if (error instanceof ApiError) {
     if (error.code === 'id_conflict') return t('herds.error.registrationIdentity')
     if (error.kind === 'network' || error.kind === 'timeout') return t('herds.error.registrationNetwork')
@@ -63,7 +65,7 @@ function HerdList() {
     {!!query.data?.herds.length && <ul className="herd-list">
       {query.data.herds.map((herd) => <li key={herd.id}>
         <Link to={{ pathname: herd.id, search }} className="herd-row">
-          <span><strong>{herd.name}</strong><span>{countText(herd.head_count)}</span></span>
+          <span><strong>{herd.name}</strong><span>{countText(herd.head_count, t)}</span></span>
           <ChevronRight size={20} aria-hidden="true" />
         </Link>
       </li>)}
@@ -100,7 +102,7 @@ function HerdDetail() {
         <button className="button" onClick={() => void query.refetch()}>{t('herds.herdWorkspace.volverAIntentar')}</button>
       </div>}
       {herd && <dl className="herd-facts">
-        <div><dt>{t('herds.herdWorkspace.cantidad')}</dt><dd>{countText(herd.head_count)}</dd></div>
+        <div><dt>{t('herds.herdWorkspace.cantidad')}</dt><dd>{countText(herd.head_count, t)}</dd></div>
         <div><dt>{t('herds.herdWorkspace.estado')}</dt><dd>{herd.archived_at ? t('herds.herdWorkspace.archivado') : t('herds.herdWorkspace.activo')}</dd></div>
         <div><dt>{t('herds.herdWorkspace.registro')}</dt><dd><time dateTime={herd.created_at}>{limaFormatter({ dateStyle: 'long',}).format(new Date(herd.created_at))}</time></dd></div>
       </dl>}
@@ -116,7 +118,7 @@ function HerdForm() {
   const activeRef = useRef(active)
   activeRef.current = active
   const [checked, setChecked] = useState(false)
-  const [localError, setLocalError] = useState('')
+  const [localError, setLocalError] = useState<Error>()
   const [queued, setQueued] = useState(false)
   const attempt = useRef<HerdCreate>(undefined)
   const busy = useRef(false)
@@ -159,10 +161,10 @@ function HerdForm() {
       return
     }
     if (!attempt.current && !globalThis.crypto?.randomUUID) {
-      setLocalError('Abre la aplicación en localhost o HTTPS para generar el identificador del rebaño.')
+      setLocalError(message('herds.herdWorkspace.localError1'))
       return
     }
-    setLocalError('')
+    setLocalError(undefined)
     const payload = registration(draft, conflict ? undefined : attempt.current)
     attempt.current = payload
     busy.current = true
@@ -187,15 +189,15 @@ function HerdForm() {
       <input id="herd-name" name="name" required value={draft.name} readOnly={locked}
         aria-invalid={checked && !!errors.name} aria-describedby={checked && errors.name ? 'herd-name-error' : undefined}
         onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-      {checked && errors.name && <p role="alert" id="herd-name-error" className="herd-field-error">{errors.name}</p>}
+      {checked && errors.name && <p role="alert" id="herd-name-error" className="herd-field-error">{errorText(errors.name, t)}</p>}
       <label htmlFor="herd-count">{t('herds.herdWorkspace.cantidadDeAnimales')}{' '}<span>{t('herds.herdWorkspace.opcional')}</span></label>
       <input id="herd-count" name="head_count" inputMode="numeric" value={draft.count} readOnly={locked}
         aria-invalid={checked && !!errors.count} aria-describedby={checked && errors.count ? 'herd-count-help herd-count-error' : 'herd-count-help'}
         onChange={(event) => setDraft({ ...draft, count: event.target.value })} />
       <p id="herd-count-help">{t('herds.herdWorkspace.dejalaEnBlancoSiNo')}</p>
-      {checked && errors.count && <p role="alert" id="herd-count-error" className="herd-field-error">{errors.count}</p>}
+      {checked && errors.count && <p role="alert" id="herd-count-error" className="herd-field-error">{errorText(errors.count, t)}</p>}
       {(mutation.error || localError) && <div className="herd-notice herd-field-error" role="alert">
-        {localError || failureText(mutation.error, t)}
+        {localError ? errorText(localError, t) : failureText(mutation.error, t)}
         {locked && !mutation.isPending && <p>{t('herds.herdWorkspace.conservamosTusDatosParaRepetir')}</p>}
       </div>}
       {!mocksEnabled && (queued || locked) && <p role="status">{queued && t('herds.herdWorkspace.registroGuardadoEnEsteDispositivo')}{t('herds.herdWorkspace.consultaElRegistroEn')}{' '}<Link to="/ajustes#trabajo-pendiente">{t('herds.herdWorkspace.trabajoPendiente')}</Link>.</p>}

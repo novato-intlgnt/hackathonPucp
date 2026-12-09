@@ -1,27 +1,31 @@
 import { useLocale } from '../../i18n/LocaleProvider'
+import type { Message, translator } from '../../i18n/runtime'
 import type { Constraint, Criterion, Metric, Preference } from './contracts'
 import type { Draft } from './draft'
 
-export const scopes = { zone: 'Pastura', route: 'Recorrido' } as const
-export const metrics: Record<Metric, { label: string; unit: string }> = {
-  temperature_c: { label: 'Temperatura', unit: '°C' },
-  relative_humidity_pct: { label: 'Humedad relativa', unit: '%' },
-  wind_speed_m_s: { label: 'Velocidad del viento', unit: 'm/s' },
+type ChoiceLabel = Extract<Message, `planning.choice.${string}`>
+
+export const scopes = { zone: 'planning.choice.zone', route: 'planning.choice.route' } as const
+export const metrics: Record<Metric, { label: ChoiceLabel; unit: string }> = {
+  temperature_c: { label: 'planning.choice.temperature_c', unit: '°C' },
+  relative_humidity_pct: { label: 'planning.choice.relative_humidity_pct', unit: '%' },
+  wind_speed_m_s: { label: 'planning.choice.wind_speed_m_s', unit: 'm/s' },
 }
-export const statistics = { min: 'Mínimo', max: 'Máximo', mean: 'Media', std: 'Desviación' }
-export const direction = { minimize: 'Preferir valores menores', maximize: 'Preferir valores mayores' }
-export const operator = { at_most: 'Como máximo', at_least: 'Como mínimo' }
+export const statistics = { min: 'planning.choice.min', max: 'planning.choice.max', mean: 'planning.choice.mean', std: 'planning.choice.std' } as const
+export const direction = { minimize: 'planning.choice.minimize', maximize: 'planning.choice.maximize' } as const
+export const operator = { at_most: 'planning.choice.at_most', at_least: 'planning.choice.at_least' } as const
 const initialCriterion: Criterion = { scope: 'zone', metric: 'temperature_c', statistic: 'mean' }
 
-export function criterionLabel({ scope, metric, statistic }: Criterion) {
-  return scopes[scope] + ' · ' + metrics[metric].label + ' · ' + statistics[statistic].toLowerCase()
+export function criterionLabel({ scope, metric, statistic }: Criterion, t: ReturnType<typeof translator>) {
+  return t(scopes[scope]) + ' · ' + t(metrics[metric].label) + ' · ' + t(statistics[statistic]).toLowerCase()
 }
 
 function Select<T extends string>({ label, value, choices, update }: {
-  label: string; value: T; choices: Record<T, string>; update: (value: T) => void
+  label: string; value: T; choices: Record<T, ChoiceLabel>; update: (value: T) => void
 }) {
+  const { t } = useLocale()
   return <label>{label}<select value={value} onChange={(event) => update(event.target.value as T)}>
-    {Object.entries<string>(choices).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+    {Object.entries<ChoiceLabel>(choices).map(([key, name]) => <option key={key} value={key}>{t(name)}</option>)}
   </select></label>
 }
 

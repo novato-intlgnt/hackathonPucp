@@ -1,3 +1,4 @@
+import { message } from '../../i18n/runtime'
 import type { LonLat } from '../../api/contracts'
 
 export type TerritoryKind = 'pastures' | 'routes'
@@ -17,23 +18,23 @@ export function intersects(a: LonLat, b: LonLat, c: LonLat, d: LonLat) {
 
 export function parseGeometry(kind: TerritoryKind, value: string): Polygon | Line {
   const rows = value.trim().split(/\r?\n/)
-  if (rows.length > 100) throw new Error('Usa hasta 100 vértices en este prototipo.')
+  if (rows.length > 100) throw message('herds.geometry.rule1')
   const positions = rows.map((row, i): LonLat => {
     const parts = row.split(',').map((part) => part.trim())
     const [lon, lat] = parts.map(Number)
     if (parts.length !== 2 || !parts.every((part) => /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(part))
       || Math.abs(lon) > 180 || Math.abs(lat) > 90) {
-      throw new Error('Revisa la longitud y la latitud del vértice ' + (i + 1) + '.')
+      throw message('herds.geometry.coordinate', { index: i + 1 })
     }
     return [lon, lat]
   })
   if (kind === 'pastures' && positions.length > 1 && same(positions[0], positions[positions.length - 1])) positions.pop()
   const minimum = kind === 'pastures' ? 3 : 2
-  if (positions.length < minimum) throw new Error('Ingresa al menos ' + minimum + ' vértices.')
+  if (positions.length < minimum) throw message('herds.geometry.minimum', { minimum })
   const ring = kind === 'pastures' ? [...positions, positions[0]] : positions
   for (let i = 0; i < ring.length - 1; i++) {
-    if (same(ring[i], ring[i + 1])) throw new Error('Quita los vértices consecutivos repetidos.')
-    if (Math.abs(ring[i][0] - ring[i + 1][0]) >= 180) throw new Error('Este prototipo admite trazos locales.')
+    if (same(ring[i], ring[i + 1])) throw message('herds.geometry.rule2')
+    if (Math.abs(ring[i][0] - ring[i + 1][0]) >= 180) throw message('herds.geometry.rule3')
   }
   if (kind === 'routes') return { type: 'LineString', coordinates: positions }
 
@@ -41,14 +42,14 @@ export function parseGeometry(kind: TerritoryKind, value: string): Polygon | Lin
   for (let i = 0; i < positions.length; i++) {
     const previous = positions[(i + positions.length - 1) % positions.length]
     if (onSegment(previous, ring[i], ring[i + 1]) || onSegment(ring[i], ring[i + 1], previous)) {
-      throw new Error('El límite se superpone sobre sí mismo.')
+      throw message('herds.geometry.rule4')
     }
     for (let j = i + 2; j < positions.length; j++) {
       if (i === 0 && j === positions.length - 1) continue
-      if (intersects(ring[i], ring[i + 1], ring[j], ring[j + 1])) throw new Error('Los lados de la pastura se cruzan.')
+      if (intersects(ring[i], ring[i + 1], ring[j], ring[j + 1])) throw message('herds.geometry.rule5')
     }
   }
   const orientation = positions.reduce((sum, point, i) => sum + cross(positions[0], point, ring[i + 1]), 0)
-  if (orientation === 0) throw new Error('La pastura debe encerrar una superficie.')
+  if (orientation === 0) throw message('herds.geometry.rule6')
   return { type: 'Polygon', coordinates: [orientation > 0 ? ring : ring.reverse()] }
 }

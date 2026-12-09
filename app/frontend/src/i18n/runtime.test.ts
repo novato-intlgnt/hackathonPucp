@@ -1,8 +1,13 @@
 ﻿import { describe, expect, it } from 'vitest'
-import { documentLanguage, limaFormatter, pendingCount, preference, translator } from './runtime'
+import { documentLanguage, errorText, limaFormatter, message, pendingCount, preference, translator } from './runtime'
 import { es } from './es-PE'
 
 describe('localización', () => {
+  it('presenta una validación existente en el idioma activo y conserva los parámetros', () => {
+    const error = message('planning.validation.limit', { index: 2 })
+    expect(errorText(error, translator('quz-PE'))).toBe(error.message)
+    expect(errorText(error, translator('es-XA'))).toMatch(/^［.* 2\./)
+  })
   it('conserva el idioma del texto de fallback y rechaza preferencias antiguas', () => {
     expect(preference('quz-PE')).toBe('quz-PE')
     expect(preference('quy-PE')).toBe('es-PE')

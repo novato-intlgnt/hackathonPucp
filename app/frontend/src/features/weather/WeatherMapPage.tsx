@@ -102,7 +102,7 @@ function Viewer({ frames, fixture, copy }: {
           <button className="button" disabled={index === frames.length - 1} onClick={() => choose(index + 1)} aria-label={t('weather.weatherMapPage.siguiente')} title={t('weather.weatherMapPage.siguiente')}><ArrowRight size={20} aria-hidden="true" /></button>
         </div>
         <label>{t('weather.weatherMapPage.capa')}<select value={variable} onChange={(event) => setVariable(event.target.value as WeatherLayer)}>
-          {Object.entries(scales).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
+          {Object.entries(scales).map(([key, value]) => <option key={key} value={key}>{t(value.name)}</option>)}
         </select></label>
       </div>
       {forecast.mode === 'historical' && <p className="map-context">
@@ -115,7 +115,7 @@ function Viewer({ frames, fixture, copy }: {
       {grid.isError && <QueryError error={grid.error} retry={() => void grid.refetch()} />}
       {grid.isPending && <p role="status">{t('weather.weatherMapPage.cargandoGrillaMeteorologica')}</p>}
       {data && <div className="map-legend">
-        <h2>{scale.name} ({scale.unit})</h2>
+        <h2>{t(scale.name)} ({scale.unit})</h2>
         <ul aria-label={t('weather.weatherMapPage.escalaYValoresFaltantes')}>
           {scale.colors.map((color, i) => <li key={color}><span style={{ background: color }} aria-hidden="true" />
             {i === 0 ? '< ' + scale.thresholds[0]
@@ -165,12 +165,12 @@ function SavedGrid({ copy }: { copy: HistoricalGrid }) {
   return <>
     <p>{t('weather.weatherMapPage.grillaHistoricaDel')}{' '}{limaDate(copy.validAt)}{' '}{t('weather.weatherMapPage.lima2')}{' '}{copy.forecast.model} · {copy.forecast.source}.</p>
     <label>{t('weather.weatherMapPage.capa')}<select value={variable} onChange={(event) => setVariable(event.target.value as WeatherLayer)}>
-      {Object.entries(scales).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
+      {Object.entries(scales).map(([key, value]) => <option key={key} value={key}>{t(value.name)}</option>)}
     </select></label>
     <GeoMap center={samplePoint} bounds={centerCoverage(copy.grid)} showTiles={false}>
       <WeatherLayers grid={copy.grid} variable={variable} />
     </GeoMap>
-    <p>{scale.name} ({scale.unit}) · {copy.grid.shape.join(' × ')}{' '}{t('weather.weatherMapPage.celdas2')}</p>
+    <p>{t(scale.name)} ({scale.unit}) · {copy.grid.shape.join(' × ')}{' '}{t('weather.weatherMapPage.celdas2')}</p>
     <div className="map-legend"><ul aria-label={t('weather.weatherMapPage.escalaYValoresFaltantes')}>
       {scale.colors.map((color, index) => <li key={color}><span style={{ background: color }} aria-hidden="true" />
         {index === 0 ? '< ' + scale.thresholds[0]

@@ -67,7 +67,7 @@ for (const source of program.getSourceFiles()) {
       expression(node.initializer && ts.isJsxExpression(node.initializer) ? node.initializer.expression : node.initializer)
     }
     if (ts.isJsxExpression(node) && !ts.isJsxAttribute(node.parent)) expression(node.expression)
-    if (!ts.isCallExpression(node) || !node.arguments.length || node.expression.getText(source) !== 't') return
+    if (!ts.isCallExpression(node) || !node.arguments.length || !['t', 'message'].includes(node.expression.getText(source))) return
     const argument = checker.getTypeAtLocation(node.arguments[0])
     for (const type of argument.isUnion() ? argument.types : [argument]) {
       if (!type.isStringLiteral()) continue

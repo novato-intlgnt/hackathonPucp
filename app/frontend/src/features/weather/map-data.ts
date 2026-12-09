@@ -1,11 +1,12 @@
+import { message } from '../../i18n/runtime'
 import type { Bbox, Forecast, Grid, LonLat, Variable } from '../../api/contracts'
 import { ApiError } from '../../api/http'
 
 export const scales = {
-  T: { name: 'Temperatura', unit: '°C', thresholds: [0, 5, 10, 15, 20], colors: ['#38266e', '#355a9c', '#4b94b3', '#e4cc79', '#db813d', '#a43a29'] },
-  RH: { name: 'Humedad relativa', unit: '%', thresholds: [20, 40, 60, 80], colors: ['#f1e5a2', '#a8cc97', '#5baf9f', '#287c91', '#21466b'] },
-  wind: { name: 'Rapidez del viento', unit: 'm/s', thresholds: [2, 5, 8, 12], colors: ['#f0e7d6', '#cab7d8', '#a185b9', '#795398', '#4d2868'] },
-}
+  T: { name: 'weather.scale.temperature', unit: '°C', thresholds: [0, 5, 10, 15, 20], colors: ['#38266e', '#355a9c', '#4b94b3', '#e4cc79', '#db813d', '#a43a29'] },
+  RH: { name: 'weather.scale.humidity', unit: '%', thresholds: [20, 40, 60, 80], colors: ['#f1e5a2', '#a8cc97', '#5baf9f', '#287c91', '#21466b'] },
+  wind: { name: 'weather.scale.wind', unit: 'm/s', thresholds: [2, 5, 8, 12], colors: ['#f0e7d6', '#cab7d8', '#a185b9', '#795398', '#4d2868'] },
+} as const
 export type WeatherLayer = keyof typeof scales
 export const missingColor = '#777b77'
 export const worldBounds: Bbox = [-180, -90, 180, 90]
@@ -15,7 +16,7 @@ export function validateGrid(grid: Grid, id: string, hour: string, bbox: Bbox, v
   const axis = (values: number[], min: number, max: number) => Array.isArray(values)
     && values.every((value, i) => Number.isFinite(value) && value >= min && value <= max
       && (i === 0 || value > values[i - 1]))
-  const fail = () => { throw new ApiError('response', 'La grilla tiene coordenadas, orientación o valores incompatibles.') }
+  const fail = () => { throw new ApiError('response', message('weather.response.gridValidation')) }
   if (grid.forecast_id !== id || grid.valid_at !== hour || !axis(grid.lon, bbox[0], bbox[2])
     || !axis(grid.lat, bbox[1], bbox[3]) || !Array.isArray(grid.shape) || grid.shape.length !== 2
     || grid.shape[0] !== grid.lat.length || grid.shape[1] !== grid.lon.length) fail()

@@ -25,9 +25,9 @@ describe('Outbox', () => {
   it('blocks missing, circular and unconfirmed dependencies', () => {
     const parent = prepare({ kind: 'herd', body: herd() })
     const child = prepare({ kind: 'herd', body: herd(), dependencies: [parent.id] })
-    expect(dependencyProblem(child, [child])).toMatch(/Falta/)
-    expect(dependencyProblem(child, [parent, child])).toMatch(/Primero/)
-    expect(dependencyProblem(child, [{ ...parent, dependencies: [child.id] }, child])).toMatch(/ciclo/)
+    expect(dependencyProblem(child, [child])?.message).toMatch(/Falta/)
+    expect(dependencyProblem(child, [parent, child])?.message).toMatch(/Primero/)
+    expect(dependencyProblem(child, [{ ...parent, dependencies: [child.id] }, child])?.message).toMatch(/ciclo/)
     expect(dependencyProblem(child, [{ ...parent, state: 'confirmed' }, child])).toBeUndefined()
   })
 

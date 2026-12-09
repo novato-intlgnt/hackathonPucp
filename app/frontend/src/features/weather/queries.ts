@@ -1,3 +1,4 @@
+import { message } from '../../i18n/runtime'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ApiError, mocksEnabled, request } from '../../api/http'
 import type { Bbox, Catalog, Grid, LonLat, Mode, Point, TimeRange, Variable } from '../../api/contracts'
@@ -31,7 +32,7 @@ export const weatherQueries = {
           || forecast.units?.U !== 'm/s' || forecast.units?.V !== 'm/s'
           || !Array.isArray(forecast.warnings) || forecast.warnings.some((warning) => typeof warning !== 'string'),
       )) {
-        throw new ApiError('response', 'El catálogo meteorológico no coincide con el modo solicitado.')
+        throw new ApiError('response', message('weather.response.catalog'))
       }
       return catalog
     },
@@ -44,7 +45,7 @@ export const weatherQueries = {
         query: { lon, lat, ...time }, signal, fixture,
       })
       if (point.forecast_id !== id || !Array.isArray(point.series)) {
-        throw new ApiError('response', 'La consulta por punto no coincide con el bloque solicitado.')
+        throw new ApiError('response', message('weather.response.point'))
       }
       return point
     },

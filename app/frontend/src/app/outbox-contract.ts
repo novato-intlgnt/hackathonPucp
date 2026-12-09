@@ -1,3 +1,4 @@
+import { message } from '../i18n/runtime'
 ﻿import { maxCount, uuidV4, validName } from '../features/herds/domain'
 
 export type Kind = 'herd' | 'count' | 'observation' | 'pasture' | 'plan'
@@ -92,10 +93,10 @@ export function dependencyProblem(op: Operation, operations: Operation[]) {
   const byId = new Map(operations.map((item) => [item.id, item]))
   const visiting = new Set<string>()
   const checked = new Set<string>()
-  function check(id: string): string | undefined {
-    if (visiting.has(id)) return 'Las dependencias forman un ciclo.'
+  function check(id: string): Error | undefined {
+    if (visiting.has(id)) return message('sync.dependency.cycle')
     const item = byId.get(id)
-    if (!item) return 'Falta una operación requerida.'
+    if (!item) return message('sync.dependency.missing')
     if (checked.has(id)) return
     visiting.add(id)
     for (const dependency of item.dependencies) {
@@ -106,5 +107,5 @@ export function dependencyProblem(op: Operation, operations: Operation[]) {
     checked.add(id)
   }
   return check(op.id) ?? (op.dependencies.some((id) => byId.get(id)?.state !== 'confirmed')
-    ? 'Primero confirma las operaciones requeridas.' : undefined)
+    ? message('sync.dependency.confirm') : undefined)
 }

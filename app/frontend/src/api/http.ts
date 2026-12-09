@@ -1,3 +1,4 @@
+import { message } from '../i18n/runtime'
 export const mocksEnabled = import.meta.env.VITE_ENABLE_MOCKS === 'true'
 
 type ErrorKind = 'http' | 'network' | 'timeout' | 'response' | 'pending'
@@ -13,8 +14,8 @@ type RequestOptions = {
 }
 
 export class ApiError extends Error {
-  constructor(readonly kind: ErrorKind, message: string, readonly status?: number, readonly code?: string, readonly retryAfter?: string | null) {
-    super(message)
+  constructor(readonly kind: ErrorKind, detail: string | Error, readonly status?: number, readonly code?: string, readonly retryAfter?: string | null) {
+    super(typeof detail === 'string' ? detail : detail.message, { cause: detail })
     this.name = 'ApiError'
   }
 }
@@ -48,7 +49,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       body: options.upload?.body ?? bodyText,
     })
     if (response.status === 202) {
-      throw new ApiError('pending', 'El pronóstico todavía se está preparando.', 202)
+      throw new ApiError('pending', message('api.error.pending'), 202)
     }
     const body: unknown = await response.json().catch((error: unknown) => {
       if (signal.aborted) throw error
@@ -61,14 +62,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
         response.status, typeof failure?.code === 'string' ? failure.code : undefined, response.headers.get('Retry-After'))
     }
     if (body === null || typeof body !== 'object') {
-      throw new ApiError('response', 'El servicio devolvió una respuesta ilegible.')
+      throw new ApiError('response', message('api.error.unreadable'))
     }
     return body as T
   } catch (error) {
     if (options.signal?.aborted) throw options.signal.reason
-    if (timeout.signal.aborted) throw new ApiError('timeout', 'La consulta tardó demasiado.')
+    if (timeout.signal.aborted) throw new ApiError('timeout', message('api.error.timeout'))
     if (error instanceof ApiError) throw error
-    throw new ApiError('network', 'No se pudo establecer conexión con el servicio.')
+    throw new ApiError('network', message('api.error.network'))
   } finally {
     clearTimeout(timer)
   }

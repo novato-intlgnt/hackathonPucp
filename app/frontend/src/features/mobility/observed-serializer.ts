@@ -1,3 +1,4 @@
+import { message } from '../../i18n/runtime'
 ﻿import type { Sample } from './position'
 import type { Session } from './storage'
 
@@ -12,14 +13,14 @@ export const observedSerializerVersion = 1
 
 export function serializeObservedV1(session: Session, samples: Sample[], selection: ObservedConsent) {
   if (session.state !== 'saved' || session.finishedAt === undefined || !samples.length || samples.length > 6000 || selection.consent !== true) {
-    throw new Error('Guarda un recorrido con posiciones y confirma el consentimiento.')
+    throw message('mobility.observedError.consent')
   }
   const segments: { id: string; positions: ReturnType<typeof observedPosition>[] }[] = []
   let previous: Sample | undefined
   for (const sample of samples) {
     if (sample.sessionId !== session.sessionId || (previous &&
       (Math.trunc(sample.acquiredAt) <= Math.trunc(previous.acquiredAt) || sample.receivedAt < previous.receivedAt || sample.segment < previous.segment))) {
-      throw new Error('Revisa el orden y la identidad de las posiciones del recorrido.')
+      throw message('mobility.observedError.positions')
     }
     // The first position provides a stable UUID in the separate segment namespace.
     if (previous?.segment !== sample.segment) segments.push({ id: sample.id, positions: [] })

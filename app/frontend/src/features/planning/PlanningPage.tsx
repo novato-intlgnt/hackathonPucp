@@ -1,3 +1,4 @@
+import { errorText, message } from '../../i18n/runtime'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { OutboxError, submitOperation } from '../../app/outbox'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -139,7 +140,7 @@ function Planner() {
   const [selected, setSelected] = useState('')
   const [active, setActive] = useState(false)
   const [cancelled, setCancelled] = useState(false)
-  const [error, setError] = useState<{ detail: string } | { failure: unknown }>()
+  const [error, setError] = useState<{ detail: Error } | { failure: unknown }>()
   const [receipt, setReceipt] = useState<SavedPlan>()
   const [changedAtSave, setChangedAtSave] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -159,7 +160,7 @@ function Planner() {
   const write = useMutation({ mutationFn: async (body: PlanRequest) => {
     if (mocksEnabled) return savePlan(body, fixture)
     const plan = await submitOperation<SavedPlan>({ kind: 'plan', body })
-    if (!plan) throw new OutboxError('Consulta el plan en Trabajo pendiente.')
+    if (!plan) throw new OutboxError(message('planning.validation.missingPlan'))
     return plan
   }, retry: false, networkMode: 'always' })
 
@@ -171,7 +172,7 @@ function Planner() {
     try {
       const alternatives = buildAlternatives(drafts, preferences)
       if (alternatives.some((option) => !hours.includes(option.from) || !hours.includes(option.to))) {
-        throw new Error('Elige los extremos de cada ventana en el catálogo vigente.')
+        throw message('planning.validation.currentWindow')
       }
       if (evaluationOperation.current?.key !== key) {
         evaluationOperation.current = { key, body: {
@@ -179,7 +180,7 @@ function Planner() {
         } }
       }
     } catch (failure) {
-      setError({ detail: (failure as Error).message })
+      setError({ detail: failure as Error })
       return
     }
     const operation = new AbortController()
@@ -225,7 +226,7 @@ function Planner() {
       }, { replace: true })
       saveOperation.current = undefined
     } catch (failure) {
-      setError(failure instanceof OutboxError ? { detail: failure.message } : { failure })
+      setError(failure instanceof OutboxError ? { detail: failure } : { failure })
       if (failure instanceof ApiError && failure.status && [404, 409, 422].includes(failure.status)) {
         saveOperation.current = undefined
         setEvaluation(undefined)
@@ -289,7 +290,7 @@ function Planner() {
       {active && <div className="plan-actions"><p role="status">{t('planning.planningPage.evaluandoAlternativas')}</p>
         <button type="button" className="button" onClick={() => running.current?.abort()}>{t('planning.planningPage.cancelarEvaluacion')}</button></div>}
       {cancelled && <p role="status">{t('planning.planningPage.evaluacionCanceladaPuedesRepetirLa')}</p>}
-      {error && <p id="plan-error" tabIndex={-1} ref={issue} role="alert">{'detail' in error ? error.detail : planningError(error.failure, t)}</p>}
+      {error && <p id="plan-error" tabIndex={-1} ref={issue} role="alert">{'detail' in error ? errorText(error.detail, t) : planningError(error.failure, t)}</p>}
     </form>
     {stale && <p role="status">{t('planning.planningPage.elBorradorCambioEvaluaDe')}</p>}
     {evaluation && !stale && !receipt && <section className="surface plan-editor" aria-labelledby="plan-results">

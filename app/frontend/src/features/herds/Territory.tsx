@@ -1,3 +1,4 @@
+import { errorText, message } from '../../i18n/runtime'
 import { useLocale } from '../../i18n/LocaleProvider'
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
@@ -60,8 +61,8 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
   const [name, setName] = useState('')
   const [coordinates, setCoordinates] = useState('')
   const [preview, setPreview] = useState<Geometry>()
-  const [errors, setErrors] = useState<{ name?: string; coordinates?: string }>({})
-  const [notice, setNotice] = useState('')
+  const [errors, setErrors] = useState<{ name?: Error; coordinates?: Error }>({})
+  const [notice, setNotice] = useState<Error>()
   const editor = useRef<HTMLFormElement>(null)
   const detail = useRef<HTMLHeadingElement>(null)
 
@@ -73,10 +74,10 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
   function inspect(event: FormEvent) {
     event.preventDefault()
     const next: typeof errors = {}
-    if (!validName(name)) next.name = 'Escribe un nombre de 1 a 120 caracteres imprimibles.'
+    if (!validName(name)) next.name = message('herds.territory.invalidName')
     let geometry: Geometry | undefined
     try { geometry = parseGeometry(kind, coordinates) }
-    catch (error) { next.coordinates = (error as Error).message }
+    catch (error) { next.coordinates = error as Error }
     setErrors(next)
     setPreview(next.name ? undefined : geometry)
     if (next.name || next.coordinates) editor.current?.querySelector<HTMLInputElement>(next.name ? '#territory-name' : '#territory-coordinates')?.focus()
@@ -85,12 +86,12 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
   function confirm() {
     if (!preview) return
     const id = globalThis.crypto?.randomUUID?.()
-    if (!id) { setNotice('Abre la aplicación en localhost o HTTPS para guardar el ejemplo.'); return }
+    if (!id) { setNotice(message('herds.territory.notice1')); return }
     const record = newRecord(id, name.trim(), preview)
     testRecords[kind] = [...testRecords[kind], record]
     setSelected(record)
     setEditing(false)
-    setNotice('Ejemplo guardado en esta sesión.')
+    setNotice(message('herds.territory.notice2'))
   }
 
   function start() {
@@ -99,7 +100,7 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
     setCoordinates('')
     setPreview(undefined)
     setErrors({})
-    setNotice('')
+    setNotice(undefined)
     setEditing(true)
   }
 
@@ -113,26 +114,26 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
     <>
       <p className="herd-notice">{t('herds.territory.prototipoConGeometriasSinteticasLos')}</p>
       <p className="herd-context">{pasture ? t('herds.territory.elLimiteRepresentaUsoPastoral') : t('herds.territory.recorridoManualDeLaSimulacion')}</p>
-      {notice && <p role="status" className="herd-notice">{notice}</p>}
+      {notice && <p role="status" className="herd-notice">{errorText(notice, t)}</p>}
       {editing ? <form ref={editor} className="herd-form herd-editor" onSubmit={inspect} noValidate>
         <h3>{action}</h3>
         <label htmlFor="territory-name">{t('herds.territory.nombre')}{' '}<span>{t('herds.territory.obligatorio')}</span></label>
         <input id="territory-name" value={name} required aria-invalid={!!errors.name}
           aria-describedby={errors.name ? 'territory-name-error' : undefined} onChange={(event) => { setName(event.target.value); setPreview(undefined) }} />
-        {errors.name && <p role="alert" id="territory-name-error" className="herd-field-error">{errors.name}</p>}
+        {errors.name && <p role="alert" id="territory-name-error" className="herd-field-error">{errorText(errors.name, t)}</p>}
         <label htmlFor="territory-coordinates">{t('herds.territory.vertices')}{' '}<span>{t('herds.territory.obligatorio')}</span></label>
         <textarea id="territory-coordinates" rows={5} required value={coordinates} aria-invalid={!!errors.coordinates}
           aria-describedby={errors.coordinates ? 'territory-help territory-coordinates-error' : 'territory-help'}
           onChange={(event) => { setCoordinates(event.target.value); setPreview(undefined) }} />
         <p id="territory-help">{t('herds.territory.escribeLongitudLatitudEnGrados')}{' '}{pasture ? t('herds.territory.alMenos3CerramosEl') : t('herds.territory.alMenos2')}</p>
-        {errors.coordinates && <p role="alert" id="territory-coordinates-error" className="herd-field-error">{errors.coordinates}</p>}
+        {errors.coordinates && <p role="alert" id="territory-coordinates-error" className="herd-field-error">{errorText(errors.coordinates, t)}</p>}
         <div className="herd-form-actions">
           <button type="button" className="button" onClick={() => {
             setCoordinates(synthetic[kind].coordinates)
             setPreview(undefined)
             setErrors({})
           }}>{t('herds.territory.cargarCoordenadasDeEjemplo')}</button>
-          <button type="button" className="button" onClick={() => { setEditing(false); setNotice('Edición cancelada.') }}>{t('herds.territory.cancelar')}</button>
+          <button type="button" className="button" onClick={() => { setEditing(false); setNotice(message('herds.territory.notice3')) }}>{t('herds.territory.cancelar')}</button>
           <button className="button herd-primary">{t('herds.territory.revisarTrazo')}</button>
         </div>
         {preview && <section aria-label={t('herds.territory.previsualizacionDeGeometria')}>
@@ -141,7 +142,7 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
           <button type="button" className="button herd-primary" onClick={confirm}>{t('herds.territory.guardarEjemplo')}</button>
         </section>}
       </form> : selected ? <section className="herd-editor" aria-label={t('herds.territory.detalleTerritorial')}>
-        <button className="button" onClick={() => { setSelected(undefined); setNotice('') }}>{t('herds.territory.volverAlListado')}</button>
+        <button className="button" onClick={() => { setSelected(undefined); setNotice(undefined) }}>{t('herds.territory.volverAlListado')}</button>
         <h3 ref={detail} tabIndex={-1}>{selected.name}</h3>
         <GeometryView geometry={selected.geometry} />
       </section> : <ul className="herd-list">
