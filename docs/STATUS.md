@@ -25,3 +25,5 @@ I03 incorporó el historial paginado y verificó recuperación tras reinicio sin
 F05.3 superó el cierre técnico local de movilidad con replay y servicios de dominio. La validación GPS en campo queda pendiente. [Evidencia](product/frontend/phases/F05_3_gps.md)
 
 I04 implementa sincronización explícita y recuperación de recorridos observados en la rama local de integración. La aceptación y consolidación siguen pendientes. [Evidencia I04](product/phases/I04_mobility_integration.md)
+
+I04 completa la validación técnica local con cortes reales de conexión, reinicios, recuperación de 6.000 puntos y concurrencia acotada. La validación de campo sigue pendiente. [Cierre I04](product/phases/I04_mobility_integration.md)

@@ -56,3 +56,5 @@ F05.1 integró shell PWA, borradores y copias explícitas. F05.2 integró Outbox
 La caída de Internet puede dejar disponible el backend loopback. La caída del backend habilita solo el contenido retenido de manera explícita. Un backend disponible puede carecer del snapshot solicitado y seguir devolviendo evaluaciones históricas guardadas. Probar los tres estados por separado.
 
 I04 integra sincronización y consulta de recorridos observados de forma local. Las pruebas de fallo y carga pendientes condicionan su consolidación. F05.4 sigue pendiente de autorización de inicio. [Evidencia I04](phases/I04_mobility_integration.md)
+
+I04 supera las comprobaciones técnicas locales en Windows. F05.4 mantiene el alcance propuesto sin iniciar. F06 conserva la preparación topográfica offline como opción condicionada por permisos de derivados y cuota.

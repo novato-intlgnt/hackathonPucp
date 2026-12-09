@@ -1,6 +1,6 @@
 # I04 · Integración de movilidad y relieve
 
-Estado parcial en `integration/i04`. La consolidación en develop queda pendiente de la aceptación técnica.
+Validación técnica local completada en Windows. Las limitaciones de despliegue y de compatibilidad se detallan al final.
 
 ## Integración local
 
@@ -44,7 +44,7 @@ Estado parcial en `integration/i04`. La consolidación en develop queda pendient
 
 A 6.000 posiciones, la subida directa controlada al backend tomó 23,853 s a 128 kbps, 5,962 s a 512 kbps y 1,527 s a 2 Mbps. La confirmación adicional fue 236,8, 316,8 y 186,5 ms respectivamente. Son muestras del arnés Python. Chromium midió 5,1, 146,5 y 278,7 ms para leer 360, 2.880 y 5.760 posiciones sintéticas en IndexedDB en una corrida. Falta medir distribución representativa y aislar la concurrencia del servidor serial. El timeout de 240 s del proxy sigue provisional.
 
-### Pendiente para aceptación
+### Pendientes al iniciar la validación final
 
 - Interrupción real del socket de Chromium tras commit y durante subida, dos pestañas sincronizando el mismo recorrido, reinicio completo del navegador con operación observada pendiente y actualización del service worker con esa operación. La prueba PWA existente verifica espera, reinicio y conservación de borrador.
 - Multipágina extensa en Chromium y matriz completa y repetida de tamaños y velocidades con tráfico de ganado y planificación en paralelo. Pendientes Firefox, Safari, contexto GPU físico y teléfonos de gama baja y media.
@@ -52,3 +52,38 @@ A 6.000 posiciones, la subida directa controlada al backend tomó 23,853 s a 128
 - F05.4 queda propuesta como evaluación geométrica offline independiente del visor, con incertidumbre horizontal, antigüedad de posiciones, estados indeterminados cerca de límites, histéresis, permanencia y discontinuidades.
 
 I04 permanece en integration/i04. El cierre exige resolver las comprobaciones anteriores.
+
+## Validación final
+
+- `4a9901f` acota el servidor de dominio a ocho solicitudes activas y dos subidas observadas. SQLite sigue usando conexiones independientes. Planificación conserva ejecución serial propia. El benchmark detectó que el servidor anterior retrasaba hasta unos 24 s incluso la consulta ganadera durante una subida de 6.000 puntos a 128 kbps. Con el cambio, en tres corridas de 6.000 puntos la consulta ganadera, territorial, recuperación de plan y comparación respondieron en 4–13 ms durante la subida.
+- Se mantienen 5 s de inactividad de lectura en el backend. La lectura observada tiene un límite total de 225 s, el proxy 240 s y el navegador 245 s. A 128 kbps, el máximo identity de 3 MiB requiere unos 197 s antes de latencia y procesamiento. Los plazos escalonados dejan margen y mantienen acotado el uso del servicio. Se conserva gzip monolítico.
+- `0fa552a` prueba un relay de QA fuera de producción que resetea el socket al subir parte del cuerpo y después de recibir el 201 sin entregarlo a Chromium. El primer corte no creó registros. El segundo dejó una sesión. El reintento después de reiniciar el backend recuperó el recibo original y la variante identity dio la misma huella. Chromium bloqueó la eliminación local con intención pendiente e incierta. Una segunda pestaña quedó excluida por Web Locks. No hubo envíos automáticos tras reabrir el mismo perfil y activar el trabajador nuevo. DELETE repetido después de recargar devolvió la confirmación.
+- Chromium reconstruyó 6.000 posiciones exactas en 12 páginas de 500 y en tres tramos, incluido un punto aislado. Se comprobó 2D, 3D y rechazo 409 del reintento tardío tras DELETE. En una muestra, recuperación y primer dibujo 2D tomaron 672,3 ms y el heap JS total fue 27,2 MB. Preparación de ese fixture: serialización 2,9 ms, hash 11,6 ms, compresión 36 ms y 240.700 B gzip. POST local y recepción completa del recibo: 461,5 ms. Las lecturas IndexedDB de 360, 2.880, 5.760 y 6.000 muestras fueron 12,2, 72,9, 221,1 y 158,2 ms en una corrida separada.
+- Evidencia Chromium en `.local-runs/f05-offline/profile-Dciqts/`, incluidas capturas `i04-extenso-2d.png` e `i04-extenso-3d.png`. El perfil `profile-r0qQal` incluye la ejecución combinada de Outbox ganadero y GPS. Repetir con `I04_PYTHON` y `PASTOREO_REPLAY` para iniciar y reiniciar SQLite sintética automáticamente en QA. Usar `F05_SYNC=1` para cubrir también Outbox ganadero.
+- Windows reprodujo cierres de socket controlados y el caso Python de cuerpo truncado. El registro de esta sesión no contiene WinError 10053 como fallo inesperado. La causa y frecuencia históricas quedan indeterminadas.
+- Firefox 162 pasó round-trip gzip, lectura y escritura IndexedDB, disponibilidad de Service Worker y geolocalización, y exclusión entre pestañas. Quedan el flujo PWA completo y WebGL en Firefox, Safari y hardware móvil. La medición física y la revisión del paquete topográfico offline quedan fuera de la consolidación local. F06 conserva el terreno offline como opción pendiente de permiso de almacenamiento de derivados y presupuesto de cuota. F05.4 conserva el alcance propuesto en este informe.
+
+### Matriz final de transporte
+
+Tres repeticiones por combinación. Mediana y extremos entre corchetes. Las cuatro consultas concurrentes de cada muestra devolvieron HTTP 200. Repetir con OBSERVED_BENCH=1, OBSERVED_NETWORK=1 e I04_MATRIX=1.
+
+| Posiciones | kbps | Subida s | Confirmación posterior ms |
+| ---: | ---: | ---: | ---: |
+| 360 | 128 | 1.455 [1.454–1.456] | 35.1 [26.5–42.4] |
+| 360 | 512 | 0.364 [0.364–0.364] | 31.0 [24.4–36.5] |
+| 360 | 2000 | 0.094 [0.093–0.094] | 54.7 [35.2–55.4] |
+| 2880 | 128 | 11.467 [11.463–11.468] | 108.4 [106.2–303.0] |
+| 2880 | 512 | 2.866 [2.865–2.867] | 100.7 [97.9–101.5] |
+| 2880 | 2000 | 0.734 [0.734–0.734] | 139.8 [135.0–202.5] |
+| 5760 | 128 | 22.895 [22.893–22.897] | 277.3 [198.2–471.0] |
+| 5760 | 512 | 5.723 [5.723–5.725] | 207.2 [205.2–250.6] |
+| 5760 | 2000 | 1.466 [1.465–1.467] | 188.8 [188.4–188.8] |
+| 6000 | 128 | 23.856 [23.850–23.898] | 236.1 [172.2–1122.5] |
+| 6000 | 512 | 5.962 [5.961–5.962] | 176.5 [170.4–184.9] |
+| 6000 | 2000 | 1.527 [1.527–1.528] | 252.5 [231.8–335.5] |
+
+El salto previo de 5.760 a 6.000 no se reprodujo en siete repeticiones intercaladas. Validación mediana 100,0 vs. 104,5 ms y HTTP más SQLite 227,7 vs. 243,5 ms. Rangos de validación 91,8–119,8 y 98,6–150,8 ms. Rangos HTTP/SQLite 214,7–238,3 y 219,0–271,6 ms. La causa del valor histórico queda indeterminada.
+
+El QA de cancelación confirmó que seleccionar un recorrido local durante la consulta remota aborta la señal de la consulta. El ensayo posterior volvió a recuperar las doce páginas sin duplicados. QA terreno registró 892 ms en escritorio y 250 ms para 12 cuadros de giro con WebGL por software.
+
+Resultado local previo a consolidar: 62 casos Python con benchmarks habilitados, 44 Vitest con HTTP real, QA Chromium, QA Firefox parcial, TypeScript, builds real y demo, smoke y ambas auditorías aprobados.
