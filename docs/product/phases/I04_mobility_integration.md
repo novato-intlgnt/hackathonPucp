@@ -87,3 +87,9 @@ El salto previo de 5.760 a 6.000 no se reprodujo en siete repeticiones intercala
 El QA de cancelación confirmó que seleccionar un recorrido local durante la consulta remota aborta la señal de la consulta. El ensayo posterior volvió a recuperar las doce páginas sin duplicados. QA terreno registró 892 ms en escritorio y 250 ms para 12 cuadros de giro con WebGL por software.
 
 Resultado local previo a consolidar: 62 casos Python con benchmarks habilitados, 44 Vitest con HTTP real, QA Chromium, QA Firefox parcial, TypeScript, builds real y demo, smoke y ambas auditorías aprobados.
+
+### Consolidación local
+
+`develop` y `develop-backend` avanzaron por fast-forward a `0d016bc`. Después se repitió la suite Python en el worktree de develop con replay y benchmarks habilitados. Pasaron los 62 casos. Sobre el mismo árbol Git se repitieron 44 pruebas Vitest con HTTP real, TypeScript y smoke. El diff científico frente a c1c2a33 sigue vacío.
+
+Git rechazó el fast-forward de `develop-frontend` desde `49254e1` porque habría sobrescrito cambios locales en AGENTS.md, DELIVERY.md, STATUS.md, ROADMAP.md y DECISIONS.md. El árbol abierto y esos cambios quedaron preservados. main conserva `697dcf8`. No hubo push ni inicio de F05.4.
