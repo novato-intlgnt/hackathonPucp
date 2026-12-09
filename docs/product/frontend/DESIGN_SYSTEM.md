@@ -42,3 +42,7 @@ Idioma en Ajustes con etiqueta explícita y opción de variante en preparación.
 ### Controles y jerarquía en F06.1
 
 En el Planificador, el enlace Preparar alternativas lleva el foco al encabezado del formulario. El selector de idioma muestra borde y fondo con los tokens existentes y un mínimo de 48 px de alto. El zoom territorial conserva 48 × 48 px después de cargar Leaflet, con el contorno dentro del control. En Inicio de escritorio, la advertencia ocupa la altura de su contenido. El estado activo de navegación siempre es visible y el efecto hover de navegación y botones se aplica cuando el dispositivo lo admite. [Validación](phases/F06_1_product_refinement.md)
+
+### MichiqÑan
+
+La identidad aprobada usa los tokens oficiales de bosque, terracota, marfil y grafito. Inter y Noto Sans usan fallback del sistema sin solicitudes de fuentes. Radios de referencia de 8, 14 y 22 px. Las acciones principales priorizan 56 px. El logo horizontal conserva sus proporciones. Kusi es decorativo y se muestra en Inicio y ausencia de datos. [Contraste y recursos](../MICHIQNAN_FINAL.md)

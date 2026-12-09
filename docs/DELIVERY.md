@@ -118,3 +118,7 @@ F05.5 verificó textos indirectos, accesibilidad técnica y continuidad de opera
 ### F06.1 · Refinamiento de producto
 
 El cambio frontend `82a3b38` queda en revisión local. El informe enlaza evidencia privada, regresiones y mediciones con replay M03@1 materializado. [Informe F06.1](product/frontend/phases/F06_1_product_refinement.md)
+
+### MichiqÑan · Candidato local
+
+F06-FINAL + R01 + D01 integra la identidad, verifica el flujo de entrega y deja listo un guion reproducible con backend y replay reales. [Cierre](product/MICHIQNAN_FINAL.md) · [Demo](product/DEMO_HACKATHON.md)

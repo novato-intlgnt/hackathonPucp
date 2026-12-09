@@ -35,3 +35,5 @@ F05.4 consolidada localmente en 42d0b35. F05.5 inició la infraestructura de loc
 F05.5 consolidada en develop tras QA local con replay, PWA, cambio de idioma durante operaciones y geocerca. Cusco-Collao sigue en preparación. F06 queda pendiente de autorización. [Cierre y plan](product/frontend/phases/F05_5_internationalization.md)
 
 F06.1 está en revisión local en `develop-frontend`, con ajustes de navegación al formulario, controles táctiles cartográficos y presentación de Inicio y Ajustes. [Evidencia F06.1](product/frontend/phases/F06_1_product_refinement.md)
+
+MichiqÑan es el candidato local de la hackathon tras F06-FINAL + R01 + D01. El flujo principal usa M03@1 histórico, proxy real y una base ganadera de demostración. [Verificación](product/MICHIQNAN_FINAL.md) · [Guion](product/DEMO_HACKATHON.md)

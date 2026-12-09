@@ -1,6 +1,8 @@
-﻿# Pastoreo Andino · tokenPanik
+﻿# MichiqÑan · tokenPanik
 
-Proyecto del Hackathon IA PUCP 2026. Convierte campos GFS de unos 27 km en estimaciones WRF de unos 3 km para la Cordillera Blanca. Pastoreo Andino muestra temperatura y rapidez del viento por hora válida de Lima en un replay histórico privado.
+**El camino del pastor.** MichiqÑan reúne meteorología histórica experimental, planificación y gestión ganadera en una aplicación de inteligencia de campo andina. Proyecto del Hackathon IA PUCP 2026. Convierte campos GFS de unos 27 km en estimaciones sobre la grilla WRF de unos 3 km para la Cordillera Blanca.
+
+[Preparar y ejecutar la demostración con replay y datos sintéticos](docs/product/DEMO_HACKATHON.md)
 
 | Modelo | Skill público comunicado |
 |---|---:|

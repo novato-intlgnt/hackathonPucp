@@ -68,3 +68,7 @@ F05.5 consolidó localmente la infraestructura de internacionalización. F06 pro
 ### F06.1 · En revisión local
 
 Refinamiento de flujos existentes y accesibilidad técnica en `develop-frontend`. F06.2 (arranque y almacenamiento), F06.3 (dispositivos físicos), F06.4 (validación lingüística y territorial) y F06.5 (terreno offline) siguen pendientes de autorización. [Informe](frontend/phases/F06_1_product_refinement.md)
+
+### F06-FINAL + R01 + D01
+
+Cierre unificado para la hackathon con la identidad MichiqÑan, versión candidata local y guion reproducible. Los trabajos independientes F06 se suspenden antes del deadline. [Verificación y pendientes](MICHIQNAN_FINAL.md)

@@ -45,3 +45,7 @@ Se acepta el cierre técnico local de F05.5 con React, TypeScript e Intl. Las op
 ### F06.1 · Acceso a alternativas y controles existentes
 
 Se eligió un enlace nativo a la sección de alternativas para reducir desplazamiento y conservar el historial en su ubicación conocida. Se mantuvieron la escala y los tokens de las vistas mientras se corrigieron la superficie del selector, la cascada de zoom territorial y la altura del aviso de Inicio. [Evidencia](phases/F06_1_product_refinement.md)
+
+### F06-FINAL · MichiqÑan
+
+Usar la marca seleccionada y poses estáticas oficiales. Separar los recursos de producción del material fuente y mantener la identidad PWA y de almacenamiento existente. [Cierre](../MICHIQNAN_FINAL.md)
