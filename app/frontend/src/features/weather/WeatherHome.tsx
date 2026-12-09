@@ -97,10 +97,13 @@ export function WeatherHome() {
   const forecast = frame ? { ...frame.forecast, valid_from: frame.validAt } : blocks[0]
 
   return <>
-    <div className="page-intro">
-      <p className="place"><MapPin size={18} aria-hidden="true" /> Cordillera Blanca</p>
-      <h1>{t('weather.homeHeading')}</h1>
-      <p>{t('weather.homeIntro')}</p>
+    <div className="home-intro">
+      <div className="page-intro">
+        <p className="place"><MapPin size={18} aria-hidden="true" /> Cordillera Blanca</p>
+        <h1>{t('brand.tagline')}</h1>
+        <p>{t('weather.homeIntro')}</p>
+      </div>
+      <img src="/michiqnan/kusi-reposo.svg" alt="" width={420} height={380} />
     </div>
     {mocksEnabled && <div className="simulation">
       <FlaskConical size={21} aria-hidden="true" />
@@ -120,7 +123,10 @@ export function WeatherHome() {
             ? <Feedback title={t('weather.unavailableLink')} detail={t('weather.unavailableLinkDetail')} />
             : forecast
             ? <ForecastDetails key={forecast.forecast_id} forecast={forecast} fixture={fixture} copy={setSelected} />
-            : <Feedback title={t('weather.noForecasts')} detail={t('weather.noForecastsDetail')} />)}
+            : <div className="weather-empty">
+              <img src="/michiqnan/kusi-sin-informacion.svg" alt="" width={420} height={380} />
+              <Feedback title={t('weather.noForecasts')} detail={t('weather.noForecastsDetail')} />
+            </div>)}
           {selected && <p>{t('weather.selectedHour', { date: limaDate(selected.forecast.valid_from) })}</p>}
           {!mocksEnabled && <LocalCopy slot="weather:reference" value={selected}>
             {({ forecast: historical, fields, coordinates }) => <>

@@ -1,4 +1,6 @@
-# Frontend · Pastoreo Andino
+# Frontend · MichiqÑan
+
+[Guion con backend real y datos sintéticos](../../docs/product/DEMO_HACKATHON.md)
 
 ## Instalación en Windows, macOS y Linux
 

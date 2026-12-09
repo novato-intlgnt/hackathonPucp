@@ -52,7 +52,7 @@ try {
   assert.equal(await evaluate(a, 'new Promise(resolve => { navigator.locks.request("f05-test", () => new Promise(() => resolve(true))) })'), true)
   assert.equal(await evaluate(b, 'navigator.locks.request("f05-test", {ifAvailable:true}, lock => lock === null)'), true)
   assert.equal(await evaluate(b, `(async () => {
-    const input = 'Pastoreo Andino';
+    const input = 'MichiqÑan';
     const stream = new Blob([input]).stream()
       .pipeThrough(new CompressionStream('gzip'))
       .pipeThrough(new DecompressionStream('gzip'));

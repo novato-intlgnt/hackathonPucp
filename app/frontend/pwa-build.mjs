@@ -12,7 +12,10 @@ export function pwaBuild() {
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        const publicFiles = ['manifest.webmanifest', 'pastoreo.svg', 'pastoreo-192.png', 'pastoreo-512.png']
+        const publicFiles = ['manifest.webmanifest', ...[
+          'logo.svg', 'icon.svg', 'kusi-reposo.svg', 'kusi-sin-informacion.svg',
+          'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
+        ].map((name) => 'michiqnan/' + name)]
         const urls = ['index.html', ...Object.keys(bundle).filter((name) => name.startsWith('assets/') && !/^assets\/(TerrainMap|maplibre-gl-worker)-/.test(name)), ...publicFiles]
         const hash = createHash('sha256')
         for (const name of urls) {

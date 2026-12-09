@@ -42,7 +42,7 @@ async function mount() {
 function StartupFailure() {
   const { t } = useLocale()
   return <main className="startup">
-    <h1>Pastoreo Andino</h1>
+    <h1>{t('brand.name')}</h1>
     <p role="alert">{t('errors.demoStartup')}</p>
     <button className="button" onClick={() => window.location.reload()}>{t('weather.retry')}</button>
   </main>

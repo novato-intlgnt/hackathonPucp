@@ -180,7 +180,7 @@ try {
     const latest = 'Rebaño vigente ' + suffix
     const zoneName = 'Pastura I02 ' + suffix
     const routeName = 'Recorrido I02 ' + suffix
-    await go('/', 'Pastoreo Andino')
+    await go('/', 'El camino del pastor')
     await screen('01-inicio')
     assert.equal(await run('navigator.serviceWorker.controller === null'), true)
     await go('/mapa', 'Mapa')

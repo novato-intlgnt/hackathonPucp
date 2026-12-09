@@ -14,7 +14,7 @@ const errors = []
 const groups = new Map()
 const used = new Set()
 const attributes = new Set(['aria-label', 'aria-description', 'aria-valuetext', 'alt', 'title', 'placeholder', 'label', 'detail'])
-const exempt = new Set(['Pastoreo', 'Andino', 'Pastoreo Andino', 'Cordillera Blanca', 'Lima', '°C', 'K', 'km', 'm', 'm/s', 'hPa', 'UTC', 'Lat.', 'Lon.'])
+const exempt = new Set(['MichiqÑan', 'Cordillera Blanca', 'Lima', '°C', 'K', 'km', 'm', 'm/s', 'hPa', 'UTC', 'Lat.', 'Lon.'])
 
 function walk(node, visit) {
   visit(node)

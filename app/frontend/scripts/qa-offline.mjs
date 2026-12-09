@@ -363,7 +363,12 @@ try {
   }
   console.log('Primera apertura y control del shell (ms):', Math.round(performance.now() - opened), { kbps })
   const manifest = await send('Page.getAppManifest')
-  assert.equal(JSON.parse(manifest.data).name, 'Pastoreo Andino')
+  const install = JSON.parse(manifest.data)
+  assert.equal(install.name, 'MichiqÑan')
+  assert.equal(install.id, '/')
+  assert.equal(install.start_url, '/')
+  assert.equal(install.scope, '/')
+  assert.equal(install.icons.filter(icon => icon.purpose === 'maskable').length, 2)
   await run(`const field = document.querySelector('#herd-name');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(field, 'Rebaño sintético F05');
     field.dispatchEvent(new Event('input', { bubbles: true }));

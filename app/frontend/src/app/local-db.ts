@@ -13,7 +13,7 @@ export function localTransaction<T>(name: 'drafts' | 'outbox' | 'mobility' | 'ge
     }
     opening.onerror = () => reject(opening.error)
     opening.onblocked = () => {
-      reject(new LocalDatabaseBlocked('Cierra las otras pestañas de Pastoreo Andino e inténtalo de nuevo.'))
+      reject(new LocalDatabaseBlocked('Cierra las otras pestañas de MichiqÑan e inténtalo de nuevo.'))
       opening.onsuccess = () => opening.result.close()
     }
     opening.onsuccess = () => {

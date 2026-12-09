@@ -3,7 +3,7 @@ import { preference } from '../i18n/runtime'
 import { PendingWork } from './PendingWork'
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
-import { CalendarDays, Globe, House, Map, Mountain, Settings, Sprout, Wifi, WifiOff } from 'lucide-react'
+import { CalendarDays, Globe, House, Map, Settings, Sprout, Wifi, WifiOff } from 'lucide-react'
 import { mocksEnabled } from '../api/http'
 import { WeatherHome } from '../features/weather/WeatherHome'
 import { scenarios } from '../features/weather/fixtures-config'
@@ -64,8 +64,7 @@ function AppShell() {
     }}>{t('accessibility.skip')}</a>
     <header className="brand-bar">
       <Link to="/" className="brand">
-        <span className="brand-mark"><Mountain size={27} strokeWidth={1.8} aria-hidden="true" /></span>
-        <span>Pastoreo<span className="brand-accent"> Andino</span></span>
+        <img src="/michiqnan/logo.svg" alt="MichiqÑan" width={737} height={180} />
       </Link>
       <div className="mobile-connection"><ConnectivityIndicator /></div>
       <details className="language-disclosure">
@@ -132,6 +131,7 @@ function Preferences() {
   }
   return <>
     <h1>{t('navigation.settings')}</h1>
+    <p className="mt-2 text-muted">{t('brand.name')} · {t('brand.concept')}</p>
     <section className="surface mt-6 p-6"><LanguageChoice id="interface-language" /></section>
     <section className="surface mt-6 p-6">
       <h2>{t('settings.data')}</h2>

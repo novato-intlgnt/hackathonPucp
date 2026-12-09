@@ -134,7 +134,7 @@ try {
   await size(1440, 900, false)
   for (let i = 0; i < 5; i++) {
     await target('/')
-    await visible('Planifica tu pastoreo')
+    await visible('El camino del pastor')
     await waitFor(() => evaluate('Boolean(document.querySelector(".weather-body .metrics"))'), 'Home metrics')
     ;(run.timings.home ??= []).push(Math.round(await paint()))
     if (i === 0) await screenshot('01-inicio-escritorio.png')
