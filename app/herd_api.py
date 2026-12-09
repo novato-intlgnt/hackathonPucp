@@ -1,11 +1,13 @@
 """Local HTTP API for livestock and declared territories."""
 
 import argparse
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import re
 import sqlite3
+from threading import BoundedSemaphore, Lock
+from time import monotonic
 import zlib
 from urllib.parse import parse_qs, urlsplit
 
@@ -61,9 +63,36 @@ def pagination(query, collection, parent):
     return after, int(limit), params["zone_id"][0] if "zone_id" in params else parent
 
 
+class LocalDomainServer(ThreadingHTTPServer):
+    # Bound accepted work before creating a thread.
+    daemon_threads = False
+
+    def __init__(self, address, handler):
+        self.slots = BoundedSemaphore(8)
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
+
+
 def server(store, port, replay=None):
     plans = PlanStore(store, replay)
     observed = ObservedRoutes(store)
+    upload_slots = BoundedSemaphore(2)
+    planning_lock = Lock()
 
     # shortcut: local single-user HTTP, replace or harden the edge before network deployment.
     class Handler(BaseHTTPRequestHandler):
@@ -83,7 +112,19 @@ def server(store, port, replay=None):
                 status, reply = 403, dict(code="invalid_origin", detail="Origen no autorizado.")
             else:
                 try:
-                    status, reply = self.dispatch()
+                    if self.command == "POST" and self.path.split("?", 1)[0] == PREFIX + "observed-routes":
+                        if not upload_slots.acquire(blocking=False):
+                            status, reply = 503, dict(code="upload_busy", detail="Hay dos subidas activas.")
+                        else:
+                            try:
+                                status, reply = self.dispatch()
+                            finally:
+                                upload_slots.release()
+                    elif self.path.startswith(PREFIX + "plans"):
+                        with planning_lock:
+                            status, reply = self.dispatch()
+                    else:
+                        status, reply = self.dispatch()
                 except ConnectionError:
                     return
                 except RecursionError:
@@ -256,7 +297,22 @@ def server(store, port, replay=None):
             size = int(lengths[0])
             if size > limit:
                 return 413, dict(code="payload_too_large", detail=f"El límite es {limit} bytes.")
-            data = self.rfile.read(size)
+            if observed_route:
+                deadline = monotonic() + 225
+                data = bytearray()
+                while len(data) < size:
+                    remaining = deadline - monotonic()
+                    if remaining <= 0:
+                        raise TimeoutError
+                    self.connection.settimeout(min(5, remaining))
+                    chunk = self.rfile.read1(min(size - len(data), 64 * 1024))
+                    if not chunk:
+                        break
+                    data.extend(chunk)
+                data = bytes(data)
+                self.connection.settimeout(5)
+            else:
+                data = self.rfile.read(size)
             if len(data) != size:
                 return 400, dict(code="invalid_length", detail="Contenido incompleto.")
             if compressed:
@@ -276,7 +332,7 @@ def server(store, port, replay=None):
         def log_message(self, *_):
             pass
 
-    return HTTPServer(("127.0.0.1", port), Handler)
+    return LocalDomainServer(("127.0.0.1", port), Handler)
 
 
 def main():
