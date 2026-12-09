@@ -1,28 +1,31 @@
 import assert from 'node:assert/strict'
 
-export async function verifyGeofence({ send, run, navigate, button, until, saveShot, connect, base }) {
+export async function verifyGeofence({ send, run, navigate, button, until, saveShot, connect, base, restartBrowser }) {
   const includes = (text, target) => run('document.body.innerText.includes(' + JSON.stringify(text) + ')', target)
   const has = text => until(() => includes(text), text)
   const route = '/rebano/pasturas'
-  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true })
-  await send('Page.enable')
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: `
-    (() => {
-    let now = Date.now()
-    Date.now = () => now
-    let callback
-    window.gpsStarts = 0
-    window.fakeFix = (longitude, accuracy = 3) => {
-      now += 5000
-      callback?.({ timestamp: now, coords: { longitude, latitude: -13.502,
-        accuracy, altitude: null, altitudeAccuracy: null, speed: null, heading: null } })
-    }
-    Object.defineProperties(navigator.geolocation, {
-      watchPosition: { value: next => { callback = next; return ++window.gpsStarts } },
-      clearWatch: { value: () => { callback = undefined } },
-    })
-    })()
-  ` })
+  async function setup() {
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true })
+    await send('Page.enable')
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      (() => {
+      let now = Date.now()
+      Date.now = () => now
+      let callback
+      window.gpsStarts = 0
+      window.fakeFix = (longitude, accuracy = 3) => {
+        now += 5000
+        callback?.({ timestamp: now, coords: { longitude, latitude: -13.502,
+          accuracy, altitude: null, altitudeAccuracy: null, speed: null, heading: null } })
+      }
+      Object.defineProperties(navigator.geolocation, {
+        watchPosition: { value: next => { callback = next; return ++window.gpsStarts } },
+        clearWatch: { value: () => { callback = undefined } },
+      })
+      })()
+    ` })
+  }
+  await setup()
   await navigate(route)
   await has('Supervisión de pastura')
   const pasture = await run(`(async () => {
@@ -78,8 +81,9 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   await point(-71.6048)
   await has('El dispositivo está dentro')
   await has('Último estado territorial confirmado')
-  await run('document.querySelector("summary").click()')
+  await run("window.renderStarted = performance.now(); document.querySelector('summary').click()")
   await until(() => run('Boolean(document.querySelector(".leaflet-container"))'), 'mapa Leaflet offline')
+  const renderMs = await run('Math.round(performance.now() - window.renderStarted)')
   await point(-71.60501, 20)
   await has('ubicación es indeterminada')
   for (let i = 0; i < 4; i++) await point(-71.6052)
@@ -100,6 +104,41 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   assert.equal(await run('document.documentElement.scrollWidth <= innerWidth'), true)
   await run('document.getElementById("geofence-heading").scrollIntoView()')
   await saveShot('f054-offline-mobile')
+  await run("document.documentElement.style.fontSize = '200%'")
+  assert.equal(await run('document.documentElement.scrollWidth <= innerWidth'), true)
+  await run("document.documentElement.style.fontSize = ''")
+  const timings = await run(`(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const opening = indexedDB.open('pastoreo-real')
+      opening.onsuccess = () => resolve(opening.result)
+      opening.onerror = () => reject(opening.error)
+    })
+    const transaction = (mode, execute) => new Promise((resolve, reject) => {
+      const tx = db.transaction('geofence', mode)
+      const request = execute(tx.objectStore('geofence'))
+      tx.oncomplete = () => resolve(request.result)
+      tx.onabort = () => reject(tx.error)
+    })
+    const fence = await transaction('readonly', store => store.get('territory'))
+    const synthetic = { ...fence, slot: 'synthetic-benchmark', events: Array.from({ length: 200 },
+      (_, i) => ({ ...fence.events[1], id: String(i) })) }
+    const write = [], read = []
+    for (let i = 0; i < 9; i++) {
+      let start = performance.now()
+      await transaction('readwrite', store => store.put(synthetic))
+      write.push(performance.now() - start)
+      start = performance.now()
+      await transaction('readonly', store => store.get(synthetic.slot))
+      read.push(performance.now() - start)
+    }
+    await transaction('readwrite', store => store.delete(synthetic.slot))
+    db.close()
+    return { write, read, eventBytes: new TextEncoder().encode(JSON.stringify(fence.events[1])).length,
+      recordBytes: new TextEncoder().encode(JSON.stringify(synthetic)).length }
+  })()`)
+  const quartiles = list => [2, 4, 6, 8].map(rank => +list.toSorted((a, b) => a - b)[rank].toFixed(2))
+  console.log({ renderMs, eventBytes: timings.eventBytes, recordBytes: timings.recordBytes,
+    writeMs: quartiles(timings.write), readMs: quartiles(timings.read) })
 
   const { targetId } = await send('Target.createTarget', { url: base + route, background: true })
   const other = await connect(targetId)
@@ -119,7 +158,12 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   await run(`window.dispatchEvent(new Event('pagehide'))`)
   await run(`[...document.querySelectorAll('a')].find(link => link.pathname === '/rebano/pasturas').click()`)
   await has('Puedes reanudar')
+  await offline(false)
+  send = await restartBrowser('-geofence')
+  await setup()
+  await offline(true)
   await navigate(route)
+  await has('Puedes reanudar')
   await start('Reanudar supervisión')
   await point(-71.6052)
   await has('Cambio observado después de una interrupción')

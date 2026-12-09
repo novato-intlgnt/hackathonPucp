@@ -119,8 +119,26 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png' })
     await writeFile(join(profile, name + '.png'), Buffer.from(data, 'base64'))
   }
+  async function restartBrowser(suffix) {
+    const worker = join(fixture, 'pastoreo-worker.js')
+    const source = await readFile(worker, 'utf8')
+    const current = source.match(/^const VERSION = "([^"]+)";/)[1]
+    await writeFile(worker, source.replace(current, current + suffix))
+    await run('navigator.serviceWorker.getRegistration().then(registration => registration.update())')
+    await until(() => run('navigator.serviceWorker.getRegistration().then(registration => !!registration.waiting)'), 'actualización con recorrido pendiente')
+    const closed = new Promise(ok => browser.once('exit', ok))
+    void send('Browser.close').catch(() => {})
+    await closed
+    socket.close()
+    await unlink(join(profile, 'DevToolsActivePort'))
+    browser = startBrowser()
+    send = await connect()
+    await send('Network.enable')
+    return send
+  }
+
   if (geofence) {
-    await verifyGeofence({ send, run, navigate, button, until, saveShot, connect, base })
+    await verifyGeofence({ send, run, navigate, button, until, saveShot, connect, base, restartBrowser })
     console.log(profile)
   } else if (terrain) {
     const width = kbps ? 390 : 1280
@@ -744,25 +762,7 @@ try {
     }
     console.log('Perfil y capturas sintéticas:', profile)
   }
-  async function restartObservedBrowser() {
-    const worker = join(fixture, 'pastoreo-worker.js')
-    const source = await readFile(worker, 'utf8')
-    const current = source.match(/^const VERSION = "([^"]+)";/)[1]
-    await writeFile(worker, source.replace(current, current + '-observed'))
-    await run('navigator.serviceWorker.getRegistration().then(registration => registration.update())')
-    await until(() => run('navigator.serviceWorker.getRegistration().then(registration => !!registration.waiting)'), 'actualización con recorrido pendiente')
-    const closed = new Promise(ok => browser.once('exit', ok))
-    void send('Browser.close').catch(() => {})
-    await closed
-    socket.close()
-    await unlink(join(profile, 'DevToolsActivePort'))
-    browser = startBrowser()
-    send = await connect()
-    await send('Network.enable')
-    return send
-  }
-
-  if (mobility) await verifyMobility({ send, run, navigate, button, until, saveShot, base, relay, connect, restartObservedBrowser, restartObservedDomain, preserveV2: !sync })
+  if (mobility) await verifyMobility({ send, run, navigate, button, until, saveShot, base, relay, connect, restartObservedBrowser: () => restartBrowser('-observed'), restartObservedDomain, preserveV2: !sync })
   console.log('Chrome verificó manifest, caché pública, navegación offline y recuperación y borrado explícitos.')
   }
 } finally {
