@@ -73,3 +73,35 @@ Los perfiles limitados usan 150 ms de latencia y CPU emulada 4×. Se midieron ca
 ### Puertas pendientes
 
 Revisión manual de textos indirectos, matriz de interrupciones y cambio de idioma en todos los flujos entre pestañas, y verificación exhaustiva de accesibilidad. La validación física, Safari/iOS, Firefox PWA/WebGL completo, terreno offline, batería, GPU, exterior, suspensión, exactitud geodésica, parámetros de geocercas en campo y validación quechua quedan para F06 previa autorización. WinError 10053 sigue abierto y P07 condicionado.
+
+## Validación final de F05.5
+
+El commit `cdaa442` completa la revisión de textos indirectos acotada. El catálogo es-PE tiene 879 claves. Se localizaron opciones, leyendas, criterios y resultados, validaciones de formularios y geometría, etiquetas de copias locales, estados de envío y recuperación, y errores controlados de cliente. `npm run audit:i18n` revisa llamadas a `t` y `message`, claves ausentes, repetidas y sin referencia detectable, mensajes vacíos, interpolaciones y pares plurales. El control reportó cero candidatos JSX. Se contrastaron manualmente los productores secundarios y las excepciones del [contrato](../I18N_CONTRACT.md). El resultado acota la cobertura al inventario revisado. Vitest comprobó fallback y es-XA con cada clave y añadió un caso de error con parámetros conservados.
+
+| Cambio de idioma y regresión | Resultado en Chromium |
+|---|---|
+| Local y entre pestañas | Foco retenido en Ajustes y cabecera, `html[lang]=es-PE` y actualización de etiquetas de Leaflet sin reemplazar el mapa. |
+| Borradores, referencias y evaluación | Se mantuvieron los datos de rebaño y pastura y las selecciones del plan. Después de evaluar se conservaron el resultado, la alternativa elegida y las referencias. |
+| Outbox, pérdida de red y reinicio | Cambio con resultado incierto. Recuperación del mismo cuerpo serializado y recibo, sin duplicados. El recorrido observado conservó la intención y recuperó su recibo después de cortes de subida y respuesta y reinicio del servicio. |
+| Captura GPS y geocerca | GPS mantuvo un watcher y las posiciones. Con la geocerca activa se verificó el cambio por teclado y entre pestañas, con un watcher y estado conservado. |
+| Visor y recorrido recuperado | Leaflet conservó su instancia entre pestañas. El recorrido remoto conservó los trazos al cambiar idioma. Se conserva la evidencia anterior de MapLibre activo y regreso a Leaflet ante pérdida WebGL. |
+| Reinicio y actualización PWA | Se verificaron worker en espera, reapertura offline, borrador preservado y recuperación de la preferencia de idioma en geocerca. |
+
+Evidencia privada de Chromium en `.local-runs/f05-offline/`, perfiles `profile-coEyOP` (demo), `profile-FO7Oim` (Outbox, planificación y recorridos) y `profile-AWFvao` (geocerca). En demo se repitieron siete rutas, 390×844, 844×390 y 768×1024, con texto al 100 %, 125 % y 200 %. No se observó desbordamiento horizontal del documento. Se verificaron etiquetas accesibles de zoom y opciones de capa con es-XA, foco, teclado y regiones de estado y alerta en los flujos cubiertos. Se revisaron nombres y relaciones de error en los formularios modificados. No se usaron lectores de pantalla físicos.
+
+Python aprobó 62/62 con el replay existente y `OBSERVED_BENCH=1` y `OBSERVED_NETWORK=1`. El primer intento reprodujo WinError 10053 en el proxy de dominio y la repetición completa aprobó. Vitest aprobó 57/57 con HTTP real. Pasaron TypeScript estricto, auditoría i18n, builds real y demo y smoke de preview. Las dos auditorías npm reportaron cero vulnerabilidades, sin cambios de dependencias. El SHA-256 recalculado del NPZ fue `dbc76f79859d5ae5737321a35663bcb85ebcbe59d4c86a7dbfd80478b5d5e27f`. Backend, modelos, recetas, experimentos y archivos científicos versionados tienen diff vacío frente a `42d0b35`. Se utilizó el replay materializado.
+
+Build real final con 116.921 B gzip en el JavaScript inicial y 24 recursos de shell, 707.590 B en disco y 225.772 B como suma gzip por recurso. Inventario `d0e259f0315935b4c13479b2557de3475ad53f6f723808de9ca354a2e0726820`. MapLibre, su worker y el relieve siguen bajo demanda. Se conserva como línea base experimental el arranque de 15.224 ms a 128 kbps y el incremento de 100,78 kB a 114,93 kB gzip previo a la revisión final. El arranque limitado queda como objetivo de optimización de F06.
+
+### Consolidación local
+
+`develop` avanzó de `42d0b35` a `cdaa442` por fast-forward. En ese árbol se repitieron Python 62/62, Vitest 57/57 con HTTP real, auditoría i18n, TypeScript, build real, smoke y Chromium con geocerca, PWA y cambio local y entre pestañas (`profile-1EOy7W`). El primer build integrado requirió completar la instalación local desde el lockfile existente. El primer QA integrado de geocerca carecía de las teselas privadas del piloto y aprobó tras copiar el fixture autorizado a la salida ignorada de QA. En ese árbol, los finales CRLF en el manifiesto y SVG cambian el inventario a `fbfa5d4ec90f4e9bcf033596d698a408dc50fbc04f537f1833fd5738b8acaa82`, con 707.609 B en disco y 225.779 B gzip por recurso sumado. Los recursos JavaScript coinciden. El SHA-256 del NPZ se volvió a cotejar después de integrar.
+
+El cierre documental acompaña la sincronización local de `develop`, `develop-frontend` y `develop-backend`. Se respetaron los árboles científicos, los cambios previos del usuario y los grafos locales. Graphify se actualizó en el árbol frontend. `main` conserva `697dcf8`. El cierre se limita al entorno local.
+
+### Plan priorizado para F06, sujeto a autorización
+
+1. **Local.** Reproducir perfiles de arranque con red limitada, medir presupuesto total de almacenamiento y priorizar el peso inicial. Conservar el seguimiento de WinError 10053 con evidencia de las corridas. Preparar QA completo de Firefox PWA/WebGL donde el entorno lo permita y conservar P07 condicionado.
+2. **Con participación humana.** Confirmar comunidad y variante candidata Cusco-Collao, traducir con hablantes y validar comprensión, procedencia, glosario y estados de revisión. Hay cero traducciones quechuas aprobadas y sigue vigente el fallback es-PE.
+3. **Con dispositivos y trabajo de campo.** Probar teléfonos físicos, Safari/iOS, lectores de pantalla, visibilidad exterior, suspensión, batería, GPU física, exactitud geodésica de geocercas y reglas territoriales en campo. Completar Firefox PWA/WebGL con los dispositivos previstos.
+4. **Con permisos y evidencia territorial.** Calificar un paquete topográfico offline con procedencia, permiso de uso, alineación y capacidad local. Revalidar rendimiento móvil y almacenamiento antes de habilitarlo.

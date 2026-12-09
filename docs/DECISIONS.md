@@ -281,3 +281,5 @@ I03 reutiliz? el NPZ autorizado de M03@1 con huella id?ntica antes y despu?s de 
 
 
 F05.3 adopta Web Geolocation en primer plano, confirmación local e IndexedDB v3. El 2D sin teselas protege coordenadas y opera sin meteorología. Una entidad propia y recepción idempotente requieren revisión del contrato remoto. [Decisión y evidencia](product/frontend/phases/F05_3_gps.md)
+
+F05.5 consolida localmente la infraestructura de idiomas de Pastoreo Andino. La evidencia usa el replay materializado M03@1. La traducción validada de Cusco-Collao y la ejecución de F06 quedan pendientes. [Cierre de fase](product/frontend/phases/F05_5_internationalization.md)

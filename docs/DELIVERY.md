@@ -112,3 +112,5 @@ F05.2 cerró sus comprobaciones locales y quedó integrada en d1e735c. F05.3 tie
 F05.3 repitió la suite y el QA integrado con el replay M03@1 fijado. Consulte huella, pruebas y límites de hardware en el [cierre técnico](product/frontend/phases/F05_3_gps.md).
 
 F05.4 añade supervisión local determinista en develop-frontend con el replay M03@1 materializado y cotejado. La decisión de aprobación de I04 y los controles de F05.4 se registran en el [informe de fase](product/frontend/phases/F05_4_geofencing.md). El equipo conserva la revisión de integración.
+
+F05.5 verificó textos indirectos, accesibilidad técnica y continuidad de operaciones durante cambios de idioma. El informe conserva los perfiles de QA, comprobaciones de integración, huella del replay existente y pendientes de F06. [Cierre F05.5](product/frontend/phases/F05_5_internationalization.md)

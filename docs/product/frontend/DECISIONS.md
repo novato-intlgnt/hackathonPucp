@@ -39,3 +39,5 @@ I04 mantiene Blob gzip monolítico, con plazos exclusivos de 225 s para lectura 
 F05.4 guarda una revisión territorial inmutable y un historial acotado en IndexedDB v4. Las reglas deterministas requieren margen de precisión y permanencia. Por decisión del responsable, F06 conserva teléfonos físicos, Safari/iOS, paquete topográfico offline, mediciones físicas de batería, GPU y rendimiento, operación exterior, suspensión y QA completo de PWA/WebGL en Firefox. La causa histórica de WinError 10053 sigue abierta. [Contrato](../GEOFENCE_CONTRACT.md)
 
 F05.5 incorpora catálogo TypeScript estático y formatos Intl con es-PE y America/Lima. La preferencia se mantiene fuera de los contratos de dominio. [Contrato i18n](I18N_CONTRACT.md)
+
+Se acepta el cierre técnico local de F05.5 con React, TypeScript e Intl. Las opciones y los estados se traducen al presentar, con fallback es-PE y seudolocalización en demo. Las traducciones revisadas por hablantes y la optimización de arranque pasan a F06, previa autorización. [Cierre F05.5](phases/F05_5_internationalization.md)
