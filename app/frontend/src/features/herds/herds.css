@@ -80,3 +80,6 @@
 .herd-map .terrain-canvas { height: 16rem; max-height: 55dvh; background: var(--color-moss); }
 .terrain-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
 .terrain-controls .button[aria-pressed=true] { background: var(--color-land); color: white; }
+
+.geofence-consent { display: flex; gap: .65rem; align-items: start; min-height: 48px; padding-block: .65rem; }
+.geofence-consent input { inline-size: 1.25rem; block-size: 1.25rem; flex: none; }

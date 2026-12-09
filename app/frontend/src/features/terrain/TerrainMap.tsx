@@ -63,8 +63,8 @@ export default function TerrainMap({ features, target, fallback }: TerrainMapPro
             layers: [
               { id: 'background', type: 'background', paint: { 'background-color': '#e6e8d4' } },
               { id: 'relief', type: 'hillshade', source: 'relief', paint: { 'hillshade-shadow-color': '#2f4438' } },
-              { id: 'pastures', type: 'fill', source: 'traces', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#173f35', 'fill-opacity': .24 } },
-              { id: 'traces', type: 'line', source: 'traces', filter: ['!=', '$type', 'Point'], paint: { 'line-color': '#173f35', 'line-width': 3 } },
+              { id: 'pastures', type: 'fill', source: 'traces', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': ['case', ['has', 'accuracy'], '#946021', '#173f35'], 'fill-opacity': .24 } },
+              { id: 'traces', type: 'line', source: 'traces', filter: ['!=', '$type', 'Point'], paint: { 'line-color': ['case', ['has', 'accuracy'], '#946021', '#173f35'], 'line-width': 3 } },
               { id: 'points', type: 'circle', source: 'traces', filter: ['==', '$type', 'Point'],
                 paint: { 'circle-color': '#173f35', 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } },
             ],

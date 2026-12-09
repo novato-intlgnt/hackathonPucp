@@ -7,6 +7,7 @@ import { Link, NavLink, Route, Routes, useLocation, useMatch, useNavigate, usePa
 import { ApiError, mocksEnabled } from '../../api/http'
 import { domainFailure } from './domain-write'
 import { createHerd, herdDetailKey, herdListKey, registration, useHerd, useHerds, uuidV4, validateDraft, type Draft, type Herd, type HerdCreate } from './domain'
+import { GeofenceNotice } from '../geofence/Geofence'
 import { HerdManagement } from './HerdManagement'
 import './herds.css'
 
@@ -210,6 +211,7 @@ function HerdForm() {
 
 export default function HerdWorkspace() {
   const { search } = useLocation()
+  const pastures = useMatch('/rebano/pasturas/*')
   const tabs = new URLSearchParams(search)
   tabs.delete('registro')
   const tabSearch = tabs.toString()
@@ -224,6 +226,7 @@ export default function HerdWorkspace() {
       <NavLink to={{ pathname: '/rebano/recorridos', search: tabSearch }}><Footprints size={19} aria-hidden="true" />Recorridos</NavLink>
     </nav>
     {mocksEnabled && <p className="herd-notice">Simulación · los datos de rebaños se guardan en memoria.</p>}
+    {!pastures && <GeofenceNotice />}
     <HerdForm />
     <Routes>
       <Route index element={<HerdList key={search} />} />

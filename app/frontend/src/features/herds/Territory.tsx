@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
+import { Geofence } from '../geofence/Geofence'
 import { validName } from './domain'
 import { parseGeometry, type TerritoryKind } from './geometry'
 
@@ -99,7 +100,7 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
     setEditing(true)
   }
 
-  return <section className="herd-panel" aria-labelledby="territory-heading">
+  return <><section className="herd-panel" aria-labelledby="territory-heading">
     <header className="herd-panel-header">
       <div><h2 id="territory-heading">{title}</h2>
         <p>{pasture ? 'Límites de uso pastoral declarados en el mapa.' : 'Trazos manuales para recordar caminos conocidos.'}</p>
@@ -149,4 +150,5 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
       </ul>}
     </>
   </section>
+    {pasture && <Geofence pasture={selected} />}</>
 }

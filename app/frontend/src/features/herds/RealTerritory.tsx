@@ -6,6 +6,7 @@ import { domainUrl, request } from '../../api/http'
 import { uuidV4, validName } from './domain'
 import { changesFor, domainFailure, useDomainWrite } from './domain-write'
 import { parseGeometry, type TerritoryKind } from './geometry'
+import { Geofence } from '../geofence/Geofence'
 import { GeometryView } from './Territory'
 
 type Geometry = ReturnType<typeof parseGeometry>
@@ -184,7 +185,7 @@ export default function RealTerritory({ kind }: { kind: TerritoryKind }) {
     setNotice('')
   }
 
-  return <section className="herd-panel" aria-labelledby="real-territory-heading">
+  return <><section className="herd-panel" aria-labelledby="real-territory-heading">
     <header className="herd-panel-header">
       <div><h2 id="real-territory-heading">{title}</h2>
         <p>{kind === 'pastures' ? 'Límites de uso pastoral declarados. Consulta la cobertura meteorológica en Mapa.' : 'Trazos manuales de caminos declarados.'}</p></div>
@@ -224,4 +225,5 @@ export default function RealTerritory({ kind }: { kind: TerritoryKind }) {
       </div>
     </>}
   </section>
+    {kind === 'pastures' && <Geofence pasture={current} />}</>
 }
