@@ -1,6 +1,6 @@
 # F06.1 · Refinamiento de producto y accesibilidad
 
-**En revisión local en `develop-frontend`.** Base `4f482c3`, con F05.5 funcional en `cdaa442`. Cambio de producto `82a3b38`. El árbol de inicio incluía cambios previos en documentación, hooks, skills e inventario Graphify. Los commits seleccionan solo cambios de F06.1. `main` seguía en `697dcf8` y `develop` y `develop-backend` en `4f482c3`.
+**Evidencia previa al cierre unificado de MichiqÑan.** Base `4f482c3`, con F05.5 funcional en `cdaa442`. Cambio de producto `82a3b38`. El árbol de inicio incluía cambios previos en documentación, hooks, skills e inventario Graphify. Los commits seleccionan solo cambios de F06.1. Antes del cierre unificado, `main` seguía en `697dcf8` y `develop` y `develop-backend` en `4f482c3`. [Candidato MichiqÑan](../../MICHIQNAN_FINAL.md)
 
 ## Hallazgos y cambios
 
@@ -56,4 +56,3 @@ Los bytes se midieron en dos builds históricos con el mismo Node y algoritmo gz
 - F06.3. Teléfonos físicos, Safari/iOS, Firefox con PWA/WebGL, GPU y batería, visibilidad exterior, suspensión y lectores de pantalla físicos.
 - F06.4. Confirmar Cusco-Collao, revisión lingüística, exactitud geodésica y validación física de geocercas. F06.5. Paquete topográfico offline sujeto a procedencia, permisos, cuota, integridad y rendimiento físico.
 - P07 permanece condicionado. Cualquier integración, publicación o fase posterior requiere su autorización correspondiente.
-
