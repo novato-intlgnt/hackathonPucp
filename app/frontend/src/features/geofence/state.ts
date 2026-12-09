@@ -1,4 +1,4 @@
-﻿import { distance, gapMs, type Position } from '../mobility/position'
+import { distance, gapMs, type Position } from '../mobility/position'
 import type { Polygon } from '../herds/geometry'
 import { boundary, type Side } from './geometry'
 
@@ -7,6 +7,7 @@ export type Evidence = Pick<Position, 'id' | 'acquiredAt' | 'accuracy'> & { sess
 export type State = {
   confirmed?: Side
   reference?: Side
+  recovering?: boolean
   latest?: Position
   candidate?: { side: Side; evidence: Evidence[] }
   status: 'waiting' | Side | 'indeterminate' | 'entryPending' | 'exitPending' | 'signal' | 'interrupted'
@@ -20,7 +21,7 @@ export type Transition = {
 export const initial: State = { status: 'waiting' }
 
 export function interrupt(state: State, status: 'signal' | 'interrupted'): State {
-  return { confirmed: state.confirmed, status }
+  return { confirmed: state.confirmed, recovering: true, status }
 }
 
 export function observe(state: State, polygon: Polygon, point: Position, sessionId?: string): [State, Transition[]] {
@@ -43,7 +44,7 @@ export function observe(state: State, polygon: Polygon, point: Position, session
   const side = metric.side
   const evidence = { id: point.id, acquiredAt: point.acquiredAt, accuracy: point.accuracy, sessionId }
   if (!state.reference) {
-    if (state.confirmed || state.status === 'signal' || state.status === 'interrupted') {
+    if (state.recovering) {
       events.push({ type: 'recovered', before: state.confirmed, after: side, evidence: [evidence] })
       if (state.confirmed && state.confirmed !== side) {
         events.push({ type: 'changed', before: state.confirmed, after: side, evidence: [evidence] })
