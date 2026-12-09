@@ -4,6 +4,7 @@ import { cp, mkdir, mkdtemp, readFile, unlink, writeFile } from 'node:fs/promise
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
+import { faultRelay } from './qa-i04-faults.mjs'
 import { verifyMobility } from './qa-mobility.mjs'
 
 const frontend = fileURLToPath(new URL('../', import.meta.url))
@@ -17,14 +18,16 @@ await mkdir(output, { recursive: true })
 const profile = await mkdtemp(join(output, 'profile-'))
 const terrain = process.env.F05_TERRAIN === '1'
 const port = terrain ? String(18356 + [0, 128, 512, 2000].indexOf(kbps)) : '18351'
-const base = 'http://127.0.0.1:' + port
-assert.equal(await fetch(base, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false), false, 'El puerto de QA debe estar libre')
+const previewBase = 'http://127.0.0.1:' + port
+assert.equal(await fetch(previewBase, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false), false, 'El puerto de QA debe estar libre')
 const fixture = kbps ? join(frontend, 'dist') : await mkdtemp(join(output, 'build-'))
 if (!kbps) await cp(join(frontend, 'dist'), fixture, { recursive: true })
 if (mobility && !kbps) await cp(join(frontend, 'scripts/fixtures/terrain-lab.html'), join(fixture, 'terrain-lab.html'))
 const preview = spawn(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'preview', '--port', port, '--strictPort', '--outDir', fixture], {
   cwd: frontend, stdio: 'inherit', windowsHide: true,
 })
+const relay = process.env.I04_OBSERVED === '1' ? await faultRelay(Number(port)) : undefined
+const base = relay?.base ?? previewBase
 const startBrowser = () => spawn(executable, ['--headless', '--remote-debugging-port=0', '--no-first-run', '--disable-background-networking', ...((terrain || process.env.I04_OBSERVED) ? ['--enable-unsafe-swiftshader'] : []),
   '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' })
 let browser = startBrowser()
@@ -35,6 +38,24 @@ async function until(check, description) {
     await delay(50)
   }
   throw new Error('Sin respuesta: ' + description)
+}
+
+let domain
+async function restartObservedDomain() {
+  if (!process.env.I04_PYTHON) return
+  if (domain) {
+    const exited = new Promise(ok => domain.once('exit', ok))
+    domain.kill()
+    await exited
+  } else {
+    const occupied = await fetch('http://127.0.0.1:8001/api/v1/herds').then(() => true, () => false)
+    assert.equal(occupied, false, 'El puerto de dominio debe estar libre')
+  }
+  domain = spawn(process.env.I04_PYTHON, ['-m', 'app.herd_api', '--port', '8001',
+    '--database', join(profile, 'domain.sqlite3'), '--replay', process.env.PASTOREO_REPLAY], {
+    cwd: resolve(frontend, '../..'), stdio: 'inherit', windowsHide: true,
+  })
+  await until(async () => domain.exitCode === null && (await fetch('http://127.0.0.1:8001/api/v1/herds')).ok, 'backend de dominio')
 }
 
 let socket
@@ -66,6 +87,7 @@ async function connect(targetId) {
 }
 
 try {
+  if (relay) await restartObservedDomain()
   await until(async () => {
     if (preview.exitCode !== null) throw new Error('Preview terminó')
     return (await fetch(base + '/pastoreo-worker.js')).ok
@@ -717,10 +739,30 @@ try {
     }
     console.log('Perfil y capturas sintéticas:', profile)
   }
-  if (mobility) await verifyMobility({ send, run, navigate, button, until, saveShot, base, preserveV2: !sync })
+  async function restartObservedBrowser() {
+    const worker = join(fixture, 'pastoreo-worker.js')
+    const source = await readFile(worker, 'utf8')
+    const current = source.match(/^const VERSION = "([^"]+)";/)[1]
+    await writeFile(worker, source.replace(current, current + '-observed'))
+    await run('navigator.serviceWorker.getRegistration().then(registration => registration.update())')
+    await until(() => run('navigator.serviceWorker.getRegistration().then(registration => !!registration.waiting)'), 'actualización con recorrido pendiente')
+    const closed = new Promise(ok => browser.once('exit', ok))
+    void send('Browser.close').catch(() => {})
+    await closed
+    socket.close()
+    await unlink(join(profile, 'DevToolsActivePort'))
+    browser = startBrowser()
+    send = await connect()
+    await send('Network.enable')
+    return send
+  }
+
+  if (mobility) await verifyMobility({ send, run, navigate, button, until, saveShot, base, relay, connect, restartObservedBrowser, restartObservedDomain, preserveV2: !sync })
   console.log('Chrome verificó manifest, caché pública, navegación offline y recuperación y borrado explícitos.')
   }
 } finally {
+  domain?.kill()
+  relay?.close()
   socket?.close()
   browser.kill()
   preview.kill()

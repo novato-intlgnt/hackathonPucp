@@ -58,7 +58,7 @@ class ObservedRouteTest(unittest.TestCase):
         self.open()
 
     def open(self):
-        self.http = server(HerdStore(self.path), 0)
+        self.http = server(HerdStore(self.path), 0, getattr(self, "replay", None))
         self.thread = Thread(target=self.http.serve_forever, kwargs={"poll_interval": .01}, daemon=True)
         self.thread.start()
         self.addCleanup(self.close)
@@ -178,30 +178,70 @@ class ObservedRouteTest(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("OBSERVED_NETWORK"), "benchmark de red opcional")
     def test_rate_limited_upload(self):
-        for rate in (128, 512, 2000):
-            raw = encoded(document(6000))
-            body = gzip.compress(raw, compresslevel=6)
-            address = ("127.0.0.1", self.http.server_port)
-            conn = HTTPConnection(*address, timeout=10)
+        matrix = os.environ.get("I04_MATRIX")
+        from test_planning import forecast, payload, refs
+        self.close()
+        self.replay = forecast()
+        store = HerdStore(self.path)
+        references = refs(store, dict(type="Polygon", coordinates=[[[.1, .1], [.9, .1], [.9, .9], [.1, .9], [.1, .1]]]))
+        self.plan_body = encoded(payload(references))
+        self.open()
+        with closing(HTTPConnection("127.0.0.1", self.http.server_port, timeout=5)) as client:
+            client.request("POST", "/api/v1/plans", self.plan_body, {"Content-Type": "application/json"})
+            reply = client.getresponse()
+            self.assertEqual(reply.status, 201, reply.read() if reply.status != 201 else "")
+            self.plan_id = json.loads(reply.read())["id"]
+        for count in ((360, 2880, 5760, 6000) if matrix else (6000,)):
+            for rate in (128, 512, 2000):
+                for _ in range(3 if matrix else 1):
+                    self.measure_upload(count, rate)
+
+    def measure_upload(self, count, rate):
+        raw = encoded(document(count))
+        body = gzip.compress(raw, compresslevel=6)
+        address = ("127.0.0.1", self.http.server_port)
+        conn = HTTPConnection(*address, timeout=10)
+        probes = []
+        def probe(resource):
+            other = HTTPConnection(*address, timeout=35)
+            began = perf_counter()
             try:
-                conn.putrequest("POST", "/api/v1/observed-routes")
-                conn.putheader("Content-Type", "application/json")
-                conn.putheader("Content-Encoding", "gzip")
-                conn.putheader("Content-Length", str(len(body)))
-                start = perf_counter()
-                conn.endheaders()
-                for offset in range(0, len(body), 4096):
-                    part = body[offset:offset + 4096]
-                    deadline = start + (offset + len(part)) / (rate * 125)
-                    sleep(max(0, deadline - perf_counter()))
-                    conn.send(part)
-                uploaded = perf_counter()
-                response = conn.getresponse()
-                receipt = json.loads(response.read())
-                elapsed = perf_counter()
-                self.assertEqual(response.status, 201)
-                self.assertEqual(self.request(body=raw), (200, receipt))
-                print(f"{rate} kbps: {len(body)} B; subida {uploaded - start:.3f} s, "
-                      f"confirmación posterior {1000 * (elapsed - uploaded):.1f} ms")
+                comparison = resource == "plans/compare"
+                other.request("POST" if comparison else "GET", "/api/v1/" + resource,
+                              self.plan_body if comparison else None,
+                              {"Content-Type": "application/json"} if comparison else {})
+                reply = other.getresponse()
+                reply.read()
+                probes.append((resource, reply.status, round(1000 * (perf_counter() - began), 1)))
             finally:
-                conn.close()
+                other.close()
+        workers = [Thread(target=probe, args=(resource,)) for resource in ("herds", "zones", "plans/" + self.plan_id, "plans/compare")]
+        try:
+            conn.putrequest("POST", "/api/v1/observed-routes")
+            conn.putheader("Content-Type", "application/json")
+            conn.putheader("Content-Encoding", "gzip")
+            conn.putheader("Content-Length", str(len(body)))
+            start = perf_counter()
+            conn.endheaders()
+            conn.send(body[:1])
+            for worker in workers:
+                worker.start()
+            for offset in range(0, len(body), 4096):
+                part = body[offset:offset + 4096]
+                deadline = start + (offset + len(part)) / (rate * 125)
+                sleep(max(0, deadline - perf_counter()))
+                conn.send(part[1:] if offset == 0 else part)
+            uploaded = perf_counter()
+            response = conn.getresponse()
+            receipt = json.loads(response.read())
+            elapsed = perf_counter()
+            self.assertEqual(response.status, 201)
+            self.assertEqual(self.request(body=raw), (200, receipt))
+            for worker in workers:
+                worker.join()
+            self.assertEqual(len(probes), len(workers))
+            self.assertTrue(all(status == 200 for _, status, _ in probes), probes)
+            print(f"{count} posiciones / {rate} kbps: {len(body)} B; subida {uploaded - start:.3f} s, "
+                  f"confirmación posterior {1000 * (elapsed - uploaded):.1f} ms; consultas {sorted(probes)}", flush=True)
+        finally:
+            conn.close()

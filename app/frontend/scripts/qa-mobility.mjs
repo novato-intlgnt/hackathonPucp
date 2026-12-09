@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 
-export async function verifyMobility({ send, run, navigate, button, until, saveShot, base, preserveV2 }) {
+export async function verifyMobility({ send, run, navigate, button, until, saveShot, base, relay, connect, restartObservedBrowser, restartObservedDomain, preserveV2 }) {
   // Synthetic observations never resolve a physical device position.
   const provider = `(() => {
     let listener, rejectWatch;
@@ -140,7 +140,23 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
     })()`), 'consentimiento')
     await button('Guardar intención de envío')
     await visible('Preparado para enviar')
+    const collection = base + '/domain-api/v1/observed-routes'
+    const before = await fetch(collection).then(reply => reply.json())
+    const readIntent = `new Promise((resolve, reject) => {
+      const opening = indexedDB.open('pastoreo-real')
+      opening.onerror = () => reject(opening.error)
+      opening.onsuccess = () => {
+        const db = opening.result
+        const read = db.transaction('outbox').objectStore('outbox').getAll()
+        read.onsuccess = () => { db.close(); resolve(read.result.find(op => op.id.startsWith('observed:'))) }
+      }
+    })`
+    const intent = await run(readIntent)
+    send = await restartObservedBrowser()
     await navigate('/rebano/recorridos?i04=reload')
+    await until(() => run('caches.keys().then(keys => keys.some(key => key.endsWith("-observed")))'), 'activación del nuevo trabajador')
+    assert.deepEqual(await run(readIntent), intent)
+    assert.deepEqual(await fetch(collection).then(reply => reply.json()), before)
     const openSaved = () => until(() => run(`(() => {
       const saved = [...document.querySelectorAll('button.herd-row')].find(button => button.textContent.includes('Guardado en este dispositivo'));
       if (!saved) return false;
@@ -149,30 +165,56 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
     })()`), 'recuperar intención')
     await openSaved()
     await visible('Preparado para enviar')
+    await button('Eliminar recorrido…')
+    await button('Confirmar eliminación')
+    await visible('Cancela la preparación antes de eliminar')
+    await button('Conservar recorrido')
+    const { targetId } = await send('Target.createTarget', { url: base + '/rebano/recorridos?i04=tab' })
+    const otherTab = await connect(targetId)
+    await until(() => run('document.body.innerText.includes("Recorridos está abierto en otra pestaña")', otherTab), 'lock de movilidad entre pestañas')
+    assert.equal(await run('Array.from(document.querySelectorAll("button")).some(button => button.textContent === "Enviar al servidor")', otherTab), false)
+    await send('Target.closeTarget', { targetId })
     await run(`window.actualFetch = window.fetch;
       window.fetch = async (...args) => {
-        const reply = await actualFetch(...args);
-        if (reply.status === 201 && String(args[0]).includes('/observed-routes')) {
-          window.initialReceipt = await reply.json();
+        if (args[1]?.method === 'POST' && String(args[0]).includes('/observed-routes')) {
           window.gzipBody = args[1].body;
           window.uploadEncoding = args[1].headers.get('Content-Encoding');
-          throw new TypeError('Respuesta descartada después de confirmar');
         }
+        const reply = await actualFetch(...args);
         if (reply.status === 200 && args[1]?.method === 'POST' && String(args[0]).includes('/observed-routes')) {
           window.retryReceipt = await reply.clone().json();
         }
         return reply;
       }`)
+    relay.fault('upload')
     await button('Enviar al servidor')
+    await visible('Respuesta incierta').catch(async error => {
+      console.error(await run('document.querySelector(".mobility-panel")?.innerText'));
+      throw error;
+    })
+    assert.deepEqual(await fetch(collection).then(reply => reply.json()), before)
+    await button('Eliminar recorrido…')
+    await button('Confirmar eliminación')
+    await visible('Concilia el envío antes de eliminar')
+    await button('Conservar recorrido')
+    await new Promise(resolve => setTimeout(resolve, 2000))
+    relay.fault('receipt')
+    await button('Reintentar y recuperar recibo')
     await visible('Respuesta incierta')
+    await until(() => relay.receipt(), 'recibo retenido por el relay')
     await saveShot('i04-respuesta-incierta')
-    const initial = await run('window.initialReceipt')
+    const initial = relay.receipt()
     assert.match(initial.sha256, /^[a-f0-9]{64}$/)
     const remote = await fetch(base + '/domain-api/v1/observed-routes').then(reply => reply.json())
     assert.equal(remote.sessions.filter(session => session.id === initial.id).length, 1)
-    await new Promise(resolve => setTimeout(resolve, 2000))
+    await restartObservedDomain()
+    relay.fault(undefined)
+    await new Promise(resolve => setTimeout(resolve, 4200))
     await button('Reintentar y recuperar recibo')
-    await visible('Confirmado por el servidor')
+    await visible('Confirmado por el servidor').catch(async error => {
+      console.error(await run('document.querySelector(".mobility-panel")?.innerText'));
+      throw error;
+    })
     assert.deepEqual(await run('window.retryReceipt'), initial)
     assert.equal(await run('window.uploadEncoding'), 'gzip')
     const identity = await run(`(async () => {
@@ -214,6 +256,80 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
     await navigate('/rebano/recorridos?i04=delete-reload')
     await button('Reintentar eliminación')
     await visible('Eliminado del servidor')
+    const long = await run(`(async () => {
+      window.actualFetch = window.fetch;
+      const start = Date.UTC(2026, 11, 8, 14);
+      const utc = offset => new Date(start + offset).toISOString();
+      const id = crypto.randomUUID();
+      const points = Array.from({ length: 6000 }, (_, i) => ({
+        id: crypto.randomUUID(), acquired_at: utc(1000 + i * 5000),
+        received_at: utc(1500 + i * 5000), accuracy: 10,
+        coordinates: [-71.61 + i * .000004, -13.5 + Math.sin(i / 50) * .0003]
+      }));
+      const segments = [points.slice(0, 499), points.slice(499, 500), points.slice(500)]
+        .map(positions => ({ id: positions[0].id, positions }));
+      const serialStart = performance.now();
+      const raw = JSON.stringify({ id, schema_version: 1, quality_version: 1,
+        source: 'device_geolocation', consent: true, started_at: utc(0), ended_at: utc(30000001), segments });
+      const serialMs = performance.now() - serialStart;
+      const hashStart = performance.now();
+      const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+      const hashMs = performance.now() - hashStart;
+      const gzipStart = performance.now();
+      const zip = await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+      const gzipMs = performance.now() - gzipStart;
+      const sendStart = performance.now();
+      const reply = await fetch('/domain-api/v1/observed-routes', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip' }, body: zip
+      });
+      if (reply.status !== 201) throw new Error(await reply.text());
+      const confirmed = await reply.json();
+      const sha256 = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+      if (confirmed.sha256 !== sha256) throw new Error('La huella de la sesión extensa difiere');
+      window.longFixture = { id, raw, expected: segments.flatMap(segment =>
+        segment.positions.map(point => [segment.id, point.id])) };
+      window.pages = [];
+      window.fetch = async (...args) => {
+        const result = await actualFetch(...args);
+        if (String(args[0]).includes('/observed-routes/' + id + '?') && result.ok)
+          pages.push(await result.clone().json());
+        return result;
+      };
+      return { id, serialMs, hashMs, gzipMs, bodyBytes: zip.size, httpMs: performance.now() - sendStart };
+    })()`)
+    assert.ok(long.id)
+    console.log('Preparación de ruta extensa en Chromium:', long)
+    await button('Consultar servidor')
+    await until(() => run(`(() => {
+      const row = [...document.querySelectorAll('section[aria-label="Recorridos observados en el servidor"] .herd-row')]
+        .find(button => button.textContent.includes('6000 puntos'));
+      if (!row) return false;
+      window.detailStart = performance.now();
+      row.click();
+      return true;
+    })()`), 'sesión de 6.000 posiciones')
+    await until(() => run('pages.length === 12 && document.querySelectorAll(".leaflet-overlay-pane path").length === 3'), '12 páginas y tres tramos')
+    const longCheck = await run(`({
+      exact: JSON.stringify(pages.flatMap(page => page.positions.map(point => [point.segment_id, point.id]))) === JSON.stringify(longFixture.expected),
+      sizes: pages.map(page => page.positions.length),
+      elapsed: performance.now() - detailStart,
+      heap: performance.memory?.usedJSHeapSize
+    })`)
+    assert.equal(longCheck.exact, true)
+    assert.deepEqual(longCheck.sizes, Array(12).fill(500))
+    console.log('Ruta extensa de Chromium [ms y heap B]:', longCheck.elapsed, longCheck.heap)
+    await saveShot('i04-extenso-2d')
+    if (process.env.I04_TERRAIN === '1') {
+      await button('Relieve 3D')
+      await until(() => run('document.querySelector(".terrain-canvas")?.parentElement.getAttribute("aria-busy") === "false"'), 'relieve extenso')
+      await saveShot('i04-extenso-3d')
+    }
+    await button('Eliminar del servidor…')
+    await button('Confirmar eliminación del servidor')
+    await visible('Eliminado del servidor')
+    assert.equal(await run(`actualFetch('/domain-api/v1/observed-routes', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: longFixture.raw
+    }).then(reply => reply.status)`), 409)
     await openSaved()
   }
   await button('Eliminar recorrido…')
@@ -259,7 +375,7 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
     });
     const results = [];
     const round = value => Math.round(value * 10) / 10;
-    for (const size of [360, 2880, 5760]) {
+    for (const size of [360, 2880, 5760, 6000]) {
       const sessionId = crypto.randomUUID();
       const range = IDBKeyRange.bound([sessionId, 0], [sessionId, Infinity]);
       const row = { schema: 1, sessionId, acquiredAt: 0, startedAt: Date.now(), changedAt: Date.now(),

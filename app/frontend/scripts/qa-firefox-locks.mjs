@@ -12,7 +12,7 @@ const profile = await mkdtemp(join(tmpdir(), 'pastoreo-firefox-'))
 const firefoxPath = process.env.F05_FIREFOX
 if (!firefoxPath) throw Error('Define F05_FIREFOX con la ruta de Firefox.')
 const firefox = spawn(firefoxPath, [
-  '-headless', '-no-remote', '-profile', profile, '--remote-debugging-port', '18403', 'about:blank',
+  ...(process.platform === 'win32' ? ['-wait-for-browser'] : []), '-headless', '-no-remote', '-profile', profile, '--remote-debugging-port', '18403', 'about:blank',
 ], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
 let ws
 try {
@@ -51,9 +51,32 @@ try {
   assert.equal(await evaluate(a, 'isSecureContext && typeof navigator.geolocation.watchPosition === "function"'), true)
   assert.equal(await evaluate(a, 'new Promise(resolve => { navigator.locks.request("f05-test", () => new Promise(() => resolve(true))) })'), true)
   assert.equal(await evaluate(b, 'navigator.locks.request("f05-test", {ifAvailable:true}, lock => lock === null)'), true)
+  assert.equal(await evaluate(b, `(async () => {
+    const input = 'Pastoreo Andino';
+    const stream = new Blob([input]).stream()
+      .pipeThrough(new CompressionStream('gzip'))
+      .pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).text() === input;
+  })()`), true)
+  assert.equal(await evaluate(b, `new Promise((resolve, reject) => {
+    const req = indexedDB.open('i04-firefox', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('test');
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction('test', 'readwrite');
+      tx.objectStore('test').put('observed', 'id');
+      tx.onabort = () => reject(tx.error);
+      tx.oncomplete = () => {
+        const get = db.transaction('test').objectStore('test').get('id');
+        get.onsuccess = () => { db.close(); resolve(get.result === 'observed'); };
+      };
+    };
+  })`), true)
+  assert.equal(await evaluate(b, '"serviceWorker" in navigator'), true)
   await send('browsingContext.close', { context: a })
   assert.equal(await evaluate(b, 'navigator.locks.request("f05-test", lock => !!lock)'), true)
-  console.log('Firefox', session.capabilities.browserVersion, 'Geolocation API y Web Locks: exclusión entre pestañas y liberación al cerrar.')
+  console.log('Firefox', session.capabilities.browserVersion, 'Gzip, IndexedDB, API PWA, geolocalización y Web Locks: exclusión entre pestañas y liberación al cerrar.')
 } finally {
   ws?.close()
   firefox.kill()
