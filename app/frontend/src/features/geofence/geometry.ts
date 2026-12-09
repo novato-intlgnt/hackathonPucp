@@ -1,4 +1,4 @@
-﻿import type { LonLat } from '../../api/contracts'
+import type { LonLat } from '../../api/contracts'
 import { intersects, onSegment, same, type Polygon } from '../herds/geometry'
 
 function inside(point: LonLat, ring: LonLat[]) {
@@ -53,21 +53,33 @@ export function validPolygon(value: unknown): value is Polygon {
 }
 
 export type Side = 'inside' | 'outside'
-export function boundary(point: LonLat, polygon: Polygon) {
+export function membership(point: LonLat, polygon: Polygon): Side | 'boundary' {
+  for (const ring of polygon.coordinates) {
+    for (let i = 1; i < ring.length; i++) {
+      if (onSegment(ring[i - 1], ring[i], point)) return 'boundary'
+    }
+  }
+  return inside(point, polygon.coordinates[0])
+    && !polygon.coordinates.slice(1).some(ring => inside(point, ring)) ? 'inside' : 'outside'
+}
+
+export function distanceToBoundary(point: LonLat, polygon: Polygon) {
   const metresPerDegree = Math.PI * 6_371_000 / 180
   const longitudeScale = metresPerDegree * Math.cos(point[1] * Math.PI / 180)
   let minimum = Infinity
   for (const ring of polygon.coordinates) {
     for (let i = 1; i < ring.length; i++) {
       const a = ring[i - 1], b = ring[i]
-      if (onSegment(a, b, point)) return { side: 'boundary' as const, metres: 0 }
       const x = (a[0] - point[0]) * longitudeScale, y = (a[1] - point[1]) * metresPerDegree
       const dx = (b[0] - a[0]) * longitudeScale, dy = (b[1] - a[1]) * metresPerDegree
       const t = Math.max(0, Math.min(1, -(x * dx + y * dy) / (dx * dx + dy * dy)))
       minimum = Math.min(minimum, (x + t * dx) ** 2 + (y + t * dy) ** 2)
     }
   }
-  const side: Side = inside(point, polygon.coordinates[0])
-    && !polygon.coordinates.slice(1).some(ring => inside(point, ring)) ? 'inside' : 'outside'
-  return { side, metres: Math.sqrt(minimum) }
+  return Math.sqrt(minimum)
+}
+
+export function boundary(point: LonLat, polygon: Polygon) {
+  const side = membership(point, polygon)
+  return { side, metres: side === 'boundary' ? 0 : distanceToBoundary(point, polygon) }
 }

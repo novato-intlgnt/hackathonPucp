@@ -25,6 +25,10 @@ export function interrupt(state: State, status: 'signal' | 'interrupted'): State
 }
 
 export function observe(state: State, polygon: Polygon, point: Position, sessionId?: string): [State, Transition[]] {
+  return transition(state, point, () => boundary(point.coordinates, polygon), sessionId)
+}
+
+export function transition(state: State, point: Position, measure: () => ReturnType<typeof boundary>, sessionId?: string): [State, Transition[]] {
   const previous = state.latest
   const elapsed = previous ? point.acquiredAt - previous.acquiredAt : Infinity
   if (elapsed <= 0) return [state, []]
@@ -37,7 +41,7 @@ export function observe(state: State, polygon: Polygon, point: Position, session
     events.push({ type: 'gap', before: state.confirmed })
     state = interrupt(state, 'interrupted')
   }
-  const metric = boundary(point.coordinates, polygon)
+  const metric = measure()
   if (metric.side === 'boundary' || metric.metres <= point.accuracy + rules.margin) {
     return [{ ...state, latest: point, candidate: undefined, status: 'indeterminate' }, events]
   }

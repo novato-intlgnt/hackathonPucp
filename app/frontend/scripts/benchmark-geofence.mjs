@@ -3,8 +3,8 @@ import { createServer } from 'vite'
 
 const vite = await createServer({ optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false, watch: null } })
 try {
-  const { boundary, validPolygon } = await vite.ssrLoadModule('/src/features/geofence/geometry.ts')
-  const { initial, observe } = await vite.ssrLoadModule('/src/features/geofence/state.ts')
+  const { boundary, membership, distanceToBoundary, validPolygon } = await vite.ssrLoadModule('/src/features/geofence/geometry.ts')
+  const { initial, observe, transition } = await vite.ssrLoadModule('/src/features/geofence/state.ts')
   const samples = (values, make) => values.map((value, i) => make(value, i))
   const metres = 111194.9266
   const point = (x, y, acquiredAt, accuracy = 3) => ({
@@ -80,8 +80,15 @@ try {
     })
     assert(polygons.every(validPolygon))
     const points = Array.from({ length: count }, (_, i) => point(220 + 40 * Math.sin(i / 30), i % 30, 5000 * (i + 1)))
-    const geometry = () => {
-      for (const polygon of polygons) for (const fix of points) boundary(fix.coordinates, polygon)
+    const geometry = action => () => {
+      for (const polygon of polygons) for (const fix of points) action(fix.coordinates, polygon)
+    }
+    const measured = polygons.map(polygon => points.map(fix => boundary(fix.coordinates, polygon)))
+    const transitions = () => {
+      for (const metrics of measured) {
+        let state = initial
+        for (const [index, fix] of points.entries()) [state] = transition(state, fix, () => metrics[index])
+      }
     }
     const complete = () => {
       for (const polygon of polygons) {
@@ -89,10 +96,13 @@ try {
         for (const fix of points) [state] = observe(state, polygon, fix)
       }
     }
-    geometry()
+    geometry(boundary)()
+    transitions()
     complete()
     const heap = process.memoryUsage().heapUsed
-    return { vertices, count, fences, geometryMs: summary(measure(geometry)),
+    return { vertices, count, fences, membershipMs: summary(measure(geometry(membership))),
+      distanceMs: summary(measure(geometry(distanceToBoundary))), transitionMs: summary(measure(transitions)),
+      geometryMs: summary(measure(geometry(boundary))),
       completeMs: summary(measure(complete)), heapDeltaKiB: Math.round((process.memoryUsage().heapUsed - heap) / 1024) }
   }
   for (const count of [360, 2000, 2880, 5760, 6000]) {
