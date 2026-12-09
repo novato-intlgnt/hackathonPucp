@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { faultRelay } from './qa-i04-faults.mjs'
+import { verifyGeofence } from './qa-geofence.mjs'
 import { verifyMobility } from './qa-mobility.mjs'
 
 const frontend = fileURLToPath(new URL('../', import.meta.url))
@@ -17,6 +18,7 @@ if (!executable) throw new Error('Define F05_CHROME con la ruta de Chromium.')
 await mkdir(output, { recursive: true })
 const profile = await mkdtemp(join(output, 'profile-'))
 const terrain = process.env.F05_TERRAIN === '1'
+const geofence = process.env.F054_GEOFENCE === '1'
 const port = terrain ? String(18356 + [0, 128, 512, 2000].indexOf(kbps)) : '18351'
 const previewBase = 'http://127.0.0.1:' + port
 assert.equal(await fetch(previewBase, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false), false, 'El puerto de QA debe estar libre')
@@ -26,9 +28,9 @@ if (mobility && !kbps) await cp(join(frontend, 'scripts/fixtures/terrain-lab.htm
 const preview = spawn(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'preview', '--port', port, '--strictPort', '--outDir', fixture], {
   cwd: frontend, stdio: 'inherit', windowsHide: true,
 })
-const relay = process.env.I04_OBSERVED === '1' ? await faultRelay(Number(port)) : undefined
+const relay = (geofence || process.env.I04_OBSERVED === '1') ? await faultRelay(Number(port)) : undefined
 const base = relay?.base ?? previewBase
-const startBrowser = () => spawn(executable, ['--headless', '--remote-debugging-port=0', '--no-first-run', '--disable-background-networking', ...((terrain || process.env.I04_OBSERVED) ? ['--enable-unsafe-swiftshader'] : []),
+const startBrowser = () => spawn(executable, ['--headless', '--remote-debugging-port=0', '--no-first-run', '--disable-background-networking', ...((terrain || geofence || process.env.I04_OBSERVED) ? ['--enable-unsafe-swiftshader'] : []),
   '--user-data-dir=' + profile, 'about:blank'], { windowsHide: true, stdio: 'ignore' })
 let browser = startBrowser()
 
@@ -117,7 +119,10 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png' })
     await writeFile(join(profile, name + '.png'), Buffer.from(data, 'base64'))
   }
-  if (terrain) {
+  if (geofence) {
+    await verifyGeofence({ send, run, navigate, button, until, saveShot, connect, base })
+    console.log(profile)
+  } else if (terrain) {
     const width = kbps ? 390 : 1280
     await send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: Boolean(kbps) })
     await navigate('/rebano/pasturas')
