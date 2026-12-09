@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { OutboxError } from '../../app/outbox'
 import { LocalDatabaseBlocked } from '../../app/local-db'
 import { mocksEnabled } from '../../api/http'
+import { subscribePosition } from './acquisition'
 import { gapMs, pointLimit, position, positionOptions, sampleSegment, sessionLimit, trace, type Position, type Sample } from './position'
 import { appendPoint, listSessions, sessionPoints, storeSession, type Session } from './storage'
 import { removeLocalObserved } from './observed-outbox'
@@ -40,7 +41,7 @@ export default function Mobility() {
   const alive = useRef(false)
   const writes = useRef<Promise<void>>(Promise.resolve())
   const operating = useRef(false)
-  const watch = useRef<number>(undefined)
+  const watch = useRef<() => void>(undefined)
   const title = useRef<HTMLHeadingElement>(null)
   const stop = useRef<() => void>(() => {})
 
@@ -161,7 +162,7 @@ export default function Mobility() {
     const close = () => {
       stopped = true
       window.clearTimeout(timer)
-      if (watch.current !== undefined) navigator.geolocation.clearWatch(watch.current)
+      watch.current?.()
       watch.current = undefined
     }
     const interrupt = (message: string) => {
@@ -181,9 +182,8 @@ export default function Mobility() {
     if (document.hidden) hidden()
     else {
       setStatus('Buscando la ubicación del dispositivo…')
-      watch.current = navigator.geolocation.watchPosition(fix => {
+      watch.current = subscribePosition({ sessionId: session.sessionId, fix: point => {
         if (stopped || document.hidden || saving) return
-        const point = position(fix)
         if (!point) { setStatus('El dispositivo devolvió una ubicación inválida.'); return }
         if (!previous || point.acquiredAt > previous.acquiredAt) show(point)
         if (previous && point.acquiredAt <= previous.acquiredAt) return
@@ -206,12 +206,12 @@ export default function Mobility() {
           window.clearTimeout(timer)
           timer = window.setTimeout(() => interrupt('Pasó un minuto sin posiciones utilizables. Reanuda cuando vuelva la señal.'), gapMs)
         }).finally(() => { saving = false })
-      }, error => {
+      }, error: error => {
         if (stopped) return
         const message = errors[error.code as keyof typeof errors] ?? errors[2]
         setStatus(message)
         interrupt(message)
-      }, positionOptions)
+      } })
     }
     return () => {
       close()
