@@ -363,7 +363,7 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
       count.onsuccess = () => { db.close(); resolve({ version: db.version, count: count.result }) };
     };
   })`)
-  assert.deepEqual(records, { version: 3, count: 0 })
+  assert.deepEqual(records, { version: 4, count: 0 })
   if (preserveV2) {
     const preserved = await run(`new Promise((resolve, reject) => {
       const opening = indexedDB.open('pastoreo-real');
