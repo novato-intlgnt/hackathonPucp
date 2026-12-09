@@ -29,3 +29,7 @@ La diferencia del shell es +178.728 B sin comprimir y +119.892 B en la suma gzip
 ## D01 · Operación de la demo
 
 [Guion y arranque con datos sintéticos](DEMO_HACKATHON.md). La base preparada está en `.local-runs/michiqnan-demo/domain.sqlite3`. Evidencia privada en `.local-runs/michiqnan-final/qa-1796786231304/` y `.local-runs/michiqnan-final/upgrade-final/`. Para respaldo se conservan capturas de Inicio, Mapa, comparación y plan reabierto desde el historial. La validación física, la revisión lingüística, el paquete topográfico offline y el antecedente WinError 10053 permanecen abiertos. `main` conserva `697dcf8`.
+
+## Consolidación
+
+`develop` avanzó por fast-forward desde `4f482c3` hasta la RC verificada `7e4e51d`. El build compilado en ese worktree quedó en `.local-runs/michiqnan-final/release/`. Se repitió el flujo principal en Chromium con el proxy y los servicios reales. Las capturas y el resultado están en `.local-runs/michiqnan-final/integrated-1796786353915/`. El checkout de Windows usa CRLF en varios recursos públicos y cambia la huella del worker a `aed128f78e474c83e635d4bbce3f42c8c81db0dba1c80d7cc850ce4f0ea796ff`. JavaScript inicial idéntico en tamaño gzip, 116.982 B. Shell integrado de 886.360 B y suma gzip de 345.684 B. El paquete local de la RC conserva la ruta bajo demanda del relieve y depende del fixture privado para mostrarlo.
