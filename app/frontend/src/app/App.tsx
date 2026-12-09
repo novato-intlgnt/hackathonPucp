@@ -1,3 +1,5 @@
+import { LocaleProvider, useLocale } from '../i18n/LocaleProvider'
+import { preference, type Message } from '../i18n/runtime'
 import { PendingWork } from './PendingWork'
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
@@ -12,11 +14,11 @@ const PlanningPage = lazy(() => import('../features/planning/PlanningPage'))
 const HerdWorkspace = lazy(() => import('../features/herds/HerdWorkspace'))
 
 const destinations = [
-  { to: '/', text: 'Inicio', icon: House },
-  { to: '/mapa', text: 'Mapa', icon: Map },
-  { to: '/planificador', text: 'Planificador', icon: CalendarDays },
-  { to: '/rebano', text: 'Mi rebaño', icon: Sprout },
-  { to: '/ajustes', text: 'Ajustes', icon: Settings },
+  { to: '/', text: 'navigation.home' as const, icon: House },
+  { to: '/mapa', text: 'navigation.map' as const, icon: Map },
+  { to: '/planificador', text: 'navigation.planner' as const, icon: CalendarDays },
+  { to: '/rebano', text: 'navigation.herd' as const, icon: Sprout },
+  { to: '/ajustes', text: 'navigation.settings' as const, icon: Settings },
 ]
 
 function subscribeConnection(notify: () => void) {
@@ -29,14 +31,16 @@ function subscribeConnection(notify: () => void) {
 }
 
 function ConnectivityIndicator() {
+  const { t } = useLocale()
   const online = useSyncExternalStore(subscribeConnection, () => navigator.onLine)
   const Icon = online ? Wifi : WifiOff
   return <span role="status" className="connection" data-online={online}><Icon size={17} aria-hidden="true" />
-    {online ? 'Red detectada' : 'Red no detectada'}
+    {online ? t('common.connected') : t('common.disconnected')}
   </span>
 }
 
 function AppShell() {
+  const { t } = useLocale()
   const { pathname, search, hash } = useLocation()
   const previousPath = useRef(pathname)
   const main = useRef<HTMLElement>(null)
@@ -57,7 +61,7 @@ function AppShell() {
     <a href="#contenido" className="skip-link" onClick={(event) => {
       event.preventDefault()
       main.current?.focus()
-    }}>Ir al contenido</a>
+    }}>{t('accessibility.skip')}</a>
     <header className="brand-bar">
       <Link to="/" className="brand">
         <span className="brand-mark"><Mountain size={27} strokeWidth={1.8} aria-hidden="true" /></span>
@@ -65,10 +69,10 @@ function AppShell() {
       </Link>
       <div className="mobile-connection"><ConnectivityIndicator /></div>
     </header>
-    <nav className="navigation" aria-label="Navegación principal">
+    <nav className="navigation" aria-label={t('accessibility.navigation')}>
       {destinations.map(({ to, text, icon: Icon }) => (
         <NavLink key={to} to={to === '/' || to === '/mapa' ? { pathname: to, search } : to} end={to === '/'} className="nav-link">
-          <Icon size={21} aria-hidden="true" /><span>{text}</span>
+          <Icon size={21} aria-hidden="true" /><span>{t(text)}</span>
         </NavLink>
       ))}
     </nav>
@@ -80,63 +84,80 @@ function AppShell() {
 }
 
 function SectionPage({ title, description }: { title: string; description: string }) {
+  const { t } = useLocale()
   return <>
     <h1>{title}</h1>
     <section className="surface mt-6 p-6">
       <p>{description}</p>
-      <Link className="button mt-5" to="/">Consultar el tiempo</Link>
+      <Link className="button mt-5" to="/">{t('common.weatherLink')}</Link>
     </section>
   </>
 }
 
 function Preferences() {
-  const [offlineState, setOfflineState] = useState('')
+  const { t, locale, setLocale } = useLocale()
+  const [offlineState, setOfflineState] = useState<Message>()
   async function checkOffline() {
     try {
       const registration = await navigator.serviceWorker?.getRegistration()
       if (!registration || !registration.active?.scriptURL.endsWith('/pastoreo-worker.js')) {
-        setOfflineState('Aún no se ha preparado la apertura sin conexión.')
+        setOfflineState('offline.unprepared')
         return
       }
       if (!registration.waiting && navigator.onLine) await registration.update()
       setOfflineState(registration.waiting
-        ? 'Actualización disponible. Guarda los borradores, cierra todas las pestañas de Pastoreo Andino y vuelve a abrir la aplicación.'
-        : 'Aplicación preparada para abrir sin conexión. Los servicios se comprueban al consultar datos.')
+        ? 'offline.update'
+        : 'offline.ready')
     } catch {
-      setOfflineState('No se pudo consultar si hay actualizaciones. Vuelve a intentar cuando tengas conexión.')
+      setOfflineState('offline.error')
     }
   }
   return <>
-    <h1>Ajustes</h1>
+    <h1>{t('navigation.settings')}</h1>
     <section className="surface mt-6 p-6">
-      <h2>Fuente de datos</h2>
-      <p>{mocksEnabled ? 'Los escenarios de prueba usan valores simulados.' : 'Consultas al servicio meteorológico configurado.'}</p>
+      <label htmlFor="interface-language">{t('settings.language')}</label>
+      <select id="interface-language" className="block mt-2 max-w-full min-h-11 text-base" value={locale}
+        onChange={event => setLocale(preference(event.target.value))} aria-describedby="language-status">
+        <option value="es-PE">{t('settings.spanish')}</option>
+        <option value="quz-PE">{t('settings.collao')}</option>
+        {mocksEnabled && <option value="es-XA">{t('settings.pseudo')}</option>}
+      </select>
+      <p id="language-status" role="status">{locale === 'quz-PE' && t('settings.collaoFallback')}</p>
+    </section>
+    <section className="surface mt-6 p-6">
+      <h2>{t('settings.data')}</h2>
+      <p>{mocksEnabled ? t('settings.demoData') : t('settings.realData')}</p>
       {mocksEnabled && <ul className="scenario-links">
         {Object.entries(scenarios).map(([key, text]) => (
-          <li key={key}><Link className="button" to={`/?escenario=${key}`}>{text}</Link> <Link className="button" to={`/mapa?escenario=${key}`}>Mapa<span className="sr-only"> · {text}</span></Link></li>
+          <li key={key}><Link className="button" to={`/?escenario=${key}`}>{text}</Link> <Link className="button" to={`/mapa?escenario=${key}`}>{t('navigation.map')}<span className="sr-only"> · {text}</span></Link></li>
         ))}
       </ul>}
     </section>
     {!mocksEnabled && <section className="surface mt-6 p-6">
-      <h2>Uso sin conexión</h2>
-      {window.matchMedia('(display-mode: standalone)').matches && <p>Aplicación abierta en modo instalado.</p>}
-      <button type="button" className="button mt-5" onClick={() => void checkOffline()}>Comprobar aplicación y actualizaciones</button>
-      <p role="status">{offlineState}</p>
+      <h2>{t('offline.heading')}</h2>
+      {window.matchMedia('(display-mode: standalone)').matches && <p>{t('offline.installed')}</p>}
+      <button type="button" className="button mt-5" onClick={() => void checkOffline()}>{t('offline.check')}</button>
+      <p role="status">{offlineState && t(offlineState)}</p>
       <LocalStorageSettings />
     </section>}
     {!mocksEnabled && <PendingWork />}
   </>
 }
 
-export function App() {
+function LocalizedRoutes() {
+  const { t } = useLocale()
   return <Routes>
     <Route element={<AppShell />}>
       <Route index element={<WeatherHome />} />
-      <Route path="mapa" element={<Suspense fallback={<p role="status">Cargando visor…</p>}><WeatherMapPage /></Suspense>} />
-      <Route path="planificador/*" element={<Suspense fallback={<p role="status">Cargando planificador…</p>}><PlanningPage /></Suspense>} />
-      <Route path="rebano/*" element={<Suspense fallback={<p role="status">Cargando Mi rebaño…</p>}><HerdWorkspace /></Suspense>} />
+      <Route path="mapa" element={<Suspense fallback={<p role="status">{t('map.loading')}</p>}><WeatherMapPage /></Suspense>} />
+      <Route path="planificador/*" element={<Suspense fallback={<p role="status">{t('planning.loading')}</p>}><PlanningPage /></Suspense>} />
+      <Route path="rebano/*" element={<Suspense fallback={<p role="status">{t('livestock.loading')}</p>}><HerdWorkspace /></Suspense>} />
       <Route path="ajustes" element={<Preferences />} />
-      <Route path="*" element={<SectionPage title="Página no encontrada" description="Revisa la dirección o vuelve al inicio." />} />
+      <Route path="*" element={<SectionPage title={t('errors.notFound')} description={t('errors.notFoundHelp')} />} />
     </Route>
   </Routes>
+}
+
+export function App() {
+  return <LocaleProvider><LocalizedRoutes /></LocaleProvider>
 }
