@@ -26,3 +26,5 @@ F05.3 considera jornadas a pie, conexión intermitente y uso al sol como hipóte
 La supervisión territorial se refiere al dispositivo de la aplicación en primer plano. La revisión de geocercas utiliza escenarios sintéticos y conserva los ensayos de uso exterior y teléfonos económicos para F06. [Geocercas](phases/F05_4_geofencing.md)
 
 F05.5 usa es-PE para textos y formatos, y una preferencia separada para demo y real. [Contrato i18n](I18N_CONTRACT.md)
+
+F06.1 aporta un acceso directo por teclado a Preparar alternativas y refuerza la presentación de controles existentes. Revisar capturas, mediciones y brechas antes de consolidar. [Informe](phases/F06_1_product_refinement.md)

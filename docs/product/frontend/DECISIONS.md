@@ -41,3 +41,7 @@ F05.4 guarda una revisión territorial inmutable y un historial acotado en Index
 F05.5 incorpora catálogo TypeScript estático y formatos Intl con es-PE y America/Lima. La preferencia se mantiene fuera de los contratos de dominio. [Contrato i18n](I18N_CONTRACT.md)
 
 Se acepta el cierre técnico local de F05.5 con React, TypeScript e Intl. Las opciones y los estados se traducen al presentar, con fallback es-PE y seudolocalización en demo. Las traducciones revisadas por hablantes y la optimización de arranque pasan a F06, previa autorización. [Cierre F05.5](phases/F05_5_internationalization.md)
+
+### F06.1 · Acceso a alternativas y controles existentes
+
+Se eligió un enlace nativo a la sección de alternativas para reducir desplazamiento y conservar el historial en su ubicación conocida. Se mantuvieron la escala y los tokens de las vistas mientras se corrigieron la superficie del selector, la cascada de zoom territorial y la altura del aviso de Inicio. [Evidencia](phases/F06_1_product_refinement.md)

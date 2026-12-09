@@ -33,3 +33,5 @@ Actualización F05.4. El responsable aprobó el cierre técnico local de I04 y a
 F05.4 consolidada localmente en 42d0b35. F05.5 inició la infraestructura de localización y sigue en desarrollo. [Informe F05.5](product/frontend/phases/F05_5_internationalization.md)
 
 F05.5 consolidada en develop tras QA local con replay, PWA, cambio de idioma durante operaciones y geocerca. Cusco-Collao sigue en preparación. F06 queda pendiente de autorización. [Cierre y plan](product/frontend/phases/F05_5_internationalization.md)
+
+F06.1 está en revisión local en `develop-frontend`, con ajustes de navegación al formulario, controles táctiles cartográficos y presentación de Inicio y Ajustes. [Evidencia F06.1](product/frontend/phases/F06_1_product_refinement.md)

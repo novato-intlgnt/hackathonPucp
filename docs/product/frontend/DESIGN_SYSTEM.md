@@ -38,3 +38,7 @@ En Recorridos, usar acciones explícitas, precisión en metros, fecha de captura
 En Pasturas, mantener el estado territorial en texto, la precisión en metros, el mapa opcional y el historial en hora de Lima. Las acciones distinguen preparación, consentimiento, parada y eliminación local. [Geocercas](phases/F05_4_geofencing.md)
 
 Idioma en Ajustes con etiqueta explícita y opción de variante en preparación. Mantener controles táctiles, texto ampliable y regiones de estado; marcar el idioma que se muestra. [Contrato i18n](I18N_CONTRACT.md)
+
+### Controles y jerarquía en F06.1
+
+En el Planificador, el enlace Preparar alternativas lleva el foco al encabezado del formulario. El selector de idioma muestra borde y fondo con los tokens existentes y un mínimo de 48 px de alto. El zoom territorial conserva 48 × 48 px después de cargar Leaflet, con el contorno dentro del control. En Inicio de escritorio, la advertencia ocupa la altura de su contenido. El estado activo de navegación siempre es visible y el efecto hover de navegación y botones se aplica cuando el dispositivo lo admite. [Validación](phases/F06_1_product_refinement.md)

@@ -38,3 +38,5 @@ I04 cuenta con cierre técnico local aprobado. F05.4 queda en revisión local en
 F05.4 consolidada localmente en 42d0b35. F05.5 en develop-frontend con catálogo es-PE parcial y fallback explícito. Conservar estados durante el cambio de idioma. F06 requiere autorización propia.
 
 F05.5 consolidada localmente. Mantener presentación por claves para textos de interfaz y estados activos, los contratos y cuerpos serializados intactos, es-XA en demo y el fallback es-PE para la preferencia preparatoria Cusco-Collao. F06 requiere autorización propia. [Cierre F05.5](docs/product/frontend/phases/F05_5_internationalization.md)
+
+F06.1 está en revisión local en `develop-frontend`. Mantener el acceso por teclado a las alternativas del Planificador, el selector de idioma visible y los objetivos táctiles del zoom territorial. F06.2–F06.5 requieren autorización propia. [Informe F06.1](docs/product/frontend/phases/F06_1_product_refinement.md)

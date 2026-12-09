@@ -114,3 +114,7 @@ F05.3 repitió la suite y el QA integrado con el replay M03@1 fijado. Consulte h
 F05.4 añade supervisión local determinista en develop-frontend con el replay M03@1 materializado y cotejado. La decisión de aprobación de I04 y los controles de F05.4 se registran en el [informe de fase](product/frontend/phases/F05_4_geofencing.md). El equipo conserva la revisión de integración.
 
 F05.5 verificó textos indirectos, accesibilidad técnica y continuidad de operaciones durante cambios de idioma. El informe conserva los perfiles de QA, comprobaciones de integración, huella del replay existente y pendientes de F06. [Cierre F05.5](product/frontend/phases/F05_5_internationalization.md)
+
+### F06.1 · Refinamiento de producto
+
+El cambio frontend `82a3b38` queda en revisión local. El informe enlaza evidencia privada, regresiones y mediciones con replay M03@1 materializado. [Informe F06.1](product/frontend/phases/F06_1_product_refinement.md)

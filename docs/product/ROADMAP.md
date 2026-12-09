@@ -64,3 +64,7 @@ El responsable aprobó el cierre técnico local de I04 y abrió F05.4. La fase d
 F05.5 desarrolla catálogo, selección local y QA de internacionalización. La variante Cusco-Collao y el alcance F06 quedan sujetos a revisión. [Informe F05.5](frontend/phases/F05_5_internationalization.md)
 
 F05.5 consolidó localmente la infraestructura de internacionalización. F06 propone optimizar arranque y almacenamiento, validar Cusco-Collao con hablantes y completar las pruebas de dispositivo y terreno cuando se disponga de equipos y permisos. [Plan priorizado](frontend/phases/F05_5_internationalization.md#plan-priorizado-para-f06-sujeto-a-autorización)
+
+### F06.1 · En revisión local
+
+Refinamiento de flujos existentes y accesibilidad técnica en `develop-frontend`. F06.2 (arranque y almacenamiento), F06.3 (dispositivos físicos), F06.4 (validación lingüística y territorial) y F06.5 (terreno offline) siguen pendientes de autorización. [Informe](frontend/phases/F06_1_product_refinement.md)
