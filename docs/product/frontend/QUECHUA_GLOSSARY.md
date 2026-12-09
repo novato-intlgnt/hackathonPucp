@@ -30,3 +30,5 @@ Todos los términos de la tabla tienen traducción pendiente y fallback es-PE. F
 | Conexión | Disponibilidad de red, independiente del servicio |
 
 Estados por recurso: pendiente de traducción, preliminar, revisado lingüísticamente, validado con hablantes y aprobado para uso.
+
+F05.5 conserva los 17 conceptos con estado pendiente de traducción. La preferencia `quz-PE` muestra español mientras se confirma la comunidad, la variante y la aprobación de recursos por clave.

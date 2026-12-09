@@ -4,9 +4,14 @@ import { subscribePosition } from '../mobility/acquisition'
 import { validPolygon } from './geometry'
 import { initial, interrupt, observe, rules, type State } from './state'
 import { deleteFence, readFence, record, writeFence, type Fence, type Pasture } from './storage'
+import type { Message } from '../../i18n/runtime'
 
-type View = { fence?: Fence; eventPoint?: Position; state: State; owner: boolean; busy: boolean; notice: string }
-let view: View = { state: initial, owner: false, busy: false, notice: '' }
+type Notice = Extract<Message, `geofence.error.${string}`>
+class FenceError extends Error {
+  constructor(readonly code: Notice) { super(code) }
+}
+type View = { fence?: Fence; eventPoint?: Position; state: State; owner: boolean; busy: boolean; notice?: Notice }
+let view: View = { state: initial, owner: false, busy: false }
 const listeners = new Set<() => void>()
 const lockName = 'pastoreo-geofence-' + (mocksEnabled ? 'demo' : 'real')
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(lockName) : undefined
@@ -24,9 +29,9 @@ function publish(change: Partial<View>) {
   for (const listener of listeners) listener()
 }
 function failure(error: unknown) {
-  publish({ notice: error instanceof DOMException && error.name === 'QuotaExceededError'
-    ? 'Falta espacio. Se conservan la copia y los eventos guardados.'
-    : error instanceof Error ? error.message : 'No se pudo acceder a la supervisión local.' })
+  publish({ notice: error instanceof FenceError ? error.code
+    : error instanceof DOMException && error.name === 'QuotaExceededError' ? 'geofence.error.quota'
+    : 'geofence.error.local' })
 }
 async function save(fence: Fence) {
   await writeFence(fence)
@@ -44,13 +49,13 @@ async function recover(fence: Fence | undefined) {
 async function exclusive(action: () => Promise<void>) {
   if (view.busy || view.owner) return
   if (!navigator.locks) {
-    publish({ notice: 'Este navegador no permite coordinar la supervisión entre pestañas.' })
+    publish({ notice: 'geofence.error.noLocks' })
     return
   }
-  publish({ busy: true, notice: '' })
+  publish({ busy: true, notice: undefined })
   try {
     await navigator.locks.request(lockName, { ifAvailable: true }, async lock => {
-      if (!lock) throw new Error('La supervisión está abierta en otra pestaña.')
+      if (!lock) throw new FenceError('geofence.error.locked')
       await action()
     })
   } catch (error) { failure(error) }
@@ -76,8 +81,8 @@ if (channel) channel.onmessage = () => { void loadFence() }
 export function prepare(pasture: Pasture) {
   return exclusive(async () => {
     const existing = await recover(await readFence())
-    if (existing) throw new Error('Elimina la copia local anterior antes de preparar otro límite.')
-    if (!validPolygon(pasture.geometry)) throw new Error('El límite de la pastura es inválido.')
+    if (existing) throw new FenceError('geofence.error.existing')
+    if (!validPolygon(pasture.geometry)) throw new FenceError('geofence.error.invalidPolygon')
     const now = Date.now()
     await save({ slot: 'territory', id: crypto.randomUUID(), pasture: structuredClone(pasture), source: 'manual',
       createdAt: now, changedAt: now, rules, status: 'inactive', events: [] })
@@ -125,10 +130,10 @@ export const stopFence = () => end?.('stopped')
 
 export function startFence() {
   return exclusive(async () => {
-    if (!isSecureContext || !navigator.geolocation || document.hidden) throw new Error('Abre esta pantalla en HTTPS o localhost con GPS disponible.')
+    if (!isSecureContext || !navigator.geolocation || document.hidden) throw new FenceError('geofence.error.gpsUnavailable')
     const current = await recover(await readFence())
     if (!current || !validPolygon(current.pasture.geometry) || current.rules.version !== rules.version
-      || current.status === 'revision') throw new Error('Prepara una copia compatible antes de iniciar.')
+      || current.status === 'revision') throw new FenceError('geofence.error.incompatible')
     let fence: Fence = current
     let state: State = { ...initial, confirmed: current.status === 'interrupted' ? current.confirmed : undefined,
       recovering: current.status === 'interrupted', status: current.status === 'interrupted' ? 'interrupted' : 'waiting' }
@@ -205,7 +210,7 @@ export function startFence() {
           }),
           error: error => {
             if (error.code === 1) {
-              publish({ notice: 'Permiso GPS denegado. Puedes cambiarlo en los ajustes del navegador.' })
+              publish({ notice: 'geofence.error.gpsDenied' })
               finish('interrupted')
             } else signalLost()
           },

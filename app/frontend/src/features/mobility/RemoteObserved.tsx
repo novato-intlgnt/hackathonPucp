@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { domainUrl, request } from '../../api/http'
 import { deleteObserved, observedPath, pendingObservedDeletions } from './observed-outbox'
@@ -13,6 +14,7 @@ type Detail = {
 }
 
 export default function RemoteObserved({ localIds }: { localIds: string[] }) {
+  const { t } = useLocale()
   const [page, setPage] = useState<Page>()
   const [selected, setSelected] = useState<Summary>()
   const [segments, setSegments] = useState<Position['coordinates'][][]>()
@@ -80,35 +82,34 @@ export default function RemoteObserved({ localIds }: { localIds: string[] }) {
     })
   }
 
-  return <section aria-label="Recorridos observados en el servidor">
-    <h3>Recorridos confirmados por el servidor</h3>
-    <button className="button" disabled={busy} onClick={() => list()}>{page ? 'Actualizar lista' : 'Consultar servidor'}</button>
-    {busy && <p role="status">Consultando el servidor…</p>}
-    {error && <p role="alert">{error}{remove ? ' Repite la eliminación para recuperar la confirmación.' : ''}</p>}
-    {deletions.map(id => <p key={id}>Falta confirmar la eliminación de {id}.{' '}
-      <button className="button" disabled={busy} onClick={() => deleteRemote(id)}>Reintentar eliminación</button>
+  return <section aria-label={t('mobility.remoteObserved.recorridosObservadosEnElServidor')}>
+    <h3>{t('mobility.remoteObserved.recorridosConfirmadosPorElServidor')}</h3>
+    <button className="button" disabled={busy} onClick={() => list()}>{page ? t('mobility.remoteObserved.actualizarLista') : t('mobility.remoteObserved.consultarServidor')}</button>
+    {busy && <p role="status">{t('mobility.remoteObserved.consultandoElServidor')}</p>}
+    {error && <p role="alert">{error}{remove ? t('mobility.remoteObserved.repiteLaEliminacionParaRecuperar') : ''}</p>}
+    {deletions.map(id => <p key={id}>{t('mobility.remoteObserved.faltaConfirmarLaEliminacionDe')}{' '}{id}.{' '}
+      <button className="button" disabled={busy} onClick={() => deleteRemote(id)}>{t('mobility.remoteObserved.reintentarEliminacion')}</button>
     </p>)}
     {notice && <p role="status">{notice}</p>}
     {page && <ul className="herd-list">{page.sessions.map(session => <li key={session.id}>
       <button className="herd-row" disabled={busy} onClick={() => detail(session)}>
-        {new Date(session.started_at).toLocaleString('es-PE', { timeZone: 'America/Lima' })} (Lima) · {session.position_count} puntos
-        {localIds.includes(session.id) && ' · También guardado en este dispositivo'}
+        {new Date(session.started_at).toLocaleString('es-PE', { timeZone: 'America/Lima' })}{' '}{t('mobility.remoteObserved.lima')}{' '}{session.position_count}{' '}{t('mobility.remoteObserved.puntos')}{' '}{localIds.includes(session.id) && t('mobility.remoteObserved.tambienGuardadoEnEsteDispositivo')}
       </button>
     </li>)}</ul>}
-    {page?.next_cursor && <button className="button" disabled={busy} onClick={() => list(page.next_cursor!)}>Siguiente página</button>}
+    {page?.next_cursor && <button className="button" disabled={busy} onClick={() => list(page.next_cursor!)}>{t('mobility.remoteObserved.siguientePagina')}</button>}
     {selected && <>
-      <h4>Recorrido recuperado del servidor</h4>
-      {segments && <Suspense fallback={<p role="status">Cargando mapa…</p>}>
+      <h4>{t('mobility.remoteObserved.recorridoRecuperadoDelServidor')}</h4>
+      {segments && <Suspense fallback={<p role="status">{t('mobility.remoteObserved.cargandoMapa')}</p>}>
         <MobilityMap segments={segments} target={{ coordinates: segments.flat() }} />
       </Suspense>}
       <button className="button" disabled={busy} onClick={() => {
         setSelected(undefined); setSegments(undefined); setRemove(false)
-      }}>Cerrar detalle</button>
-      {!remove && <button className="button" disabled={busy} onClick={() => setRemove(true)}>Eliminar del servidor…</button>}
+      }}>{t('mobility.remoteObserved.cerrarDetalle')}</button>
+      {!remove && <button className="button" disabled={busy} onClick={() => setRemove(true)}>{t('mobility.remoteObserved.eliminarDelServidor')}</button>}
       {remove && <div className="herd-form-actions">
-        <p>El servidor eliminará los puntos y conservará una marca de eliminación. Las copias locales y respaldos se administran aparte.</p>
-        <button className="button" disabled={busy} onClick={() => setRemove(false)}>Conservar en el servidor</button>
-        <button className="button" disabled={busy} onClick={() => deleteRemote(selected.id)}>Confirmar eliminación del servidor</button>
+        <p>{t('mobility.remoteObserved.elServidorEliminaraLosPuntos')}</p>
+        <button className="button" disabled={busy} onClick={() => setRemove(false)}>{t('mobility.remoteObserved.conservarEnElServidor')}</button>
+        <button className="button" disabled={busy} onClick={() => deleteRemote(selected.id)}>{t('mobility.remoteObserved.confirmarEliminacionDelServidor')}</button>
       </div>}
     </>}
   </section>

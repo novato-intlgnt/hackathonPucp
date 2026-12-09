@@ -1,3 +1,4 @@
+import { useLocale } from '../i18n/LocaleProvider'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { LocalDatabaseBlocked, localTransaction } from './local-db'
@@ -16,6 +17,7 @@ function draftStore<T>(mode: IDBTransactionMode, operation: (store: IDBObjectSto
 }
 
 export function LocalDraftControls<T>({ slot, value, restore }: { slot: string; value: T; restore: (value: T) => void }) {
+  const { t } = useLocale()
   const [draft, setDraft] = useState<LocalDraft<T>>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -52,17 +54,17 @@ export function LocalDraftControls<T>({ slot, value, restore }: { slot: string; 
   }
 
   return <details className="local-storage">
-    <summary>Borrador local</summary>
-    <p>La copia queda en este navegador y puede verla quien use el mismo perfil. Puedes eliminarla aquí.</p>
-    {draft && <p>Guardado el {new Date(draft.modified).toLocaleString('es-PE')}.</p>}
+    <summary>{t('app.local-drafts.borradorLocal')}</summary>
+    <p>{t('app.local-drafts.laCopiaQuedaEnEste')}</p>
+    {draft && <p>{t('app.local-drafts.guardadoEl')}{' '}{new Date(draft.modified).toLocaleString('es-PE')}.</p>}
     <div className="local-storage-actions">
-      <button type="button" className="button" disabled={busy || !loaded} onClick={() => void change(false)}>{draft ? 'Reemplazar copia local' : 'Guardar en este dispositivo'}</button>
+      <button type="button" className="button" disabled={busy || !loaded} onClick={() => void change(false)}>{draft ? t('app.local-drafts.reemplazarCopiaLocal') : t('app.local-drafts.guardarEnEsteDispositivo')}</button>
       {draft && <>
         <button type="button" className="button" disabled={busy} onClick={() => {
           restore(draft.value)
           setMessage('Borrador recuperado.')
-        }}>Recuperar borrador</button>
-        <button type="button" className="button" disabled={busy} onClick={() => void change(true)}>Eliminar copia local</button>
+        }}>{t('app.local-drafts.recuperarBorrador')}</button>
+        <button type="button" className="button" disabled={busy} onClick={() => void change(true)}>{t('app.local-drafts.eliminarCopiaLocal')}</button>
       </>}
     </div>
     <p role="status">{message}</p>
@@ -72,6 +74,7 @@ export function LocalDraftControls<T>({ slot, value, restore }: { slot: string; 
 export function LocalCopy<T>({ slot, value, children }: {
   slot: string; value?: T; children: (copy: T) => ReactNode
 }) {
+  const { t } = useLocale()
   const [saved, setSaved] = useState<{ value: T; date: string }>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -113,24 +116,25 @@ export function LocalCopy<T>({ slot, value, children }: {
   }
 
   return <details className="local-storage">
-    <summary>Copia en este dispositivo</summary>
-    <p>Quien use este perfil del navegador puede ver la copia. Puedes eliminarla aquí.</p>
-    {loaded && !saved && <p>Información sin copia local.</p>}
+    <summary>{t('app.local-drafts.copiaEnEsteDispositivo')}</summary>
+    <p>{t('app.local-drafts.quienUseEstePerfilDel')}</p>
+    {loaded && !saved && <p>{t('app.local-drafts.informacionSinCopiaLocal')}</p>}
     <div className="local-storage-actions">
       {value !== undefined && <button type="button" className="button" disabled={busy || !loaded} onClick={() => void change(false)}>
-        {saved ? 'Actualizar copia local' : 'Guardar copia local'}
+        {saved ? t('app.local-drafts.actualizarCopiaLocal') : t('app.local-drafts.guardarCopiaLocal')}
       </button>}
-      {saved && <button type="button" className="button" disabled={busy} onClick={() => void change(true)}>Eliminar copia local</button>}
+      {saved && <button type="button" className="button" disabled={busy} onClick={() => void change(true)}>{t('app.local-drafts.eliminarCopiaLocal')}</button>}
     </div>
     <p role="status">{message}</p>
-    {saved && <details><summary>Consultar copia local</summary>
-      <p>Descargada el {new Date(saved.date).toLocaleString('es-PE')}.</p>
+    {saved && <details><summary>{t('app.local-drafts.consultarCopiaLocal')}</summary>
+      <p>{t('app.local-drafts.descargadaEl')}{' '}{new Date(saved.date).toLocaleString('es-PE')}.</p>
       {children(saved.value)}
     </details>}
   </details>
 }
 
 export function LocalStorageSettings() {
+  const { t } = useLocale()
   const [entries, setEntries] = useState<{ slot: string; date: string; route: string; label: string }[]>([])
   const [message, setMessage] = useState('')
   const [ready, setReady] = useState(false)
@@ -165,12 +169,12 @@ export function LocalStorageSettings() {
   }
 
   return <div>
-    <button type="button" className="button mt-5" onClick={() => void read()}>Ver datos en este dispositivo</button>
-    {usage !== undefined && <p>Uso aproximado de este sitio, incluida la aplicación: {Math.ceil(usage / 1024).toLocaleString('es-PE')} KiB.</p>}
-    {ready && entries.length === 0 && <p>El dispositivo no tiene copias guardadas en este perfil.</p>}
+    <button type="button" className="button mt-5" onClick={() => void read()}>{t('app.local-drafts.verDatosEnEsteDispositivo')}</button>
+    {usage !== undefined && <p>{t('app.local-drafts.usoAproximadoDeEsteSitio')}{' '}{Math.ceil(usage / 1024).toLocaleString('es-PE')}{' '}{t('app.local-drafts.kib')}</p>}
+    {ready && entries.length === 0 && <p>{t('app.local-drafts.elDispositivoNoTieneCopias')}</p>}
     {entries.length > 0 && <ul>{entries.map(({ slot, date, route, label }) => <li key={slot}>
       <Link to={route}>{label} · {new Date(date).toLocaleString('es-PE')}</Link>
-      {' '}<button type="button" className="button" aria-label={`Eliminar copia local de ${label}`} onClick={() => void remove(slot)}>Eliminar</button>
+      {' '}<button type="button" className="button" aria-label={t('offline.removeCopy', { label })} onClick={() => void remove(slot)}>{t('app.local-drafts.eliminar')}</button>
     </li>)}</ul>}
     <p role="status">{message}</p>
   </div>

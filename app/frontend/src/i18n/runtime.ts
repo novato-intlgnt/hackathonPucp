@@ -8,12 +8,21 @@ type Placeholders<S extends string> = S extends `${string}{${infer Name}}${infer
 type Arguments<K extends Message> = [Placeholders<(typeof es)[K]>] extends [never]
   ? [] : [Record<Placeholders<(typeof es)[K]>, string | number>]
 
+const fixedWords = new Set(['Lima', 'Copernicus', 'Leaflet', 'MapLibre', 'IndexedDB', 'Chromium',
+  'WebGL', 'km', 'KiB', 'MiB', 'hPa', 'ha', 'min', 'lat', 'lon'])
+
+function expand(text: string) {
+  return text.replace(/[\p{L}\p{N}]+/gu, word =>
+    fixedWords.has(word) || /\d|^[A-Z]{2,}$/.test(word)
+      ? word
+      : word.replace(/[aeiouáéíóú]/giu, letter => letter + letter))
+}
+
 export function translator(locale: Locale) {
   return <K extends Message>(key: K, ...args: Arguments<K>): string => {
     const template = es[key]
     if (typeof template !== 'string') return 'Texto no disponible'
     const values: Record<string, string | number> | undefined = args[0]
-    const expand = (text: string) => text.replace(/[aeiouáéíóú]/giu, letter => letter + letter)
     const parts = template.split(/(\{\w+\})/g).map(part => part.startsWith('{')
       ? String(values?.[part.slice(1, -1)] ?? '')
       : locale === 'es-XA' ? expand(part) : part)
@@ -21,8 +30,8 @@ export function translator(locale: Locale) {
   }
 }
 
-export function preference(value: string | null): Locale {
-  if (value === 'quz-PE' || value === 'es-XA') return value
+export function preference(value: string | null, allowPseudo = false): Locale {
+  if (value === 'quz-PE' || (allowPseudo && value === 'es-XA')) return value
   return 'es-PE'
 }
 

@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { limaFormatter } from '../../i18n/runtime'
 import { OutboxError, submitOperation } from '../../app/outbox'
 import { LocalDraftControls } from '../../app/local-drafts'
@@ -27,18 +28,19 @@ function countText(count: number | null) {
   return count === null ? 'Cantidad desconocida' : count.toLocaleString('es-PE') + ' animales'
 }
 
-function failureText(error: unknown) {
+function failureText(error: unknown, t: ReturnType<typeof useLocale>['t']) {
   if (error instanceof OutboxError) return error.message
   if (error instanceof ApiError) {
-    if (error.code === 'id_conflict') return 'El identificador ya pertenece a otro registro. Puedes conservar estos datos y generar un identificador nuevo.'
-    if (error.kind === 'network' || error.kind === 'timeout') return 'No pudimos conectar con el servicio de rebaños. Revisa la conexión y vuelve a intentar.'
-    if (error.status === 404 && error.code === 'not_found') return 'No encontramos ese rebaño.'
-    if (error.status === 422) return 'El servicio rechazó los datos. Revisa el nombre y la cantidad.'
+    if (error.code === 'id_conflict') return t('herds.error.registrationIdentity')
+    if (error.kind === 'network' || error.kind === 'timeout') return t('herds.error.registrationNetwork')
+    if (error.status === 404 && error.code === 'not_found') return t('herds.error.registrationMissing')
+    if (error.status === 422) return t('herds.error.registrationInvalid')
   }
-  return domainFailure(error)
+  return domainFailure(error, t)
 }
 
 function HerdList() {
+  const { t } = useLocale()
   const [cursors, setCursors] = useState<(string | null)[]>([null])
   const fixture = useFixture()
   const { search } = useLocation()
@@ -47,16 +49,16 @@ function HerdList() {
 
   return <section className="herd-panel" aria-labelledby="herd-list-heading">
     <header className="herd-panel-header">
-      <div><h2 id="herd-list-heading">Rebaños registrados</h2><p>Consulta el nombre y la cantidad de cada rebaño.</p></div>
-      <Link to={{ pathname: 'nuevo', search }} className="button herd-primary"><Plus size={19} aria-hidden="true" />Registrar rebaño</Link>
+      <div><h2 id="herd-list-heading">{t('herds.herdWorkspace.rebanosRegistrados')}</h2><p>{t('herds.herdWorkspace.consultaElNombreYLa')}</p></div>
+      <Link to={{ pathname: 'nuevo', search }} className="button herd-primary"><Plus size={19} aria-hidden="true" />{t('herds.herdWorkspace.registrarRebano')}</Link>
     </header>
-    {query.isPending && <p className="herd-feedback" role="status">Cargando rebaños…</p>}
-    {query.isError && <div className="herd-feedback"><p role="alert">{failureText(query.error)}</p>
-      <button className="button" onClick={() => void query.refetch()}>Volver a intentar</button>
+    {query.isPending && <p className="herd-feedback" role="status">{t('herds.herdWorkspace.cargandoRebanos')}</p>}
+    {query.isError && <div className="herd-feedback"><p role="alert">{failureText(query.error, t)}</p>
+      <button className="button" onClick={() => void query.refetch()}>{t('herds.herdWorkspace.volverAIntentar')}</button>
     </div>}
     {query.data?.herds.length === 0 && <div className="herd-feedback">
-      <Sprout aria-hidden="true" size={25} /><h3>{cursors.length === 1 ? 'Aún no hay rebaños' : 'Esta página está vacía'}</h3>
-      <p>{cursors.length === 1 ? 'Registra un rebaño para empezar.' : 'Vuelve a la primera página para actualizar el listado.'}</p>
+      <Sprout aria-hidden="true" size={25} /><h3>{cursors.length === 1 ? t('herds.herdWorkspace.aunNoHayRebanos') : t('herds.herdWorkspace.estaPaginaEstaVacia')}</h3>
+      <p>{cursors.length === 1 ? t('herds.herdWorkspace.registraUnRebanoParaEmpezar') : t('herds.herdWorkspace.vuelveALaPrimeraPagina')}</p>
     </div>}
     {!!query.data?.herds.length && <ul className="herd-list">
       {query.data.herds.map((herd) => <li key={herd.id}>
@@ -66,21 +68,23 @@ function HerdList() {
         </Link>
       </li>)}
     </ul>}
-    {(cursors.length > 1 || next) && <nav aria-label="Páginas de rebaños" className="herd-pagination">
-      {cursors.length > 1 && <button className="button" onClick={() => setCursors([null])}>Primera página</button>}
-      {cursors.length > 1 && <button className="button" onClick={() => setCursors(cursors.slice(0, -1))}>Anterior</button>}
-      <span role="status">Página {cursors.length}</span>
-      {next && <button className="button" onClick={() => setCursors([...cursors, next])}>Siguiente</button>}
+    {(cursors.length > 1 || next) && <nav aria-label={t('herds.herdWorkspace.paginasDeRebanos')} className="herd-pagination">
+      {cursors.length > 1 && <button className="button" onClick={() => setCursors([null])}>{t('herds.herdWorkspace.primeraPagina')}</button>}
+      {cursors.length > 1 && <button className="button" onClick={() => setCursors(cursors.slice(0, -1))}>{t('herds.herdWorkspace.anterior')}</button>}
+      <span role="status">{t('herds.herdWorkspace.pagina')}{' '}{cursors.length}</span>
+      {next && <button className="button" onClick={() => setCursors([...cursors, next])}>{t('herds.herdWorkspace.siguiente')}</button>}
     </nav>}
   </section>
 }
 
 function HerdBack() {
+  const { t } = useLocale()
   const { search } = useLocation()
-  return <Link className="button herd-back" to={{ pathname: '/rebano', search }}><ArrowLeft size={18} aria-hidden="true" />Volver a rebaños</Link>
+  return <Link className="button herd-back" to={{ pathname: '/rebano', search }}><ArrowLeft size={18} aria-hidden="true" />{t('herds.herdWorkspace.volverARebanos')}</Link>
 }
 
 function HerdDetail() {
+  const { t } = useLocale()
   const { id = '' } = useParams()
   const { state } = useLocation()
   const query = useHerd(id, useFixture())
@@ -88,17 +92,17 @@ function HerdDetail() {
 
   return <section className="herd-panel herd-narrow" aria-labelledby="herd-detail-heading">
     <HerdBack />
-    <h2 id="herd-detail-heading">{herd?.name ?? 'Detalle del rebaño'}</h2>
-    {state?.created === true && herd && <p role="status" className="herd-notice">Rebaño registrado{mocksEnabled ? ' en la simulación' : ''}.</p>}
-    {!uuidV4.test(id) ? <p role="alert">El identificador del rebaño es inválido.</p> : <>
-      {query.isPending && <p role="status">Cargando detalle…</p>}
-      {query.isError && <div><p role="alert">{failureText(query.error)}</p>
-        <button className="button" onClick={() => void query.refetch()}>Volver a intentar</button>
+    <h2 id="herd-detail-heading">{herd?.name ?? t('herds.herdWorkspace.detalleDelRebano')}</h2>
+    {state?.created === true && herd && <p role="status" className="herd-notice">{t('herds.herdWorkspace.rebanoRegistrado')}{mocksEnabled ? t('herds.herdWorkspace.enLaSimulacion') : ''}.</p>}
+    {!uuidV4.test(id) ? <p role="alert">{t('herds.herdWorkspace.elIdentificadorDelRebanoEs')}</p> : <>
+      {query.isPending && <p role="status">{t('herds.herdWorkspace.cargandoDetalle')}</p>}
+      {query.isError && <div><p role="alert">{failureText(query.error, t)}</p>
+        <button className="button" onClick={() => void query.refetch()}>{t('herds.herdWorkspace.volverAIntentar')}</button>
       </div>}
       {herd && <dl className="herd-facts">
-        <div><dt>Cantidad</dt><dd>{countText(herd.head_count)}</dd></div>
-        <div><dt>Estado</dt><dd>{herd.archived_at ? 'Archivado' : 'Activo'}</dd></div>
-        <div><dt>Registro</dt><dd><time dateTime={herd.created_at}>{limaFormatter({ dateStyle: 'long',}).format(new Date(herd.created_at))}</time></dd></div>
+        <div><dt>{t('herds.herdWorkspace.cantidad')}</dt><dd>{countText(herd.head_count)}</dd></div>
+        <div><dt>{t('herds.herdWorkspace.estado')}</dt><dd>{herd.archived_at ? t('herds.herdWorkspace.archivado') : t('herds.herdWorkspace.activo')}</dd></div>
+        <div><dt>{t('herds.herdWorkspace.registro')}</dt><dd><time dateTime={herd.created_at}>{limaFormatter({ dateStyle: 'long',}).format(new Date(herd.created_at))}</time></dd></div>
       </dl>}
       {herd && !mocksEnabled && <HerdManagement key={herd.id} herd={herd} reviewRecord={state?.reviewRecord} refresh={async () => { const result = await query.refetch(); return result.isSuccess ? result.data : undefined }} />}
     </>}
@@ -106,6 +110,7 @@ function HerdDetail() {
 }
 
 function HerdForm() {
+  const { t } = useLocale()
   const [draft, setDraft] = useState<Draft>({ name: '', count: '' })
   const active = !!useMatch('/rebano/nuevo')
   const activeRef = useRef(active)
@@ -168,7 +173,7 @@ function HerdForm() {
   if (!active) return null
   return <section className="herd-panel herd-narrow" aria-labelledby="herd-form-heading">
     <HerdBack />
-    <h2 id="herd-form-heading">Registrar rebaño</h2>
+    <h2 id="herd-form-heading">{t('herds.herdWorkspace.registrarRebano')}</h2>
     <form ref={form} noValidate onSubmit={submit} className="herd-form">
       <fieldset disabled={locked}>
         <LocalDraftControls slot={`herd:${fixture}`} value={draft} restore={(saved) => {
@@ -178,39 +183,40 @@ function HerdForm() {
           setDraft(saved)
         }} />
       </fieldset>
-      <label htmlFor="herd-name">Nombre del rebaño <span>· obligatorio</span></label>
+      <label htmlFor="herd-name">{t('herds.herdWorkspace.nombreDelRebano')}{' '}<span>{t('herds.herdWorkspace.obligatorio')}</span></label>
       <input id="herd-name" name="name" required value={draft.name} readOnly={locked}
         aria-invalid={checked && !!errors.name} aria-describedby={checked && errors.name ? 'herd-name-error' : undefined}
         onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
       {checked && errors.name && <p role="alert" id="herd-name-error" className="herd-field-error">{errors.name}</p>}
-      <label htmlFor="herd-count">Cantidad de animales <span>· opcional</span></label>
+      <label htmlFor="herd-count">{t('herds.herdWorkspace.cantidadDeAnimales')}{' '}<span>{t('herds.herdWorkspace.opcional')}</span></label>
       <input id="herd-count" name="head_count" inputMode="numeric" value={draft.count} readOnly={locked}
         aria-invalid={checked && !!errors.count} aria-describedby={checked && errors.count ? 'herd-count-help herd-count-error' : 'herd-count-help'}
         onChange={(event) => setDraft({ ...draft, count: event.target.value })} />
-      <p id="herd-count-help">Déjala en blanco si no sabes la cantidad. Escribe 0 si el rebaño está vacío.</p>
+      <p id="herd-count-help">{t('herds.herdWorkspace.dejalaEnBlancoSiNo')}</p>
       {checked && errors.count && <p role="alert" id="herd-count-error" className="herd-field-error">{errors.count}</p>}
       {(mutation.error || localError) && <div className="herd-notice herd-field-error" role="alert">
-        {localError || failureText(mutation.error)}
-        {locked && !mutation.isPending && <p>Conservamos tus datos para repetir el mismo registro.</p>}
+        {localError || failureText(mutation.error, t)}
+        {locked && !mutation.isPending && <p>{t('herds.herdWorkspace.conservamosTusDatosParaRepetir')}</p>}
       </div>}
-      {!mocksEnabled && (queued || locked) && <p role="status">{queued && 'Registro guardado en este dispositivo. '}Consulta el registro en <Link to="/ajustes#trabajo-pendiente">Trabajo pendiente</Link>.</p>}
+      {!mocksEnabled && (queued || locked) && <p role="status">{queued && t('herds.herdWorkspace.registroGuardadoEnEsteDispositivo')}{t('herds.herdWorkspace.consultaElRegistroEn')}{' '}<Link to="/ajustes#trabajo-pendiente">{t('herds.herdWorkspace.trabajoPendiente')}</Link>.</p>}
       <div className="herd-form-actions">
         <button className="button herd-primary" disabled={mutation.isPending || queued}>
-          {mutation.isPending ? 'Guardando…' : conflict ? 'Registrar con nuevo identificador' : locked ? 'Volver a intentar' : 'Guardar rebaño'}
+          {mutation.isPending ? t('herds.herdWorkspace.guardando') : conflict ? t('herds.herdWorkspace.registrarConNuevoIdentificador') : locked ? t('herds.herdWorkspace.volverAIntentar') : t('herds.herdWorkspace.guardarRebano')}
         </button>
-        {!mocksEnabled && !locked && !queued && !conflict && <button className="button" value="later">Guardar para enviar después</button>}
+        {!mocksEnabled && !locked && !queued && !conflict && <button className="button" value="later">{t('herds.herdWorkspace.guardarParaEnviarDespues')}</button>}
         {queued && <button type="button" className="button" onClick={() => {
           setDraft({ name: '', count: '' })
           setChecked(false)
           setQueued(false)
           form.current?.querySelector<HTMLInputElement>('#herd-name')?.focus()
-        }}>Preparar otro rebaño</button>}
+        }}>{t('herds.herdWorkspace.prepararOtroRebano')}</button>}
       </div>
     </form>
   </section>
 }
 
 export default function HerdWorkspace() {
+  const { t } = useLocale()
   const { search } = useLocation()
   const pastures = useMatch('/rebano/pasturas/*')
   const tabs = new URLSearchParams(search)
@@ -218,24 +224,24 @@ export default function HerdWorkspace() {
   const tabSearch = tabs.toString()
   return <div className="herd-workspace">
     <header className="page-intro herd-intro">
-      <h1>Mi rebaño</h1>
-      <p>Registra tus rebaños y reúne tus referencias de pastoreo.</p>
+      <h1>{t('herds.herdWorkspace.miRebano')}</h1>
+      <p>{t('herds.herdWorkspace.registraTusRebanosYReune')}</p>
     </header>
-    <nav className="herd-tabs" aria-label="Gestión ganadera y territorial">
-      <NavLink to={{ pathname: '/rebano', search: tabSearch }} end><Sprout size={19} aria-hidden="true" />Rebaños</NavLink>
-      <NavLink to={{ pathname: '/rebano/pasturas', search: tabSearch }}><MapPin size={19} aria-hidden="true" />Pasturas</NavLink>
-      <NavLink to={{ pathname: '/rebano/recorridos', search: tabSearch }}><Footprints size={19} aria-hidden="true" />Recorridos</NavLink>
+    <nav className="herd-tabs" aria-label={t('herds.herdWorkspace.gestionGanaderaYTerritorial')}>
+      <NavLink to={{ pathname: '/rebano', search: tabSearch }} end><Sprout size={19} aria-hidden="true" />{t('herds.herdWorkspace.rebanos')}</NavLink>
+      <NavLink to={{ pathname: '/rebano/pasturas', search: tabSearch }}><MapPin size={19} aria-hidden="true" />{t('herds.herdWorkspace.pasturas')}</NavLink>
+      <NavLink to={{ pathname: '/rebano/recorridos', search: tabSearch }}><Footprints size={19} aria-hidden="true" />{t('herds.herdWorkspace.recorridos')}</NavLink>
     </nav>
-    {mocksEnabled && <p className="herd-notice">Simulación · los datos de rebaños se guardan en memoria.</p>}
+    {mocksEnabled && <p className="herd-notice">{t('herds.herdWorkspace.simulacionLosDatosDeRebanos')}</p>}
     {!pastures && <GeofenceNotice />}
     <HerdForm />
     <Routes>
       <Route index element={<HerdList key={search} />} />
       <Route path="nuevo" element={null} />
-      <Route path="pasturas/*" element={<Suspense fallback={<p role="status">Cargando territorio…</p>}><Territory kind="pastures" key="pastures" /></Suspense>} />
-      <Route path="recorridos/*" element={<Suspense fallback={<p role="status">Cargando territorio…</p>}><Mobility /><Territory kind="routes" key="routes" /></Suspense>} />
+      <Route path="pasturas/*" element={<Suspense fallback={<p role="status">{t('herds.herdWorkspace.cargandoTerritorio')}</p>}><Territory kind="pastures" key="pastures" /></Suspense>} />
+      <Route path="recorridos/*" element={<Suspense fallback={<p role="status">{t('herds.herdWorkspace.cargandoTerritorio')}</p>}><Mobility /><Territory kind="routes" key="routes" /></Suspense>} />
       <Route path=":id" element={<HerdDetail />} />
-      <Route path="*" element={<><p role="alert">Esta página de Mi rebaño no existe.</p><HerdBack /></>} />
+      <Route path="*" element={<><p role="alert">{t('herds.herdWorkspace.estaPaginaDeMiRebano')}</p><HerdBack /></>} />
     </Routes>
   </div>
 }

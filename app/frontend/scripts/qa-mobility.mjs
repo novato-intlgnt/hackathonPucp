@@ -79,6 +79,23 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
   if (process.env.I04_OBSERVED === '1') await new Promise(resolve => setTimeout(resolve, 250))
   await run('emitFix(1)')
   await visible('2 puntos · 1 tramo')
+  await run(`(() => {
+    window.f055GpsMap = document.querySelector('.leaflet-container')
+    document.querySelector('.language-disclosure').open = true
+    const quick = document.querySelector('#quick-language')
+    quick.value = 'quz-PE'
+    quick.dispatchEvent(new Event('change', { bubbles: true }))
+  })()`)
+  await visible('Los textos siguen en español')
+  assert.equal(await run('window.watcherCount'), 1)
+  assert.equal(await run('window.f055GpsMap === document.querySelector(".leaflet-container")'), true)
+  await visible('2 puntos · 1 tramo')
+  await run(`(() => {
+    const quick = document.querySelector('#quick-language')
+    quick.value = 'es-PE'
+    quick.dispatchEvent(new Event('change', { bubbles: true }))
+    document.querySelector('.language-disclosure').open = false
+  })()`)
   await saveShot('gps-activo')
   await button('Pausar')
   await visible('En pausa')

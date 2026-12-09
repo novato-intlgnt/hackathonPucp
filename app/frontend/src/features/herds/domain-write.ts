@@ -1,4 +1,5 @@
 ﻿import { OutboxError, submitOperation } from '../../app/outbox'
+import { translator } from '../../i18n/runtime'
 import { useRef } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ApiError, domainUrl, request } from '../../api/http'
@@ -52,21 +53,23 @@ export function useDomainWrite(onSaved: (result: unknown) => void) {
   }
 }
 
-export function domainFailure(error: unknown) {
+const spanish = translator('es-PE')
+
+export function domainFailure(error: unknown, t = spanish) {
   if (error instanceof OutboxError) return error.message
   if (error instanceof ApiError) {
     switch (error.code) {
-      case 'revision_conflict': return 'Hay una modificación posterior. Consulta el registro actualizado y revisa tus cambios antes de guardarlos de nuevo.'
-      case 'id_conflict': return 'Este identificador corresponde a otra operación. Revisa los datos antes de formular una operación nueva.'
-      case 'archived_record': return 'El registro o el vínculo elegido está archivado.'
-      case 'observation_out_of_order': return 'El momento observado es anterior al último conteo aceptado. Revisa la fecha y hora.'
-      case 'topology_unavailable': return 'El servicio carece del perfil para validar pasturas. Conservamos el borrador.'
+      case 'revision_conflict': return t('herds.error.revision')
+      case 'id_conflict': return t('herds.error.identity')
+      case 'archived_record': return t('herds.error.archived')
+      case 'observation_out_of_order': return t('herds.error.observationOrder')
+      case 'topology_unavailable': return t('herds.error.topology')
     }
-    if (error.status === 404) return 'El registro solicitado o uno de sus vínculos ya no está disponible.'
-    if (error.status === 422) return 'El servicio rechazó los datos. Revisa los campos y las coordenadas.'
+    if (error.status === 404) return t('herds.error.missing')
+    if (error.status === 422) return t('herds.error.invalid')
     if (error.status === 503 || error.kind === 'network' || error.kind === 'timeout') {
-      return 'No obtuvimos confirmación del servicio ganadero y territorial. Si estás guardando, puedes repetir la misma solicitud.'
+      return t('herds.error.unconfirmed')
     }
   }
-  return 'El servicio ganadero y territorial no pudo completar la solicitud.'
+  return t('herds.error.generic')
 }

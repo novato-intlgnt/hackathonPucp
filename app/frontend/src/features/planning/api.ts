@@ -1,4 +1,5 @@
 import { queryOptions } from '@tanstack/react-query'
+import { translator } from '../../i18n/runtime'
 import { ApiError, domainUrl, request } from '../../api/http'
 import { uuidV4 } from '../herds/domain'
 import type { Evaluation, PlanRequest, SavedPlan } from './contracts'
@@ -82,20 +83,22 @@ export const savedPlans = (herdId: string, after: string | null, fixture?: strin
   retry: false,
 })
 
-export function planningError(error: unknown) {
-  if (!(error instanceof ApiError)) return 'La operación se interrumpió. Revisa el borrador antes de continuar.'
+const spanish = translator('es-PE')
+
+export function planningError(error: unknown, t = spanish) {
+  if (!(error instanceof ApiError)) return t('planning.error.interrupted')
   switch (error.code) {
-    case 'snapshot_unavailable': return 'El servicio de planificación no tiene cargado este bloque histórico.'
-    case 'evaluation_timeout': return 'El servicio agotó el tiempo de evaluación. Puedes repetir la consulta o probar una ventana menor.'
-    case 'topology_unavailable': return 'El servicio necesita el perfil geoespacial para evaluar el territorio.'
-    case 'territory_link_conflict': return 'El vínculo del recorrido no coincide con el rebaño o la pastura.'
-    case 'archived_record': return 'Una referencia está archivada. Consulta su detalle y elige un registro activo.'
-    case 'id_conflict': return 'El identificador ya está asociado a otras entradas. Revisa la operación antes de continuar.'
+    case 'snapshot_unavailable': return t('planning.error.snapshot')
+    case 'evaluation_timeout': return t('planning.error.evaluationTimeout')
+    case 'topology_unavailable': return t('planning.error.topology')
+    case 'territory_link_conflict': return t('planning.error.territoryLink')
+    case 'archived_record': return t('planning.error.archived')
+    case 'id_conflict': return t('planning.error.identity')
   }
-  if (error.status === 404) return 'El registro solicitado ya no está disponible. Revisa la referencia o el identificador.'
-  if (error.status === 409) return 'Cambió una revisión o el registro está archivado. Consulta el registro vigente.'
-  if (error.status === 422) return 'El servicio rechazó las entradas. Revisa las fechas, referencias y límites.'
-  if (error.kind === 'network') return 'Se interrumpió la conexión. Puedes repetir la misma solicitud.'
-  if (error.kind === 'timeout') return 'Se agotó el tiempo de espera del navegador. Puedes repetir la misma solicitud.'
+  if (error.status === 404) return t('planning.error.missing')
+  if (error.status === 409) return t('planning.error.revision')
+  if (error.status === 422) return t('planning.error.invalid')
+  if (error.kind === 'network') return t('planning.error.network')
+  if (error.kind === 'timeout') return t('planning.error.timeout')
   return error.message
 }

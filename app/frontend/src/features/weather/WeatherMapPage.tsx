@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
@@ -15,39 +16,41 @@ import { GeoMap } from './GeoMap'
 import { WeatherLayers } from './WeatherLayers'
 
 function PointForm({ onSelect }: { onSelect: (point: LonLat) => void }) {
+  const { t } = useLocale()
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
     onSelect([Number(fields.get('lon')), Number(fields.get('lat'))])
   }
   return <form className="map-controls" onSubmit={submit}>
-    <label>Latitud<input name="lat" type="number" required min="-90" max="90" step="any" defaultValue={samplePoint[1]} /></label>
-    <label>Longitud<input name="lon" type="number" required min="-180" max="180" step="any" defaultValue={samplePoint[0]} /></label>
-    <button className="button" type="submit">Consultar</button>
+    <label>{t('weather.weatherMapPage.latitud')}<input name="lat" type="number" required min="-90" max="90" step="any" defaultValue={samplePoint[1]} /></label>
+    <label>{t('weather.weatherMapPage.longitud')}<input name="lon" type="number" required min="-180" max="180" step="any" defaultValue={samplePoint[0]} /></label>
+    <button className="button" type="submit">{t('weather.weatherMapPage.consultar')}</button>
   </form>
 }
 
 function PointResult({ forecast, validAt, point, fixture }: {
   forecast: Forecast; validAt: string; point?: LonLat; fixture?: string
 }) {
+  const { t } = useLocale()
   const query = useQuery(weatherQueries.point(point ? forecast.forecast_id : '', {
     coordinates: point ?? samplePoint, valid_at: validAt,
   }, fixture))
   const hour = query.data?.series.find((item) => item.valid_at === validAt)
   const cell = query.data?.cell
   const direction = hour?.values && windDirection(hour.values.U, hour.values.V)
-  if (!point) return <p>Selecciona un punto en el mapa o ingresa sus coordenadas.</p>
+  if (!point) return <p>{t('weather.weatherMapPage.seleccionaUnPuntoEnEl')}</p>
   return <>
-    <p>Lat. {point[1].toFixed(5)} · Lon. {point[0].toFixed(5)}</p>
+    <p>Lat. {point[1].toFixed(5)}{' '}{t('weather.weatherMapPage.lon')}{' '}{point[0].toFixed(5)}</p>
     {query.isError ? <QueryError error={query.error} retry={() => void query.refetch()} />
-      : query.isPending ? <p role="status">Consultando el punto…</p>
+      : query.isPending ? <p role="status">{t('weather.weatherMapPage.consultandoElPunto')}</p>
       : hour?.availability === 'available' && cell ? <>
-        <p>Celda más cercana · {cell[1]}°, {cell[0]}° · {limaDate(validAt)} · Lima</p>
+        <p>{t('weather.weatherMapPage.celdaMasCercana')}{' '}{cell[1]}°, {cell[0]}° · {limaDate(validAt)}{' '}{t('weather.weatherMapPage.lima')}</p>
         <WeatherMetrics fields={hour.values} />
-        <p>{direction == null ? 'Dirección del viento sin dato o en calma.' : 'Viento desde ' + direction + '° respecto al norte.'}</p>
-        <p>{forecast.source} · Con cobertura. El valor de la celda puede diferir de las condiciones de la parcela.</p>
-      </> : <Feedback title={hour?.availability === 'no_coverage' ? 'Sin cobertura en el punto' : 'Celda sin datos'}
-        detail={hour?.reason ?? 'El servicio no entregó valores para estas coordenadas y hora.'} />}
+        <p>{direction == null ? t('weather.weatherMapPage.direccionDelVientoSinDato') : 'Viento desde ' + direction + '° respecto al norte.'}</p>
+        <p>{forecast.source}{' '}{t('weather.weatherMapPage.conCoberturaElValorDe')}</p>
+      </> : <Feedback title={hour?.availability === 'no_coverage' ? t('weather.weatherMapPage.sinCoberturaEnElPunto') : t('weather.weatherMapPage.celdaSinDatos')}
+        detail={hour?.reason ?? t('weather.weatherMapPage.elServicioNoEntregoValores')} />}
   </>
 }
 
@@ -56,6 +59,7 @@ type HistoricalGrid = { forecast: Forecast; validAt: string; grid: Grid }
 function Viewer({ frames, fixture, copy }: {
   frames: ReturnType<typeof availableFrames>; fixture?: string; copy: (selection: HistoricalGrid) => void
 }) {
+  const { t } = useLocale()
   const [params, setParams] = useSearchParams()
   const selectedIndex = frames.findIndex(({ forecast, validAt }) =>
     forecast.forecast_id === params.get('bloque') && validAt === params.get('hora'))
@@ -83,121 +87,123 @@ function Viewer({ frames, fixture, copy }: {
     }, { replace: true })
   }
   if (unavailableHour) return <section className="surface map-panel">
-    <Feedback title="Hora del enlace no disponible" detail="Esa selección no figura en el catálogo meteorológico." />
-    <div><button className="button" onClick={() => choose(0)}>Ir a la primera hora disponible</button></div>
+    <Feedback title={t('weather.weatherMapPage.horaDelEnlaceNoDisponible')} detail={t('weather.weatherMapPage.esaSeleccionNoFiguraEn')} />
+    <div><button className="button" onClick={() => choose(0)}>{t('weather.weatherMapPage.irALaPrimeraHora')}</button></div>
   </section>
   return <>
-    <section className="surface map-panel" aria-label="Visor de grilla meteorológica">
+    <section className="surface map-panel" aria-label={t('weather.weatherMapPage.visorDeGrillaMeteorologica')}>
       <div className="map-controls map-toolbar">
-        <label>Hora válida en Lima<select value={index} onChange={(event) => choose(Number(event.target.value))}>
+        <label>{t('weather.weatherMapPage.horaValidaEnLima')}<select value={index} onChange={(event) => choose(Number(event.target.value))}>
           {frames.map(({ forecast: block, validAt: hour }, i) =>
             <option key={block.forecast_id + hour} value={i}>{limaDate(hour, true)} · {block.model ?? block.source}</option>)}
         </select></label>
         <div className="map-hour-buttons">
-          <button className="button" disabled={index === 0} onClick={() => choose(index - 1)} aria-label="Anterior" title="Anterior"><ArrowLeft size={20} aria-hidden="true" /></button>
-          <button className="button" disabled={index === frames.length - 1} onClick={() => choose(index + 1)} aria-label="Siguiente" title="Siguiente"><ArrowRight size={20} aria-hidden="true" /></button>
+          <button className="button" disabled={index === 0} onClick={() => choose(index - 1)} aria-label={t('weather.weatherMapPage.anterior')} title={t('weather.weatherMapPage.anterior')}><ArrowLeft size={20} aria-hidden="true" /></button>
+          <button className="button" disabled={index === frames.length - 1} onClick={() => choose(index + 1)} aria-label={t('weather.weatherMapPage.siguiente')} title={t('weather.weatherMapPage.siguiente')}><ArrowRight size={20} aria-hidden="true" /></button>
         </div>
-        <label>Capa<select value={variable} onChange={(event) => setVariable(event.target.value as WeatherLayer)}>
+        <label>{t('weather.weatherMapPage.capa')}<select value={variable} onChange={(event) => setVariable(event.target.value as WeatherLayer)}>
           {Object.entries(scales).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
         </select></label>
       </div>
       {forecast.mode === 'historical' && <p className="map-context">
-        {forecast.model} · Insumo GFS oficial 2024 · Grilla WRF de {forecast.grid.resolution_km} km
+        {forecast.model}{' '}{t('weather.weatherMapPage.insumoGfsOficial2024Grilla')}{' '}{forecast.grid.resolution_km} km
       </p>}
-      {forecast.freshness === 'stale' && <p className="stale" role="status">Pronóstico desactualizado</p>}
+      {forecast.freshness === 'stale' && <p className="stale" role="status">{t('weather.weatherMapPage.pronosticoDesactualizado')}</p>}
       <GeoMap center={samplePoint} bounds={coverage} selected={point} onSelect={setPoint}>
         {data && <WeatherLayers grid={data} variable={variable} />}
       </GeoMap>
       {grid.isError && <QueryError error={grid.error} retry={() => void grid.refetch()} />}
-      {grid.isPending && <p role="status">Cargando grilla meteorológica…</p>}
+      {grid.isPending && <p role="status">{t('weather.weatherMapPage.cargandoGrillaMeteorologica')}</p>}
       {data && <div className="map-legend">
         <h2>{scale.name} ({scale.unit})</h2>
-        <ul aria-label="Escala y valores faltantes">
+        <ul aria-label={t('weather.weatherMapPage.escalaYValoresFaltantes')}>
           {scale.colors.map((color, i) => <li key={color}><span style={{ background: color }} aria-hidden="true" />
             {i === 0 ? '< ' + scale.thresholds[0]
               : i === scale.thresholds.length ? '≥ ' + scale.thresholds[i - 1]
               : scale.thresholds[i - 1] + ' a < ' + scale.thresholds[i]}</li>)}
-          <li><span style={{ background: missingColor }} aria-hidden="true" />Sin dato</li>
+          <li><span style={{ background: missingColor }} aria-hidden="true" />{t('weather.weatherMapPage.sinDato')}</li>
         </ul>
-        <p>{forecast.source} · <time dateTime={validAt}>{limaDate(validAt)} · Lima</time></p>
-        <p>{data.shape.join(' × ')} celdas · {forecast.grid.resolution_km == null ? 'Resolución sin informar' : 'Resolución ' + forecast.grid.resolution_km + ' km'} · {counts} de {data.shape[0] * data.shape[1]} con dato</p>
-        {(!counts || data.reason) && <p role="status">{data.reason ?? 'La capa no contiene datos en la cobertura consultada.'}</p>}
-        {coverage && (data.shape[0] < 2 || data.shape[1] < 2) && <p>La grilla carece de ejes suficientes para dibujar límites de celda. Puedes consultar el punto.</p>}
+        <p>{forecast.source} · <time dateTime={validAt}>{limaDate(validAt)}{' '}{t('weather.weatherMapPage.lima')}</time></p>
+        <p>{data.shape.join(' × ')}{' '}{t('weather.weatherMapPage.celdas')}{' '}{forecast.grid.resolution_km == null ? t('weather.weatherMapPage.resolucionSinInformar') : 'Resolución ' + forecast.grid.resolution_km + ' km'} · {counts}{' '}{t('weather.weatherMapPage.de')}{' '}{data.shape[0] * data.shape[1]}{' '}{t('weather.weatherMapPage.conDato')}</p>
+        {(!counts || data.reason) && <p role="status">{data.reason ?? t('weather.weatherMapPage.laCapaNoContieneDatos')}</p>}
+        {coverage && (data.shape[0] < 2 || data.shape[1] < 2) && <p>{t('weather.weatherMapPage.laGrillaCareceDeEjes')}</p>}
         {!mocksEnabled && forecast.mode === 'historical' && <button type="button" className="button"
-          onClick={() => copy({ forecast, validAt, grid: data })}>Seleccionar esta grilla para guardar</button>}
+          onClick={() => copy({ forecast, validAt, grid: data })}>{t('weather.weatherMapPage.seleccionarEstaGrillaParaGuardar')}</button>}
       </div>}
     </section>
     <section className="surface map-panel" aria-labelledby="point-title">
-      <h2 id="point-title">Consulta por punto</h2>
+      <h2 id="point-title">{t('weather.weatherMapPage.consultaPorPunto')}</h2>
       <PointForm onSelect={setPoint} />
       <div aria-live="polite"><PointResult forecast={forecast} validAt={validAt} point={point} fixture={fixture} /></div>
     </section>
-    {forecast.warnings.length > 0 && <aside className="surface map-panel"><h2>Advertencias</h2>
+    {forecast.warnings.length > 0 && <aside className="surface map-panel"><h2>{t('weather.weatherMapPage.advertencias')}</h2>
       <ul>{forecast.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul></aside>}
     <details className="surface map-panel">
-      <summary>Procedencia y cobertura</summary>
+      <summary>{t('weather.weatherMapPage.procedenciaYCobertura')}</summary>
       <dl className="map-provenance">
-        <div><dt>Dominio</dt><dd>{pilotDomain}</dd></div>
-        <div><dt>Modo</dt><dd>{{ live: 'En vivo', historical: 'Histórico', demo: 'Demostración' }[forecast.mode]}</dd></div>
-        <div><dt>Vigencia</dt><dd>{{ current: 'Vigente', stale: 'Desactualizado', historical: 'Histórico' }[forecast.freshness]}</dd></div>
-        <div><dt>Disponibilidad del bloque</dt><dd>Disponible</dd></div>
-        <div><dt>Fuente y tipo</dt><dd>{forecast.source} · {forecast.field_source}</dd></div>
-        <div><dt>Modelo / versión</dt><dd>{forecast.model ?? 'Sin informar'} / {forecast.version}</dd></div>
-        <div><dt>Snapshot</dt><dd>{forecast.snapshot_id ?? 'Sin informar'}</dd></div>
-        <div><dt>Huella de insumo</dt><dd>{forecast.input_hash ?? 'Sin informar'}</dd></div>
-        <div><dt>Emisión</dt><dd>{forecast.issued_at ? limaDate(forecast.issued_at) + ' · Lima' : 'Sin informar'}</dd></div>
-        <div><dt>Adquisición</dt><dd>{forecast.acquired_at ? limaDate(forecast.acquired_at) + ' · Lima' : 'Sin informar'}</dd></div>
-        <div><dt>Grilla</dt><dd>{forecast.grid.id}</dd></div>
-        <div><dt>Límites de centros (O, S, E, N)</dt><dd>{coverage?.map((value) => value.toFixed(5)).join(', ') ?? 'Sin cobertura de grilla'}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.dominio')}</dt><dd>{pilotDomain}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.modo')}</dt><dd>{{ live: 'En vivo', historical: 'Histórico', demo: 'Demostración' }[forecast.mode]}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.vigencia')}</dt><dd>{{ current: 'Vigente', stale: 'Desactualizado', historical: 'Histórico' }[forecast.freshness]}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.disponibilidadDelBloque')}</dt><dd>{t('weather.weatherMapPage.disponible')}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.fuenteYTipo')}</dt><dd>{forecast.source} · {forecast.field_source}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.modeloVersion')}</dt><dd>{forecast.model ?? t('weather.weatherMapPage.sinInformar')} / {forecast.version}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.snapshot')}</dt><dd>{forecast.snapshot_id ?? t('weather.weatherMapPage.sinInformar')}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.huellaDeInsumo')}</dt><dd>{forecast.input_hash ?? t('weather.weatherMapPage.sinInformar')}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.emision')}</dt><dd>{forecast.issued_at ? limaDate(forecast.issued_at) + ' · Lima' : t('weather.weatherMapPage.sinInformar')}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.adquisicion')}</dt><dd>{forecast.acquired_at ? limaDate(forecast.acquired_at) + ' · Lima' : t('weather.weatherMapPage.sinInformar')}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.grilla')}</dt><dd>{forecast.grid.id}</dd></div>
+        <div><dt>{t('weather.weatherMapPage.limitesDeCentrosOS')}</dt><dd>{coverage?.map((value) => value.toFixed(5)).join(', ') ?? t('weather.weatherMapPage.sinCoberturaDeGrilla')}</dd></div>
       </dl>
     </details>
   </>
 }
 
 function SavedGrid({ copy }: { copy: HistoricalGrid }) {
+  const { t } = useLocale()
   const [variable, setVariable] = useState<WeatherLayer>('T')
   const scale = scales[variable]
   return <>
-    <p>Grilla histórica del {limaDate(copy.validAt)} · Lima. {copy.forecast.model} · {copy.forecast.source}.</p>
-    <label>Capa<select value={variable} onChange={(event) => setVariable(event.target.value as WeatherLayer)}>
+    <p>{t('weather.weatherMapPage.grillaHistoricaDel')}{' '}{limaDate(copy.validAt)}{' '}{t('weather.weatherMapPage.lima2')}{' '}{copy.forecast.model} · {copy.forecast.source}.</p>
+    <label>{t('weather.weatherMapPage.capa')}<select value={variable} onChange={(event) => setVariable(event.target.value as WeatherLayer)}>
       {Object.entries(scales).map(([key, value]) => <option key={key} value={key}>{value.name}</option>)}
     </select></label>
     <GeoMap center={samplePoint} bounds={centerCoverage(copy.grid)} showTiles={false}>
       <WeatherLayers grid={copy.grid} variable={variable} />
     </GeoMap>
-    <p>{scale.name} ({scale.unit}) · {copy.grid.shape.join(' × ')} celdas.</p>
-    <div className="map-legend"><ul aria-label="Escala y valores faltantes">
+    <p>{scale.name} ({scale.unit}) · {copy.grid.shape.join(' × ')}{' '}{t('weather.weatherMapPage.celdas2')}</p>
+    <div className="map-legend"><ul aria-label={t('weather.weatherMapPage.escalaYValoresFaltantes')}>
       {scale.colors.map((color, index) => <li key={color}><span style={{ background: color }} aria-hidden="true" />
         {index === 0 ? '< ' + scale.thresholds[0]
           : index === scale.thresholds.length ? '≥ ' + scale.thresholds[index - 1]
             : scale.thresholds[index - 1] + ' a < ' + scale.thresholds[index]}</li>)}
-      <li><span style={{ background: missingColor }} aria-hidden="true" />Sin dato</li>
+      <li><span style={{ background: missingColor }} aria-hidden="true" />{t('weather.weatherMapPage.sinDato')}</li>
     </ul></div>
   </>
 }
 
 export default function WeatherMapPage() {
+  const { t } = useLocale()
   const [selected, setSelected] = useState<HistoricalGrid>()
   const { catalog, fixture, mode } = useWeatherCatalog()
   const frames = availableFrames(catalog.data?.forecasts ?? [])
   const unavailable = catalog.data?.forecasts.filter((block) => block.coverage !== 'available') ?? []
   return <div className="weather-map">
     <div className="page-intro">
-      <h1>Mapa meteorológico</h1>
-      <p>Cordillera Blanca · {{ live: 'En vivo', historical: 'Replay histórico', demo: 'Demostración' }[mode]}</p>
+      <h1>{t('weather.weatherMapPage.mapaMeteorologico')}</h1>
+      <p>{t('weather.weatherMapPage.cordilleraBlanca')}{' '}{{ live: 'En vivo', historical: 'Replay histórico', demo: 'Demostración' }[mode]}</p>
     </div>
-    {mocksEnabled && <div className="simulation"><p><strong>Datos simulados.</strong> Solo para probar la aplicación.</p>
-      <Link to="/ajustes">Ver escenarios</Link></div>}
+    {mocksEnabled && <div className="simulation"><p><strong>{t('weather.weatherMapPage.datosSimulados')}</strong>{' '}{t('weather.weatherMapPage.soloParaProbarLaAplicacion')}</p>
+      <Link to="/ajustes">{t('weather.weatherMapPage.verEscenarios')}</Link></div>}
     {catalog.isError ? <QueryError error={catalog.error} retry={() => void catalog.refetch()} />
-      : catalog.isPending ? <p role="status">Cargando horas disponibles…</p>
+      : catalog.isPending ? <p role="status">{t('weather.weatherMapPage.cargandoHorasDisponibles')}</p>
       : frames.length ? <Viewer key={fixture ?? mode} frames={frames} fixture={fixture} copy={setSelected} />
-      : <Feedback title="Sin horas disponibles" detail="El catálogo no ofrece horas consultables para este dominio y modo." />}
-    {selected && <p>Hora elegida para copiar: {limaDate(selected.validAt)} · Lima.</p>}
+      : <Feedback title={t('weather.weatherMapPage.sinHorasDisponibles')} detail={t('weather.weatherMapPage.elCatalogoNoOfreceHoras')} />}
+    {selected && <p>{t('weather.weatherMapPage.horaElegidaParaCopiar')}{' '}{limaDate(selected.validAt)}{' '}{t('weather.weatherMapPage.lima2')}</p>}
     {!mocksEnabled && <LocalCopy slot="weather:grid" value={selected}>
       {(copy) => <SavedGrid key={copy.forecast.forecast_id + copy.validAt} copy={copy} />}
     </LocalCopy>}
-    {unavailable.length > 0 && <section className="surface map-panel"><h2>Horas no disponibles</h2>
-      <ul>{unavailable.map((block) => <li key={block.forecast_id}>{limaDate(block.valid_from)} · Lima · {block.unavailable_reason
+    {unavailable.length > 0 && <section className="surface map-panel"><h2>{t('weather.weatherMapPage.horasNoDisponibles')}</h2>
+      <ul>{unavailable.map((block) => <li key={block.forecast_id}>{limaDate(block.valid_from)}{' '}{t('weather.weatherMapPage.lima3')}{' '}{block.unavailable_reason
         ?? (block.coverage === 'no_coverage' ? 'Sin cobertura' : 'Contexto insuficiente')}</li>)}</ul></section>}
   </div>
 }

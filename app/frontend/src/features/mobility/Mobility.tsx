@@ -1,4 +1,5 @@
-import { limaFormatter } from '../../i18n/runtime'
+import { useLocale } from '../../i18n/LocaleProvider'
+import { limaFormatter, peruvianNumber, type Message } from '../../i18n/runtime'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { OutboxError } from '../../app/outbox'
 import { LocalDatabaseBlocked } from '../../app/local-db'
@@ -12,24 +13,29 @@ import RemoteObserved from './RemoteObserved'
 import type { MapTarget } from './MobilityMap'
 
 const MobilityMap = lazy(() => import('./MobilityMap'))
-const labels = { active: 'Registro activo', paused: 'En pausa', interrupted: 'Interrumpido', finished: 'Finalizado para revisar', saved: 'Guardado en este dispositivo' }
-const errors = { 1: 'Permiso denegado. Puedes cambiarlo en los ajustes del navegador.', 2: 'No se pudo obtener la ubicación.', 3: 'Se agotó el tiempo de espera.' }
+const labels = { active: 'mobility.session.active', paused: 'mobility.session.paused',
+  interrupted: 'mobility.session.interrupted', finished: 'mobility.session.finished', saved: 'mobility.session.saved' } as const
+const errors = { 1: 'mobility.status.denied', 2: 'mobility.status.failed', 3: 'mobility.status.timeout' } as const
+type Status = Extract<Message, `mobility.status.${string}`>
+type Notice = { key: Extract<Message, `mobility.notice.${string}`> | Status } | { detail: string }
 const date = limaFormatter({ dateStyle: 'short', timeStyle: 'medium',})
-const minutes = (ms: number) => Math.round(ms / 6000) / 10
-const countLabel = (count: number, label: string) => `${count} ${label}${count === 1 ? '' : 's'}`
+const decimal = peruvianNumber({ maximumFractionDigits: 1 })
+const minutes = (ms: number) => decimal.format(ms / 60_000)
+const whole = peruvianNumber({ maximumFractionDigits: 0 })
+const plural = new Intl.PluralRules('es-PE')
 
-function storageError(error: unknown) {
-  if (error instanceof LocalDatabaseBlocked || error instanceof OutboxError) return error.message
-  if (error instanceof DOMException && error.name === 'QuotaExceededError') return 'Falta espacio local. Se conservan los puntos guardados.'
-  return 'No se pudo acceder al registro local. Vuelve a abrir Recorridos para recuperar tus datos.'
+function storageError(error: unknown): Notice {
+  if (error instanceof LocalDatabaseBlocked || error instanceof OutboxError) return { detail: error.message }
+  return { key: error instanceof DOMException && error.name === 'QuotaExceededError' ? 'mobility.notice.quota' : 'mobility.notice.storage' }
 }
 
 export default function Mobility() {
+  const { t } = useLocale()
   const available = isSecureContext && !!navigator.geolocation
   const [location, setLocation] = useState<Position>()
-  const [status, setStatus] = useState(available ? 'Ubicación sin solicitar.' : 'Ubicación no disponible. Abre Pastoreo Andino en HTTPS o localhost.')
+  const [status, setStatus] = useState<Status>(available ? 'mobility.status.idle' : 'mobility.status.unavailable')
   const [pending, setPending] = useState(false)
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState<Notice>()
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [sessions, setSessions] = useState<Session[]>([])
@@ -51,12 +57,12 @@ export default function Mobility() {
     let cancelled = false
     let release: () => void
     const open = new Promise<void>(resolve => { release = resolve })
-    if (!navigator.locks) setNotice('Este navegador permite consultar la ubicación, pero no coordinar el registro entre pestañas.')
+    if (!navigator.locks) setNotice({ key: 'mobility.notice.noLocks' })
     else queueMicrotask(() => {
       if (cancelled) return
       void navigator.locks.request('pastoreo-mobility-' + (mocksEnabled ? 'demo' : 'real'), { ifAvailable: true }, async lock => {
         if (cancelled) return
-        if (!lock) { setNotice('Recorridos está abierto en otra pestaña. Ciérrala y vuelve a abrir esta vista.'); return }
+        if (!lock) { setNotice({ key: 'mobility.notice.locked' }); return }
         const entries = await listSessions()
         if (cancelled) return
         setSessions(entries.map<Session>(entry => entry.state === 'active' ? { ...entry, state: 'interrupted' } : entry)
@@ -90,7 +96,7 @@ export default function Mobility() {
   function show(point: Position) {
     setClock(Date.now())
     setLocation(point)
-    setStatus('Permiso concedido · ubicación disponible.')
+    setStatus('mobility.status.available')
   }
 
   function center(point: Position) {
@@ -100,12 +106,12 @@ export default function Mobility() {
   function locate() {
     setPending(true)
     setLocation(undefined)
-    setStatus('Buscando la ubicación del dispositivo…')
+    setStatus('mobility.status.searching')
     navigator.geolocation.getCurrentPosition(fix => {
       if (!alive.current) return
       const point = position(fix)
       setPending(false)
-      if (!point) { setStatus('El dispositivo devolvió una ubicación inválida.'); return }
+      if (!point) { setStatus('mobility.status.invalid'); return }
       show(point)
       if (point.quality !== 'stale') center(point)
     }, error => {
@@ -119,7 +125,7 @@ export default function Mobility() {
     if (operating.current) return
     operating.current = true
     setBusy(true)
-    setNotice('')
+    setNotice(undefined)
     writes.current = writes.current.then(action).catch(error => { if (alive.current) setNotice(storageError(error)) }).finally(() => {
       operating.current = false
       if (alive.current) setBusy(false)
@@ -166,7 +172,7 @@ export default function Mobility() {
       watch.current?.()
       watch.current = undefined
     }
-    const interrupt = (message: string) => {
+    const interrupt = (message: Notice) => {
       close()
       const next: Session = { ...session, state: 'interrupted', changedAt: Date.now(), segment }
       replace(next)
@@ -174,18 +180,18 @@ export default function Mobility() {
       writes.current = writes.current.then(async () => { await storeSession(next) })
         .catch(error => { if (alive.current) setNotice(storageError(error)) })
     }
-    const hidden = () => { if (!stopped && document.hidden) interrupt('Registro interrumpido al salir del primer plano. Pueden faltar posiciones.') }
-    let timer = window.setTimeout(() => interrupt('Pasó un minuto sin posiciones utilizables. Reanuda cuando vuelva la señal.'), gapMs)
+    const hidden = () => { if (!stopped && document.hidden) interrupt({ key: 'mobility.notice.hidden' }) }
+    let timer = window.setTimeout(() => interrupt({ key: 'mobility.notice.gap' }), gapMs)
     stop.current = close
     document.addEventListener('visibilitychange', hidden)
-    const pagehide = () => { if (!stopped) interrupt('Registro interrumpido. Pueden faltar posiciones.') }
+    const pagehide = () => { if (!stopped) interrupt({ key: 'mobility.notice.pagehide' }) }
     window.addEventListener('pagehide', pagehide)
     if (document.hidden) hidden()
     else {
-      setStatus('Buscando la ubicación del dispositivo…')
+      setStatus('mobility.status.searching')
       watch.current = subscribePosition({ sessionId: session.sessionId, fix: point => {
         if (stopped || document.hidden || saving) return
-        if (!point) { setStatus('El dispositivo devolvió una ubicación inválida.'); return }
+        if (!point) { setStatus('mobility.status.invalid'); return }
         if (!previous || point.acquiredAt > previous.acquiredAt) show(point)
         if (previous && point.acquiredAt <= previous.acquiredAt) return
         const next = sampleSegment(point, previous, segment)
@@ -203,15 +209,15 @@ export default function Mobility() {
             if (count === 1) center(sample)
           }
           if (stopped) return
-          if (count >= pointLimit) { interrupt('Se alcanzó el límite de puntos. Finaliza este recorrido para iniciar otro.'); return }
+          if (count >= pointLimit) { interrupt({ key: 'mobility.notice.pointLimit' }); return }
           window.clearTimeout(timer)
-          timer = window.setTimeout(() => interrupt('Pasó un minuto sin posiciones utilizables. Reanuda cuando vuelva la señal.'), gapMs)
+          timer = window.setTimeout(() => interrupt({ key: 'mobility.notice.gap' }), gapMs)
         }).finally(() => { saving = false })
       }, error: error => {
         if (stopped) return
         const message = errors[error.code as keyof typeof errors] ?? errors[2]
         setStatus(message)
-        interrupt(message)
+        interrupt({ key: message })
       } })
     }
     return () => {
@@ -227,24 +233,23 @@ export default function Mobility() {
   const active = selected?.state === 'active'
   const reviewing = selected?.state === 'finished' || selected?.state === 'saved'
   return <section className="herd-panel mobility-panel" aria-labelledby="mobility-heading">
-    <h2 id="mobility-heading">Ubicación y recorrido observado</h2>
-    <p>«Mi ubicación» muestra una lectura temporal. Si inicias un recorrido, puedes pausarlo o finalizarlo en cualquier momento. Los puntos se guardan en este navegador hasta que los elimines. El registro requiere esta vista visible.</p>
+    <h2 id="mobility-heading">{t('mobility.mobility.ubicacionYRecorridoObservado')}</h2>
+    <p>{t('mobility.mobility.miUbicacionMuestraUnaLectura')}</p>
     <div className="herd-form-actions">
-      <button className="button" disabled={!available || pending || active} onClick={locate}>Mi ubicación</button>
-      {location && !stale && <button className="button" onClick={() => center(location)}>Centrar ubicación</button>}
+      <button className="button" disabled={!available || pending || active} onClick={locate}>{t('mobility.mobility.miUbicacion')}</button>
+      {location && !stale && <button className="button" onClick={() => center(location)}>{t('mobility.mobility.centrarUbicacion')}</button>}
     </div>
-    <p role="status">{status}{stale ? ' Posición antigua.' : location?.quality === 'uncertain' ? ' Precisión insuficiente para el recorrido.' : ''}</p>
-    {location && <p>Radio de precisión estimado: {Math.round(location.accuracy)} m · {date.format(location.acquiredAt)} (Lima).
-      {' '}{location.coordinates[1].toFixed(5)}, {location.coordinates[0].toFixed(5)}</p>}
-    {notice && <p role="alert" className="herd-notice">{notice}</p>}
-    {(location || samples.length > 0) && <Suspense fallback={<p role="status">Cargando mapa…</p>}>
-      <p>Vista sin mapa base. Muestra los puntos y tramos observados por este dispositivo.</p>
+    <p role="status">{t(status)}{stale ? ' ' + t('mobility.mobility.posicionAntigua') : location?.quality === 'uncertain' ? ' ' + t('mobility.mobility.precisionInsuficienteParaElRecorrido') : ''}</p>
+    {location && <p>{t('mobility.mobility.radioDePrecisionEstimado')}{' '}{Math.round(location.accuracy)}{' '}{t('mobility.mobility.m')}{' '}{date.format(location.acquiredAt)}{' '}{t('mobility.mobility.lima')}{' '}{' '}{location.coordinates[1].toFixed(5)}, {location.coordinates[0].toFixed(5)}</p>}
+    {notice && <p role="alert" className="herd-notice">{'key' in notice ? t(notice.key) : notice.detail}</p>}
+    {(location || samples.length > 0) && <Suspense fallback={<p role="status">{t('mobility.mobility.cargandoMapa')}</p>}>
+      <p>{t('mobility.mobility.vistaSinMapaBaseMuestra')}</p>
       <MobilityMap point={location} segments={model.segments} target={target} />
     </Suspense>}
     {ready && !selected && <>
       <button className="button herd-primary" disabled={!available || pending || busy || sessions.length >= sessionLimit ||
-        sessions.some(entry => entry.state === 'paused' || entry.state === 'interrupted')} onClick={() => change('active')}>Iniciar recorrido</button>
-      {sessions.length >= sessionLimit && <p>Hay 20 recorridos locales. Elimina uno para iniciar otro.</p>}
+        sessions.some(entry => entry.state === 'paused' || entry.state === 'interrupted')} onClick={() => change('active')}>{t('mobility.mobility.iniciarRecorrido')}</button>
+      {sessions.length >= sessionLimit && <p>{t('mobility.mobility.hay20RecorridosLocalesElimina')}</p>}
       {sessions.length > 0 && <ul className="herd-list">
         {sessions.map(entry => <li key={entry.sessionId}><button className="herd-row" disabled={busy} onClick={() => perform(async () => {
           const points = await sessionPoints(entry.sessionId)
@@ -252,39 +257,41 @@ export default function Mobility() {
           setSamples(points)
           setTarget({ coordinates: points.map(point => point.coordinates) })
           setSelected(entry)
-        })}><span><strong>{date.format(entry.startedAt)} (Lima)</strong><span>{labels[entry.state]}</span></span></button></li>)}
+        })}><span><strong>{date.format(entry.startedAt)}{' '}{t('mobility.mobility.lima2')}</strong><span>{t(labels[entry.state])}</span></span></button></li>)}
       </ul>}
     </>}
     {!mocksEnabled && !selected && <RemoteObserved localIds={sessions.map(entry => entry.sessionId)} />}
     {selected && <>
-      <h3 tabIndex={-1} ref={title}>Recorrido del dispositivo</h3>
-      <p role="status">{labels[selected.state]}{selected.state === 'interrupted' ? ' · Pueden faltar posiciones.' : ''}</p>
-      <p>{countLabel(samples.length, 'punto')} · {countLabel(model.segments.length, 'tramo')} · {Math.round(model.metres)} m de distancia estimada</p>
-      {reviewing && <p>Duración: {minutes((selected.finishedAt ?? selected.changedAt) - selected.startedAt)} min · Entre posiciones del mismo tramo: {minutes(model.observedMs)} min · Pausas registradas: {minutes(selected.pausedMs)} min.</p>}
+      <h3 tabIndex={-1} ref={title}>{t('mobility.mobility.recorridoDelDispositivo')}</h3>
+      <p role="status">{t(labels[selected.state])}{selected.state === 'interrupted' ? t('mobility.mobility.puedenFaltarPosiciones') : ''}</p>
+      <p>{t(plural.select(samples.length) === 'one' ? 'mobility.pointsOne' : 'mobility.pointsOther', { count: whole.format(samples.length) })}
+        {' · '}{t(plural.select(model.segments.length) === 'one' ? 'mobility.segmentsOne' : 'mobility.segmentsOther', { count: whole.format(model.segments.length) })}
+        {' · '}{t('mobility.distance', { distance: whole.format(model.metres), unit: 'm' })}</p>
+      {reviewing && <p>{t('mobility.mobility.duracion')}{' '}{minutes((selected.finishedAt ?? selected.changedAt) - selected.startedAt)}{' '}{t('mobility.mobility.minEntrePosicionesDelMismo')}{' '}{minutes(model.observedMs)}{' '}{t('mobility.mobility.minPausasRegistradas')}{' '}{minutes(selected.pausedMs)}{' '}{t('mobility.mobility.min')}</p>}
       <div className="herd-form-actions">
-        {active && <button className="button" disabled={busy} onClick={() => change('paused')}>Pausar</button>}
+        {active && <button className="button" disabled={busy} onClick={() => change('paused')}>{t('mobility.mobility.pausar')}</button>}
         {!active && !reviewing && samples.length < pointLimit &&
-          <button className="button herd-primary" disabled={!available || busy || pending} onClick={() => change('active')}>Reanudar</button>}
-        {!reviewing && <button className="button" disabled={busy} onClick={() => change('finished')}>Finalizar y revisar</button>}
-        {samples.length > 0 && <button className="button" onClick={() => setTarget({ coordinates: samples.map(point => point.coordinates) })}>Ver recorrido completo</button>}
-        {selected.state === 'finished' && <button className="button herd-primary" disabled={busy} onClick={() => change('saved')}>Guardar recorrido local</button>}
+          <button className="button herd-primary" disabled={!available || busy || pending} onClick={() => change('active')}>{t('mobility.mobility.reanudar')}</button>}
+        {!reviewing && <button className="button" disabled={busy} onClick={() => change('finished')}>{t('mobility.mobility.finalizarYRevisar')}</button>}
+        {samples.length > 0 && <button className="button" onClick={() => setTarget({ coordinates: samples.map(point => point.coordinates) })}>{t('mobility.mobility.verRecorridoCompleto')}</button>}
+        {selected.state === 'finished' && <button className="button herd-primary" disabled={busy} onClick={() => change('saved')}>{t('mobility.mobility.guardarRecorridoLocal')}</button>}
         {!active && <button className="button" disabled={busy} onClick={() => {
           setSelected(undefined); setSamples([]); setRemove(false)
-        }}>Volver a recorridos locales</button>}
-        {!active && !remove && <button className="button" disabled={busy} onClick={() => setRemove(true)}>Eliminar recorrido…</button>}
+        }}>{t('mobility.mobility.volverARecorridosLocales')}</button>}
+        {!active && !remove && <button className="button" disabled={busy} onClick={() => setRemove(true)}>{t('mobility.mobility.eliminarRecorrido')}</button>}
       </div>
       {!mocksEnabled && selected.state === 'saved' && samples.length > 0 &&
         <ObservedSync key={selected.sessionId} id={selected.sessionId} />}
       {remove && !active && <div className="herd-form-actions">
-        <p>Se borrarán los puntos de este navegador. Las copias en el servidor se eliminan por separado.</p>
-        <button className="button" disabled={busy} onClick={() => setRemove(false)}>Conservar recorrido</button>
+        <p>{t('mobility.mobility.seBorraranLosPuntosDe')}</p>
+        <button className="button" disabled={busy} onClick={() => setRemove(false)}>{t('mobility.mobility.conservarRecorrido')}</button>
         <button className="button" disabled={busy} onClick={() => perform(async () => {
           await removeLocalObserved(selected.sessionId)
           if (!alive.current) return
           setSessions(entries => entries.filter(entry => entry.sessionId !== selected.sessionId))
           setSelected(undefined); setSamples([]); setRemove(false)
-          setNotice('Recorrido local eliminado.')
-        })}>Confirmar eliminación</button>
+          setNotice({ key: 'mobility.notice.removed' })
+        })}>{t('mobility.mobility.confirmarEliminacion')}</button>
       </div>}
     </>}
   </section>

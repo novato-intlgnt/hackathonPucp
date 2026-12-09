@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { LocalDraftControls } from '../../app/local-drafts'
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -28,23 +29,23 @@ function usePage<T>(collection: Collection, cursor: string | null) {
 export function LinkChoice({ collection, value, onChange }: {
   collection: 'herds' | 'zones'; value: string; onChange: (value: string) => void
 }) {
+  const { t } = useLocale()
   const [cursor, setCursor] = useState<string | null>(null)
   const query = usePage<Entry>(collection, cursor)
   const items = query.data?.[collection] ?? []
   const label = collection === 'herds' ? 'Rebaño vinculado' : 'Pastura vinculada'
   return <div>
-    <label>{label} · opcional
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">Sin vínculo</option>
-        {value && !items.some((item) => item.id === value) && <option value={value}>Selección actual · {value}</option>}
+    <label>{label}{' '}{t('herds.realTerritory.opcional')}{' '}<select value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">{t('herds.realTerritory.sinVinculo')}</option>
+        {value && !items.some((item) => item.id === value) && <option value={value}>{t('herds.realTerritory.seleccionActual')}{' '}{value}</option>}
         {items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select>
     </label>
-    {query.isPending && <p role="status">Cargando opciones…</p>}
-    {query.isError && <><p role="alert">{domainFailure(query.error)}</p><button type="button" className="button" onClick={() => void query.refetch()}>Recargar opciones</button></>}
+    {query.isPending && <p role="status">{t('herds.realTerritory.cargandoOpciones')}</p>}
+    {query.isError && <><p role="alert">{domainFailure(query.error, t)}</p><button type="button" className="button" onClick={() => void query.refetch()}>{t('herds.realTerritory.recargarOpciones')}</button></>}
     <div className="herd-form-actions">
-      {cursor && <button type="button" className="button" onClick={() => setCursor(null)}>Primeras opciones</button>}
-      {query.data?.next_cursor && <button type="button" className="button" onClick={() => setCursor(query.data?.next_cursor ?? null)}>Más opciones</button>}
+      {cursor && <button type="button" className="button" onClick={() => setCursor(null)}>{t('herds.realTerritory.primerasOpciones')}</button>}
+      {query.data?.next_cursor && <button type="button" className="button" onClick={() => setCursor(query.data?.next_cursor ?? null)}>{t('herds.realTerritory.masOpciones')}</button>}
     </div>
   </div>
 }
@@ -53,6 +54,7 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
   kind: TerritoryKind; current?: Territory; archive: boolean
   refresh: () => Promise<Territory | undefined>; close: () => void; saved: (id: string) => void
 }) {
+  const { t } = useLocale()
   const [name, setName] = useState(current?.name ?? '')
   const [version, setVersion] = useState(current?.version)
   const [herd, setHerd] = useState(current?.herd_id ?? '')
@@ -114,8 +116,8 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
   }
 
   return <form className="herd-form herd-editor" onSubmit={submit}>
-    <h3>{archive ? 'Archivar' : current ? 'Editar' : 'Registrar'} {kind === 'pastures' ? 'pastura' : 'recorrido'}</h3>
-    {archive ? <p>El registro quedará archivado. Su detalle y sus vínculos existentes seguirán disponibles.</p> : <>
+    <h3>{archive ? t('herds.realTerritory.archivar') : current ? t('herds.realTerritory.editar') : t('herds.realTerritory.registrar')} {kind === 'pastures' ? t('herds.realTerritory.pastura') : t('herds.realTerritory.recorrido')}</h3>
+    {archive ? <p>{t('herds.realTerritory.elRegistroQuedaraArchivadoSu')}</p> : <>
       <fieldset disabled={save.locked || reviewing}>
         <LocalDraftControls slot={`territory:${kind}:${current?.id ?? 'new'}`}
           value={{ name, version, herd, zone, replaceGeometry, coordinates }}
@@ -128,37 +130,37 @@ function TerritoryEditor({ kind, current, archive, refresh, close, saved }: {
             setCoordinates(saved.coordinates)
             setPreview(undefined)
           }} />
-        <label>Nombre<input required value={name} onChange={(e) => setName(e.target.value)} aria-describedby={error ? 'territory-write-error' : undefined} /></label>
+        <label>{t('herds.realTerritory.nombre')}<input required value={name} onChange={(e) => setName(e.target.value)} aria-describedby={error ? 'territory-write-error' : undefined} /></label>
         {current && canEditGeometry && <label className="herd-check"><input type="checkbox" checked={replaceGeometry}
-          onChange={(e) => { setReplaceGeometry(e.target.checked); setPreview(undefined) }} />Editar coordenadas</label>}
-        {!canEditGeometry && <p>El editor admite hasta 100 vértices y un anillo. Puedes editar los atributos y conservar la geometría completa.</p>}
-        {replaceGeometry && <label>Vértices
-          <textarea required rows={5} aria-describedby="territory-coordinate-help" value={coordinates}
+          onChange={(e) => { setReplaceGeometry(e.target.checked); setPreview(undefined) }} />{t('herds.realTerritory.editarCoordenadas')}</label>}
+        {!canEditGeometry && <p>{t('herds.realTerritory.elEditorAdmiteHasta100')}</p>}
+        {replaceGeometry && <label>{t('herds.realTerritory.vertices')}{' '}<textarea required rows={5} aria-describedby="territory-coordinate-help" value={coordinates}
             onChange={(e) => { setCoordinates(e.target.value); setPreview(undefined) }} />
         </label>}
-        {replaceGeometry && <p id="territory-coordinate-help">Longitud, latitud en grados decimales. Usa un vértice por línea, hasta 100.</p>}
+        {replaceGeometry && <p id="territory-coordinate-help">{t('herds.realTerritory.longitudLatitudEnGradosDecimales')}</p>}
         {kind === 'routes' && <>
           <LinkChoice collection="herds" value={herd} onChange={setHerd} />
           <LinkChoice collection="zones" value={zone} onChange={setZone} />
         </>}
       </fieldset>
-      {preview && <section aria-label="Previsualización de geometría"><GeometryView geometry={preview} /></section>}
+      {preview && <section aria-label={t('herds.realTerritory.previsualizacionDeGeometria')}><GeometryView geometry={preview} /></section>}
     </>}
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert" id="territory-write-error">{error}</p>}
-    {save.error && <p role="alert">{domainFailure(save.error)}</p>}
+    {save.error && <p role="alert">{domainFailure(save.error, t)}</p>}
     <div className="herd-form-actions">
-      <button type="button" className="button" disabled={save.isPending || reviewing} onClick={close}>Cancelar</button>
-      {save.rejected && <button type="button" className="button" disabled={reviewing} onClick={() => void review()}>Revisar borrador</button>}
+      <button type="button" className="button" disabled={save.isPending || reviewing} onClick={close}>{t('herds.realTerritory.cancelar')}</button>
+      {save.rejected && <button type="button" className="button" disabled={reviewing} onClick={() => void review()}>{t('herds.realTerritory.revisarBorrador')}</button>}
       {!save.rejected && <button className="button herd-primary" disabled={save.isPending || reviewing || (!!current?.archived_at && !save.locked)}>
-        {save.isPending ? 'Guardando…' : save.isError ? 'Repetir solicitud' : archive ? 'Confirmar archivo'
-          : replaceGeometry && !preview ? 'Revisar trazo' : 'Guardar'}
+        {save.isPending ? t('herds.realTerritory.guardando') : save.isError ? t('herds.realTerritory.repetirSolicitud') : archive ? t('herds.realTerritory.confirmarArchivo')
+          : replaceGeometry && !preview ? t('herds.realTerritory.revisarTrazo') : t('herds.realTerritory.guardar')}
       </button>}
     </div>
   </form>
 }
 
 export default function RealTerritory({ kind }: { kind: TerritoryKind }) {
+  const { t } = useLocale()
   const collection = kind === 'pastures' ? 'zones' : 'routes'
   const title = kind === 'pastures' ? 'Pasturas' : 'Recorridos guardados'
   const [params, setParams] = useSearchParams()
@@ -188,26 +190,26 @@ export default function RealTerritory({ kind }: { kind: TerritoryKind }) {
   return <><section className="herd-panel" aria-labelledby="real-territory-heading">
     <header className="herd-panel-header">
       <div><h2 id="real-territory-heading">{title}</h2>
-        <p>{kind === 'pastures' ? 'Límites de uso pastoral declarados. Consulta la cobertura meteorológica en Mapa.' : 'Trazos manuales de caminos declarados.'}</p></div>
+        <p>{kind === 'pastures' ? t('herds.realTerritory.limitesDeUsoPastoralDeclarados') : t('herds.realTerritory.trazosManualesDeCaminosDeclarados')}</p></div>
       {!id && !action && <button className="button herd-primary" onClick={() => { setNotice(''); setAction('new') }}>
-        {kind === 'pastures' ? 'Registrar pastura' : 'Registrar recorrido'}
+        {kind === 'pastures' ? t('herds.realTerritory.registrarPastura') : t('herds.realTerritory.registrarRecorrido')}
       </button>}
     </header>
     {notice && <p role="status" className="herd-notice">{notice}</p>}
-    {id && !action && <button className="button" onClick={() => select()}>Volver al listado</button>}
-    {id && !uuidV4.test(id) ? <p role="alert">El identificador territorial es inválido.</p> : <>
-      {query.isPending && action !== 'new' && <p role="status">Cargando territorio…</p>}
-      {query.isError && <><p role="alert">{domainFailure(query.error)}</p><button className="button" onClick={() => void query.refetch()}>Volver a intentar</button></>}
+    {id && !action && <button className="button" onClick={() => select()}>{t('herds.realTerritory.volverAlListado')}</button>}
+    {id && !uuidV4.test(id) ? <p role="alert">{t('herds.realTerritory.elIdentificadorTerritorialEsInvalido')}</p> : <>
+      {query.isPending && action !== 'new' && <p role="status">{t('herds.realTerritory.cargandoTerritorio')}</p>}
+      {query.isError && <><p role="alert">{domainFailure(query.error, t)}</p><button className="button" onClick={() => void query.refetch()}>{t('herds.realTerritory.volverAIntentar')}</button></>}
     </>}
-    {current && <section className="herd-editor" aria-label="Detalle territorial">
+    {current && <section className="herd-editor" aria-label={t('herds.realTerritory.detalleTerritorial')}>
       <h3>{current.name}</h3>
-      <p>{current.archived_at ? 'Archivado' : 'Activo'} · geometría manual</p>
+      <p>{current.archived_at ? t('herds.realTerritory.archivado') : t('herds.realTerritory.activo')}{' '}{t('herds.realTerritory.geometriaManual')}</p>
       {!action && <GeometryView geometry={current.geometry} />}
-      {current.herd_id && <p><Link to={'/rebano/' + current.herd_id}>Consultar rebaño vinculado</Link></p>}
-      {current.zone_id && <p><Link to={'/rebano/pasturas?registro=' + current.zone_id}>Consultar pastura vinculada</Link></p>}
+      {current.herd_id && <p><Link to={'/rebano/' + current.herd_id}>{t('herds.realTerritory.consultarRebanoVinculado')}</Link></p>}
+      {current.zone_id && <p><Link to={'/rebano/pasturas?registro=' + current.zone_id}>{t('herds.realTerritory.consultarPasturaVinculada')}</Link></p>}
       {!current.archived_at && !action && <div className="herd-form-actions">
-        <button className="button" onClick={() => setAction('edit')}>Editar</button>
-        <button className="button" onClick={() => setAction('archive')}>Archivar</button>
+        <button className="button" onClick={() => setAction('edit')}>{t('herds.realTerritory.editar')}</button>
+        <button className="button" onClick={() => setAction('archive')}>{t('herds.realTerritory.archivar')}</button>
       </div>}
     </section>}
     {action && (action === 'new' || current) && <TerritoryEditor key={id ?? 'new'} kind={kind}
@@ -215,13 +217,13 @@ export default function RealTerritory({ kind }: { kind: TerritoryKind }) {
       refresh={async () => { const result = await detail.refetch(); return result.isSuccess ? result.data : undefined }}
       close={() => setAction(undefined)} saved={(savedId) => { select(savedId); setCursor(null); setNotice('Registro guardado.') }} />}
     {!id && !action && list.data && <>
-      {!list.data[collection]?.length && <p>Aún no hay registros en esta página.</p>}
+      {!list.data[collection]?.length && <p>{t('herds.realTerritory.aunNoHayRegistrosEn')}</p>}
       <ul className="herd-list">{list.data[collection]?.map((entry) => <li key={entry.id}>
         <button className="herd-row" onClick={() => select(entry.id)}>{entry.name}</button>
       </li>)}</ul>
       <div className="herd-form-actions">
-        {cursor && <button className="button" onClick={() => setCursor(null)}>Primera página</button>}
-        {list.data.next_cursor && <button className="button" onClick={() => setCursor(list.data?.next_cursor ?? null)}>Siguiente</button>}
+        {cursor && <button className="button" onClick={() => setCursor(null)}>{t('herds.realTerritory.primeraPagina')}</button>}
+        {list.data.next_cursor && <button className="button" onClick={() => setCursor(list.data?.next_cursor ?? null)}>{t('herds.realTerritory.siguiente')}</button>}
       </div>
     </>}
   </section>

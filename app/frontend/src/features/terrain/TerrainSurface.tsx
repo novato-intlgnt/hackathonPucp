@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { FeatureCollection } from 'geojson'
 import type { TerrainMapProps } from './TerrainMap'
@@ -7,6 +8,7 @@ export function TerrainSurface({ features, target, children }: {
   target?: TerrainMapProps['target']
   children: ReactNode
 }) {
+  const { t } = useLocale()
   const [Map, setMap] = useState<React.ComponentType<TerrainMapProps>>()
   const [enabled, setEnabled] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -37,17 +39,17 @@ export function TerrainSurface({ features, target, children }: {
   }
 
   return <>
-    <div className="terrain-controls" role="group" aria-label="Vista cartográfica">
+    <div className="terrain-controls" role="group" aria-label={t('terrain.terrainSurface.vistaCartografica')}>
       <button type="button" className="button" aria-pressed={!enabled} onClick={() => {
         attempt.current += 1
         setLoading(false)
         setEnabled(false)
-      }}>Mapa 2D</button>
+      }}>{t('terrain.terrainSurface.mapa2d')}</button>
       <button type="button" className="button" aria-pressed={enabled} aria-disabled={loading || enabled}
-        onClick={() => { if (!loading && !enabled) void showTerrain() }}>Relieve 3D</button>
+        onClick={() => { if (!loading && !enabled) void showTerrain() }}>{t('terrain.terrainSurface.relieve3d')}</button>
     </div>
-    {loading && <p role="status">Cargando relieve…</p>}
-    {failed && <p role="status">Relieve no disponible. Mostrando el mapa 2D.</p>}
+    {loading && <p role="status">{t('terrain.terrainSurface.cargandoRelieve')}</p>}
+    {failed && <p role="status">{t('terrain.terrainSurface.relieveNoDisponibleMostrandoEl')}</p>}
     <div hidden={enabled}>{children}</div>
     {enabled && Map && <Map features={features} target={target} fallback={fallback} />}
   </>

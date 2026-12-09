@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from 'react'
 import { ChevronRight, Plus } from 'lucide-react'
 import { Geofence } from '../geofence/Geofence'
@@ -33,15 +34,16 @@ const testRecords = {
 }
 
 export function GeometryView({ geometry }: { geometry: Geometry }) {
+  const { t } = useLocale()
   const rings = geometry.type === 'Polygon' ? geometry.coordinates.map((ring) => ring.slice(0, -1)) : [geometry.coordinates]
   const count = rings.reduce((total, ring) => total + ring.length, 0)
   const [show, setShow] = useState(false)
   return <>
-    <p>{count} vértices · longitud y latitud</p>
-    <Suspense fallback={<p role="status">Cargando vista cartogr?fica?</p>}><TerritoryMap geometry={geometry} /></Suspense>
-    <details onToggle={(event) => setShow(event.currentTarget.open)}><summary>Consultar coordenadas</summary>
+    <p>{count}{' '}{t('herds.territory.verticesLongitudYLatitud')}</p>
+    <Suspense fallback={<p role="status">{t('herds.territory.cargandoVistaCartogrFica')}</p>}><TerritoryMap geometry={geometry} /></Suspense>
+    <details onToggle={(event) => setShow(event.currentTarget.open)}><summary>{t('herds.territory.consultarCoordenadas')}</summary>
       {show && rings.map((ring, index) => <div key={index}>
-        {rings.length > 1 && <p>{index === 0 ? 'Contorno exterior' : 'Hueco ' + index}</p>}
+        {rings.length > 1 && <p>{index === 0 ? t('herds.territory.contornoExterior') : 'Hueco ' + index}</p>}
         <ol className="herd-vertices">{ring.map(([lon, lat], i) => <li key={i}>{lon}, {lat}</li>)}</ol>
       </div>)}
     </details>
@@ -49,6 +51,7 @@ export function GeometryView({ geometry }: { geometry: Geometry }) {
 }
 
 export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
+  const { t } = useLocale()
   const pasture = kind === 'pastures'
   const title = pasture ? 'Pasturas' : 'Recorridos guardados'
   const action = pasture ? 'Dibujar pastura' : 'Trazar recorrido'
@@ -103,48 +106,48 @@ export function DemoTerritory({ kind }: { kind: TerritoryKind }) {
   return <><section className="herd-panel" aria-labelledby="territory-heading">
     <header className="herd-panel-header">
       <div><h2 id="territory-heading">{title}</h2>
-        <p>{pasture ? 'Límites de uso pastoral declarados en el mapa.' : 'Trazos manuales para recordar caminos conocidos.'}</p>
+        <p>{pasture ? t('herds.territory.limitesDeUsoPastoralDeclarados') : t('herds.territory.trazosManualesParaRecordarCaminos')}</p>
       </div>
       {!editing && <button className="button herd-primary" onClick={start}><Plus size={19} aria-hidden="true" />{action}</button>}
     </header>
     <>
-      <p className="herd-notice">Prototipo con geometrías sintéticas · los ejemplos duran mientras esta aplicación siga abierta.</p>
-      <p className="herd-context">{pasture ? 'El límite representa uso pastoral declarado. La cobertura meteorológica se consulta en Mapa.' : 'Recorrido manual de la simulación.'}</p>
+      <p className="herd-notice">{t('herds.territory.prototipoConGeometriasSinteticasLos')}</p>
+      <p className="herd-context">{pasture ? t('herds.territory.elLimiteRepresentaUsoPastoral') : t('herds.territory.recorridoManualDeLaSimulacion')}</p>
       {notice && <p role="status" className="herd-notice">{notice}</p>}
       {editing ? <form ref={editor} className="herd-form herd-editor" onSubmit={inspect} noValidate>
         <h3>{action}</h3>
-        <label htmlFor="territory-name">Nombre <span>· obligatorio</span></label>
+        <label htmlFor="territory-name">{t('herds.territory.nombre')}{' '}<span>{t('herds.territory.obligatorio')}</span></label>
         <input id="territory-name" value={name} required aria-invalid={!!errors.name}
           aria-describedby={errors.name ? 'territory-name-error' : undefined} onChange={(event) => { setName(event.target.value); setPreview(undefined) }} />
         {errors.name && <p role="alert" id="territory-name-error" className="herd-field-error">{errors.name}</p>}
-        <label htmlFor="territory-coordinates">Vértices <span>· obligatorio</span></label>
+        <label htmlFor="territory-coordinates">{t('herds.territory.vertices')}{' '}<span>{t('herds.territory.obligatorio')}</span></label>
         <textarea id="territory-coordinates" rows={5} required value={coordinates} aria-invalid={!!errors.coordinates}
           aria-describedby={errors.coordinates ? 'territory-help territory-coordinates-error' : 'territory-help'}
           onChange={(event) => { setCoordinates(event.target.value); setPreview(undefined) }} />
-        <p id="territory-help">Escribe longitud, latitud en grados decimales, un vértice por línea. Usa {pasture ? 'al menos 3. Cerramos el límite al revisar.' : 'al menos 2.'}</p>
+        <p id="territory-help">{t('herds.territory.escribeLongitudLatitudEnGrados')}{' '}{pasture ? t('herds.territory.alMenos3CerramosEl') : t('herds.territory.alMenos2')}</p>
         {errors.coordinates && <p role="alert" id="territory-coordinates-error" className="herd-field-error">{errors.coordinates}</p>}
         <div className="herd-form-actions">
           <button type="button" className="button" onClick={() => {
             setCoordinates(synthetic[kind].coordinates)
             setPreview(undefined)
             setErrors({})
-          }}>Cargar coordenadas de ejemplo</button>
-          <button type="button" className="button" onClick={() => { setEditing(false); setNotice('Edición cancelada.') }}>Cancelar</button>
-          <button className="button herd-primary">Revisar trazo</button>
+          }}>{t('herds.territory.cargarCoordenadasDeEjemplo')}</button>
+          <button type="button" className="button" onClick={() => { setEditing(false); setNotice('Edición cancelada.') }}>{t('herds.territory.cancelar')}</button>
+          <button className="button herd-primary">{t('herds.territory.revisarTrazo')}</button>
         </div>
-        {preview && <section aria-label="Previsualización de geometría">
-          <p role="status">Trazo listo para revisar. Validación preliminar.</p>
+        {preview && <section aria-label={t('herds.territory.previsualizacionDeGeometria')}>
+          <p role="status">{t('herds.territory.trazoListoParaRevisarValidacion')}</p>
           <GeometryView geometry={preview} />
-          <button type="button" className="button herd-primary" onClick={confirm}>Guardar ejemplo</button>
+          <button type="button" className="button herd-primary" onClick={confirm}>{t('herds.territory.guardarEjemplo')}</button>
         </section>}
-      </form> : selected ? <section className="herd-editor" aria-label="Detalle territorial">
-        <button className="button" onClick={() => { setSelected(undefined); setNotice('') }}>Volver al listado</button>
+      </form> : selected ? <section className="herd-editor" aria-label={t('herds.territory.detalleTerritorial')}>
+        <button className="button" onClick={() => { setSelected(undefined); setNotice('') }}>{t('herds.territory.volverAlListado')}</button>
         <h3 ref={detail} tabIndex={-1}>{selected.name}</h3>
         <GeometryView geometry={selected.geometry} />
       </section> : <ul className="herd-list">
         {testRecords[kind].map((item) => <li key={item.id}>
           <button className="herd-row" onClick={() => setSelected(item)}>
-            <span><strong>{item.name}</strong><span>{pasture ? 'Límite manual' : 'Trazo manual'}</span></span><ChevronRight aria-hidden="true" size={20} />
+            <span><strong>{item.name}</strong><span>{pasture ? t('herds.territory.limiteManual') : t('herds.territory.trazoManual')}</span></span><ChevronRight aria-hidden="true" size={20} />
           </button>
         </li>)}
       </ul>}

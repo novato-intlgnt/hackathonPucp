@@ -7,3 +7,5 @@
 5. Exigir revisión explícita de permisos, consentimiento, incertidumbre, cobertura, histórico y cruce del dispositivo. Mantener fallback para cualquier recurso crítico que aún induzca una decisión equivocada. Registrar aprobación lingüística, cultural, de comprensión y de publicación por separado.
 
 Estado: pendiente de convocatoria y validación humana.
+
+La auditoría de F05.5 registra cero claves quechuas aprobadas. La pseudolocalización prueba la infraestructura de expansión. La comprensión, la lectura asistida y la aprobación de publicación quedan para la validación humana autorizada de F06.

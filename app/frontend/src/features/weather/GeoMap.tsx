@@ -1,5 +1,7 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { CircleMarker, GeoJSON, MapContainer, TileLayer, ZoomControl, useMapEvents } from 'react-leaflet'
+import { CircleMarker, GeoJSON, MapContainer, TileLayer, useMapEvents } from 'react-leaflet'
+import { LocalizedZoom } from './LocalizedZoom'
 import type { Map as LeafletMap } from 'leaflet'
 import type { GeoJsonObject } from 'geojson'
 import type { Bbox, LonLat } from '../../api/contracts'
@@ -20,6 +22,7 @@ export function GeoMap({ center, bounds, selected, onSelect, geometry, markers, 
   center: LonLat; bounds?: Bbox; selected?: LonLat; onSelect?: (point: LonLat) => void; showTiles?: boolean
   geometry?: GeoJsonObject; markers?: { id: string; point: LonLat }[]; children?: ReactNode
 }) {
+  const { t } = useLocale()
   const [map, setMap] = useState<LeafletMap | null>(null)
   const [tilesFailed, setTilesFailed] = useState(false)
   const fitted = useRef<LeafletMap | null>(null)
@@ -34,10 +37,10 @@ export function GeoMap({ center, bounds, selected, onSelect, geometry, markers, 
     loading: () => setTilesFailed(false),
   }), [])
   return <>
-    <div className="map-frame" role="region" aria-label="Mapa interactivo">
+    <div className="map-frame" role="region" aria-label={t('weather.geoMap.mapaInteractivo')}>
       <MapContainer ref={setMap} center={leafletPosition(center)} zoom={8} minZoom={3} preferCanvas
         scrollWheelZoom={false} zoomControl={false} zoomAnimation={false} fadeAnimation={false} markerZoomAnimation={false}>
-        <ZoomControl zoomInTitle="Acercar" zoomOutTitle="Alejar" />
+        <LocalizedZoom short />
         {showTiles && <TileLayer url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" maxNativeZoom={19} noWrap
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' eventHandlers={tiles} />}
         {onSelect && <MapInteraction onSelect={onSelect} />}
@@ -50,9 +53,9 @@ export function GeoMap({ center, bounds, selected, onSelect, geometry, markers, 
     </div>
     <div className="map-actions">
       <button className="button" disabled={!bounds || !map}
-        onClick={() => { if (map && bounds) fitCoverage(map, bounds) }}>Ajustar a cobertura</button>
-      {tilesFailed && <p role="status">Algunas teselas del mapa base no cargaron. Puedes consultar la capa meteorológica.</p>}
-      {!showTiles && <p>Copia histórica sin mapa base.</p>}
+        onClick={() => { if (map && bounds) fitCoverage(map, bounds) }}>{t('weather.geoMap.ajustarACobertura')}</button>
+      {tilesFailed && <p role="status">{t('weather.geoMap.algunasTeselasDelMapaBase')}</p>}
+      {!showTiles && <p>{t('weather.geoMap.copiaHistoricaSinMapaBase')}</p>}
     </div>
   </>
 }

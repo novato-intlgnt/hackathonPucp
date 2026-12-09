@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { OutboxError, submitOperation } from '../../app/outbox'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -18,33 +19,35 @@ import '../herds/herds.css'
 import './planning.css'
 
 const demoOptions = {
-  complete: 'Evaluación completa', partial: 'Cobertura parcial', no_coverage: 'Sin cobertura',
-  insufficient_data: 'Datos insuficientes', constraint_unmet: 'Límite incumplido',
-  selected: 'Selección por preferencias', frontier: 'Varias alternativas no superadas', incomparable: 'Alternativas incomparables',
-  snapshot_unavailable: 'Bloque no disponible', revision_conflict: 'Conflicto de revisión', interrupted: 'Conexión interrumpida',
-  save_interrupted: 'Guardado con respuesta interrumpida', stored_without_snapshot: 'Plan consultable sin bloque cargado',
-  evaluation_timeout: 'Tiempo de evaluación agotado', topology_unavailable: 'Perfil geoespacial no disponible',
-}
+  complete: 'planning.status.complete', partial: 'planning.status.partial', no_coverage: 'planning.status.noCoverage',
+  insufficient_data: 'planning.status.insufficientData', constraint_unmet: 'planning.status.constraintUnmet',
+  selected: 'planning.status.selected', frontier: 'planning.status.frontier', incomparable: 'planning.status.incomparable',
+  snapshot_unavailable: 'planning.status.snapshotUnavailable', revision_conflict: 'planning.status.revisionConflict', interrupted: 'planning.status.interrupted',
+  save_interrupted: 'planning.status.saveInterrupted', stored_without_snapshot: 'planning.status.storedWithoutSnapshot',
+  evaluation_timeout: 'planning.status.evaluationTimeout', topology_unavailable: 'planning.status.topologyUnavailable',
+} as const
 const historicalFixture = mocksEnabled ? 'planning' : undefined
 
 function OpenPlan() {
+  const { t } = useLocale()
   const [id, setId] = useState('')
   const navigate = useNavigate()
-  return <details className="plan-disclosure"><summary>Consultar un plan guardado</summary>
+  return <details className="plan-disclosure"><summary>{t('planning.planningPage.consultarUnPlanGuardado')}</summary>
     <form onSubmit={(event) => { event.preventDefault(); if (uuidV4.test(id.trim())) navigate('/planificador/' + id.trim()) }}>
-      <label>Identificador del plan<input required pattern={uuidV4.source} value={id} onChange={(event) => setId(event.target.value)}
+      <label>{t('planning.planningPage.identificadorDelPlan')}<input required pattern={uuidV4.source} value={id} onChange={(event) => setId(event.target.value)}
         spellCheck={false} autoCapitalize="none" /></label>
-      <button className="button">Abrir plan</button>
+      <button className="button">{t('planning.planningPage.abrirPlan')}</button>
     </form>
   </details>
 }
 
 const planStates = {
-  complete: 'Evaluación completa', partial: 'Cobertura parcial', no_coverage: 'Sin cobertura',
-  insufficient_data: 'Datos insuficientes', constraint_unmet: 'Límite incumplido',
-}
+  complete: 'planning.status.complete', partial: 'planning.status.partial', no_coverage: 'planning.status.noCoverage',
+  insufficient_data: 'planning.status.insufficientData', constraint_unmet: 'planning.status.constraintUnmet',
+} as const
 
 function SavedPlans({ fixture }: { fixture?: string }) {
+  const { t } = useLocale()
   const [params, setParams] = useSearchParams()
   const herd = params.get('rebano') ?? ''
   const after = params.get('desde')
@@ -66,59 +69,57 @@ function SavedPlans({ fixture }: { fixture?: string }) {
   }
   const date = (stamp: string) => limaDate(stamp, true)
   return <section className="plan-disclosure" aria-labelledby="saved-plans">
-    <h2 id="saved-plans" ref={heading} tabIndex={-1}>Planes guardados</h2>
-    <label>Rebaño de los planes guardados
-      <select value={herd} onChange={(event) => browse(event.target.value)}>
-        <option value="">Elige un rebaño</option>
+    <h2 id="saved-plans" ref={heading} tabIndex={-1}>{t('planning.planningPage.planesGuardados')}</h2>
+    <label>{t('planning.planningPage.rebanoDeLosPlanesGuardados')}{' '}<select value={herd} onChange={(event) => browse(event.target.value)}>
+        <option value="">{t('planning.planningPage.eligeUnRebano')}</option>
         {herd && !items.some((item) => item.id === herd) && <option value={herd}>{selected.data?.name ?? herd}
-          {selected.data?.archived_at ? ' (archivado)' : ''}</option>}
-        {items.map((item) => <option key={item.id} value={item.id}>{item.name}{item.archived_at ? ' (archivado)' : ''}</option>)}
+          {selected.data?.archived_at ? t('planning.planningPage.archivado') : ''}</option>}
+        {items.map((item) => <option key={item.id} value={item.id}>{item.name}{item.archived_at ? t('planning.planningPage.archivado') : ''}</option>)}
       </select>
     </label>
-    {herds.isPending && <p role="status">Cargando rebaños…</p>}
-    {herds.isError && <><p role="alert">{planningError(herds.error)}</p>
-      <button className="button" onClick={() => void herds.refetch()}>Reintentar rebaños</button></>}
-    {herds.isSuccess && !items.length && <p>No hay rebaños registrados.</p>}
+    {herds.isPending && <p role="status">{t('planning.planningPage.cargandoRebanos')}</p>}
+    {herds.isError && <><p role="alert">{planningError(herds.error, t)}</p>
+      <button className="button" onClick={() => void herds.refetch()}>{t('planning.planningPage.reintentarRebanos')}</button></>}
+    {herds.isSuccess && !items.length && <p>{t('planning.planningPage.noHayRebanosRegistrados')}</p>}
     <div className="plan-actions">
-      {herdCursor && <button className="button" onClick={() => setHerdCursor(null)}>Primeros rebaños</button>}
-      {herds.data?.next_cursor && <button className="button" onClick={() => setHerdCursor(herds.data.next_cursor)}>Más rebaños</button>}
+      {herdCursor && <button className="button" onClick={() => setHerdCursor(null)}>{t('planning.planningPage.primerosRebanos')}</button>}
+      {herds.data?.next_cursor && <button className="button" onClick={() => setHerdCursor(herds.data.next_cursor)}>{t('planning.planningPage.masRebanos')}</button>}
     </div>
     <details>
-      <summary>Buscar un rebaño por identificador</summary>
+      <summary>{t('planning.planningPage.buscarUnRebanoPorIdentificador')}</summary>
       <form onSubmit={(event) => {
         event.preventDefault()
         const id = String(new FormData(event.currentTarget).get('herd') ?? '')
         if (uuidV4.test(id)) browse(id)
       }}>
-        <label>Identificador del rebaño activo o archivado
-          <input name="herd" required pattern={uuidV4.source} spellCheck={false} autoCapitalize="none" />
+        <label>{t('planning.planningPage.identificadorDelRebanoActivoO')}{' '}<input name="herd" required pattern={uuidV4.source} spellCheck={false} autoCapitalize="none" />
         </label>
-        <button className="button">Consultar sus planes</button>
+        <button className="button">{t('planning.planningPage.consultarSusPlanes')}</button>
       </form>
     </details>
-    {herd && !uuidV4.test(herd) && <p role="alert">Elige un identificador de rebaño válido.</p>}
-    {page.isLoading && <p role="status">Consultando planes…</p>}
-    {page.isError && <><p role="alert">{planningError(page.error)}</p>
-      <button className="button" onClick={() => void page.refetch()}>Reintentar planes</button></>}
+    {herd && !uuidV4.test(herd) && <p role="alert">{t('planning.planningPage.eligeUnIdentificadorDeRebano')}</p>}
+    {page.isLoading && <p role="status">{t('planning.planningPage.consultandoPlanes')}</p>}
+    {page.isError && <><p role="alert">{planningError(page.error, t)}</p>
+      <button className="button" onClick={() => void page.refetch()}>{t('planning.planningPage.reintentarPlanes')}</button></>}
     {page.data && <div aria-live="polite">
-      {!page.data.plans.length && <p>No hay planes guardados en esta página.</p>}
+      {!page.data.plans.length && <p>{t('planning.planningPage.noHayPlanesGuardadosEn')}</p>}
       <ul>{page.data.plans.map((plan) => <li className="plan-result" key={plan.id}>
-        <p><Link className="button" to={{ pathname: '/planificador/' + plan.id, search: params.toString() }}>
-          Abrir plan {date(plan.evaluated_at)}
+        <p><Link className="button" to={{ pathname: '/planificador/' + plan.id, search: params.toString() }}>{t('planning.planningPage.abrirPlan')}{' '}{date(plan.evaluated_at)}
         </Link></p>
-        <p>Ventana histórica · {date(plan.from)} a {date(plan.to)}</p>
-        <p>{planStates[plan.status]} · {plan.snapshot_available ? 'Bloque histórico cargado' : 'Bloque histórico no cargado'}</p>
-        <p>Identificador · {plan.id}</p>
+        <p>{t('planning.planningPage.ventanaHistorica')}{' '}{date(plan.from)}{' '}{t('planning.planningPage.a')}{' '}{date(plan.to)}</p>
+        <p>{t(planStates[plan.status])} · {plan.snapshot_available ? t('planning.planningPage.bloqueHistoricoCargado') : t('planning.planningPage.bloqueHistoricoNoCargado')}</p>
+        <p>{t('planning.planningPage.identificador')}{' '}{plan.id}</p>
       </li>)}</ul>
     </div>}
     <div className="plan-actions">
-      {after && <button className="button" onClick={() => { heading.current?.focus(); browse(herd) }}>Planes más recientes</button>}
-      {page.data?.next_cursor && <button className="button" onClick={() => { heading.current?.focus(); browse(herd, page.data.next_cursor ?? undefined) }}>Planes anteriores</button>}
+      {after && <button className="button" onClick={() => { heading.current?.focus(); browse(herd) }}>{t('planning.planningPage.planesMasRecientes')}</button>}
+      {page.data?.next_cursor && <button className="button" onClick={() => { heading.current?.focus(); browse(herd, page.data.next_cursor ?? undefined) }}>{t('planning.planningPage.planesAnteriores')}</button>}
     </div>
   </section>
 }
 
 function Planner() {
+  const { t } = useLocale()
   const client = useQueryClient()
   const location = useLocation()
   const reviewPlan = (mocksEnabled ? undefined : location.state?.reviewPlan) as PlanRequest | undefined
@@ -138,7 +139,7 @@ function Planner() {
   const [selected, setSelected] = useState('')
   const [active, setActive] = useState(false)
   const [cancelled, setCancelled] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ detail: string } | { failure: unknown }>()
   const [receipt, setReceipt] = useState<SavedPlan>()
   const [changedAtSave, setChangedAtSave] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -165,7 +166,7 @@ function Planner() {
   async function compare(event: FormEvent) {
     event.preventDefault()
     if (!snapshot || running.current || saveOperation.current) return
-    setError('')
+    setError(undefined)
     setCancelled(false)
     try {
       const alternatives = buildAlternatives(drafts, preferences)
@@ -178,7 +179,7 @@ function Planner() {
         } }
       }
     } catch (failure) {
-      setError((failure as Error).message)
+      setError({ detail: (failure as Error).message })
       return
     }
     const operation = new AbortController()
@@ -190,7 +191,7 @@ function Planner() {
     try { setEvaluation(await evaluatePlan(evaluationOperation.current.body, operation.signal, fixture)) }
     catch (failure) {
       if (operation.signal.aborted) setCancelled(true)
-      else setError(planningError(failure))
+      else setError({ failure })
     } finally {
       running.current = undefined
       setActive(false)
@@ -205,7 +206,7 @@ function Planner() {
     saveOperation.current = body
     saveRunning.current = true
     setSaving(true)
-    setError('')
+    setError(undefined)
     try {
       const plan = await write.mutateAsync(body)
       // P03 preserves the result for the same receipt; compare the selected observation independently of Pareto.
@@ -224,7 +225,7 @@ function Planner() {
       }, { replace: true })
       saveOperation.current = undefined
     } catch (failure) {
-      setError(failure instanceof OutboxError ? failure.message : planningError(failure))
+      setError(failure instanceof OutboxError ? { detail: failure.message } : { failure })
       if (failure instanceof ApiError && failure.status && [404, 409, 422].includes(failure.status)) {
         saveOperation.current = undefined
         setEvaluation(undefined)
@@ -238,18 +239,18 @@ function Planner() {
 
   const frozen = active || saving || Boolean(saveOperation.current)
   return <div className="planner">
-    <header className="plan-header"><h1>Planificador</h1>
-      <p>Compara horarios y territorios con datos meteorológicos históricos. Elige qué alternativa quieres guardar.</p></header>
+    <header className="plan-header"><h1>{t('planning.planningPage.planificador')}</h1>
+      <p>{t('planning.planningPage.comparaHorariosYTerritoriosCon')}</p></header>
     <SavedPlans fixture={fixture} />
     <OpenPlan />
-    {mocksEnabled && <details className="plan-disclosure"><summary>Demostración con datos sintéticos</summary>
-      <label>Escenario de prueba<select disabled={frozen} value={fixture} onChange={(event) => setParams((current) => { const next = new URLSearchParams(current); next.set('prueba', event.target.value); return next }, { replace: true })}>
-        {Object.entries(demoOptions).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+    {mocksEnabled && <details className="plan-disclosure"><summary>{t('planning.planningPage.demostracionConDatosSinteticos')}</summary>
+      <label>{t('planning.planningPage.escenarioDePrueba')}<select disabled={frozen} value={fixture} onChange={(event) => setParams((current) => { const next = new URLSearchParams(current); next.set('prueba', event.target.value); return next }, { replace: true })}>
+        {Object.entries(demoOptions).map(([id, name]) => <option key={id} value={id}>{t(name)}</option>)}
       </select></label>
     </details>}
     <form className="surface plan-editor" noValidate aria-describedby={error ? 'plan-error' : undefined} onSubmit={compare}>
       <fieldset disabled={frozen}>
-        <legend><h2>Preparar alternativas</h2></legend>
+        <legend><h2>{t('planning.planningPage.prepararAlternativas')}</h2></legend>
         <LocalDraftControls key={fixture ?? 'real'} slot={`planner:${fixture ?? 'real'}`}
           value={{ block: snapshot?.forecast_id ?? block, drafts, preferences }}
           restore={(saved) => {
@@ -257,78 +258,78 @@ function Planner() {
             setDrafts(saved.drafts)
             setPreferences(saved.preferences)
           }} />
-        {catalog.isPending && <p role="status">Cargando horarios históricos…</p>}
-        {catalog.isError && <><p role="alert">{planningError(catalog.error)}</p>
-          <button type="button" className="button" onClick={() => void catalog.refetch()}>Volver a consultar horarios</button></>}
-        {catalog.isSuccess && !blocks.length && <p>No hay bloques históricos M03@1 con horas disponibles.</p>}
-        {snapshot && <label>Bloque histórico<select value={snapshot.forecast_id} onChange={(event) => {
+        {catalog.isPending && <p role="status">{t('planning.planningPage.cargandoHorariosHistoricos')}</p>}
+        {catalog.isError && <><p role="alert">{planningError(catalog.error, t)}</p>
+          <button type="button" className="button" onClick={() => void catalog.refetch()}>{t('planning.planningPage.volverAConsultarHorarios')}</button></>}
+        {catalog.isSuccess && !blocks.length && <p>{t('planning.planningPage.noHayBloquesHistoricosM03')}</p>}
+        {snapshot && <label>{t('planning.planningPage.bloqueHistorico')}<select value={snapshot.forecast_id} onChange={(event) => {
           setBlock(event.target.value)
           setDrafts(drafts.map((draft) => ({ ...draft, from: '', to: '' })))
         }}>
           {blocks.map((item) => <option key={item.forecast_id} value={item.forecast_id}>
-            {limaDate(item.valid_from, true)} a {limaDate(item.valid_to, true)} · {item.model}</option>)}
+            {limaDate(item.valid_from, true)}{' '}{t('planning.planningPage.a')}{' '}{limaDate(item.valid_to, true)} · {item.model}</option>)}
         </select></label>}
         {drafts.map((draft, index) => <fieldset className="plan-alternative" key={draft.id}>
-          <legend>Alternativa {index + 1}</legend>
+          <legend>{t('planning.planningPage.alternativa')}{' '}{index + 1}</legend>
           <AlternativeForm value={draft} change={(value) => setDrafts(drafts.map((item) => item.id === draft.id ? value : item))} hours={hours} />
           <div className="plan-actions">
             <button type="button" className="button" disabled={drafts.length === 8}
-              onClick={() => setDrafts([...drafts, { ...draft, id: crypto.randomUUID() }])}>Duplicar alternativa {index + 1}</button>
+              onClick={() => setDrafts([...drafts, { ...draft, id: crypto.randomUUID() }])}>{t('planning.planningPage.duplicarAlternativa')}{' '}{index + 1}</button>
             {drafts.length > 1 && <button type="button" className="button"
-              onClick={() => setDrafts(drafts.filter((item) => item.id !== draft.id))}>Quitar alternativa {index + 1}</button>}
+              onClick={() => setDrafts(drafts.filter((item) => item.id !== draft.id))}>{t('planning.planningPage.quitarAlternativa')}{' '}{index + 1}</button>}
           </div>
         </fieldset>)}
         <Preferences preferences={preferences} change={setPreferences} />
         <div className="plan-actions">
           <button type="button" className="button" disabled={drafts.length === 8}
-            onClick={() => setDrafts([...drafts, emptyAlternative()])}>Añadir alternativa</button>
-          <button className="button herd-primary" disabled={!hours.length}>Evaluar {drafts.length === 1 ? 'alternativa' : 'alternativas'}</button>
+            onClick={() => setDrafts([...drafts, emptyAlternative()])}>{t('planning.planningPage.anadirAlternativa')}</button>
+          <button className="button herd-primary" disabled={!hours.length}>{t('planning.planningPage.evaluar')}{' '}{drafts.length === 1 ? t('planning.planningPage.alternativa2') : t('planning.planningPage.alternativas')}</button>
         </div>
       </fieldset>
-      {active && <div className="plan-actions"><p role="status">Evaluando alternativas…</p>
-        <button type="button" className="button" onClick={() => running.current?.abort()}>Cancelar evaluación</button></div>}
-      {cancelled && <p role="status">Evaluación cancelada. Puedes repetir la consulta.</p>}
-      {error && <p id="plan-error" tabIndex={-1} ref={issue} role="alert">{error}</p>}
+      {active && <div className="plan-actions"><p role="status">{t('planning.planningPage.evaluandoAlternativas')}</p>
+        <button type="button" className="button" onClick={() => running.current?.abort()}>{t('planning.planningPage.cancelarEvaluacion')}</button></div>}
+      {cancelled && <p role="status">{t('planning.planningPage.evaluacionCanceladaPuedesRepetirLa')}</p>}
+      {error && <p id="plan-error" tabIndex={-1} ref={issue} role="alert">{'detail' in error ? error.detail : planningError(error.failure, t)}</p>}
     </form>
-    {stale && <p role="status">El borrador cambió. Evalúa de nuevo para consultar resultados de las entradas actuales.</p>}
+    {stale && <p role="status">{t('planning.planningPage.elBorradorCambioEvaluaDe')}</p>}
     {evaluation && !stale && !receipt && <section className="surface plan-editor" aria-labelledby="plan-results">
-      <h2 ref={resultHeading} tabIndex={-1} id="plan-results">Resultados de la evaluación</h2>
+      <h2 ref={resultHeading} tabIndex={-1} id="plan-results">{t('planning.planningPage.resultadosDeLaEvaluacion')}</h2>
       <Results evaluation={evaluation} selected={selected} choose={frozen ? undefined : setSelected} />
       <button className="button herd-primary" disabled={!selected || saving} onClick={() => void persist()}>
-        {saving ? 'Guardando…' : saveOperation.current ? 'Repetir el mismo guardado' : 'Guardar alternativa elegida'}</button>
-      {saveOperation.current && !saving && <p role="status">Guardado sin confirmar. El reintento conserva el identificador y todas las entradas.
-        {!mocksEnabled && <> <Link to="/ajustes#trabajo-pendiente">Trabajo pendiente</Link></>}
+        {saving ? t('planning.planningPage.guardando') : saveOperation.current ? t('planning.planningPage.repetirElMismoGuardado') : t('planning.planningPage.guardarAlternativaElegida')}</button>
+      {saveOperation.current && !saving && <p role="status">{t('planning.planningPage.guardadoSinConfirmarElReintento')}{' '}{!mocksEnabled && <> <Link to="/ajustes#trabajo-pendiente">{t('planning.planningPage.trabajoPendiente')}</Link></>}
       </p>}
     </section>}
     {receipt && <section className="surface plan-editor">
-      <h2>Plan guardado</h2>
-      {changedAtSave && <p>La evaluación guardada difiere de la temporal. A continuación se muestran los datos persistidos.</p>}
-      <p role="status">Identificador · {receipt.id}</p>
-      <Link className="button" to={{ pathname: '/planificador/' + receipt.id, search: params.toString() }}>Consultar plan guardado</Link>
+      <h2>{t('planning.planningPage.planGuardado')}</h2>
+      {changedAtSave && <p>{t('planning.planningPage.laEvaluacionGuardadaDifiereDe')}</p>}
+      <p role="status">{t('planning.planningPage.identificador')}{' '}{receipt.id}</p>
+      <Link className="button" to={{ pathname: '/planificador/' + receipt.id, search: params.toString() }}>{t('planning.planningPage.consultarPlanGuardado')}</Link>
       {changedAtSave && <Results evaluation={receipt.evaluation} />}
     </section>}
   </div>
 }
 
 function Saved() {
+  const { t } = useLocale()
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const query = useQuery({ ...savedPlan(id), enabled: uuidV4.test(id) })
-  return <div className="planner"><h1>Plan guardado</h1><Link className="button" to={{ pathname: "/planificador", search: params.toString(), hash: "#saved-plans" }}>Volver a planes guardados</Link>
-    {!uuidV4.test(id) ? <p role="alert">Revisa el identificador del plan. Debe ser un UUID válido.</p> : <>
-      {query.isPending && <p role="status">Consultando plan…</p>}
-      {query.isError && <><p role="alert">{planningError(query.error)}</p><button className="button" onClick={() => void query.refetch()}>Volver a intentar</button></>}
+  return <div className="planner"><h1>{t('planning.planningPage.planGuardado')}</h1><Link className="button" to={{ pathname: "/planificador", search: params.toString(), hash: "#saved-plans" }}>{t('planning.planningPage.volverAPlanesGuardados')}</Link>
+    {!uuidV4.test(id) ? <p role="alert">{t('planning.planningPage.revisaElIdentificadorDelPlan')}</p> : <>
+      {query.isPending && <p role="status">{t('planning.planningPage.consultandoPlan')}</p>}
+      {query.isError && <><p role="alert">{planningError(query.error, t)}</p><button className="button" onClick={() => void query.refetch()}>{t('planning.planningPage.volverAIntentar')}</button></>}
       {!mocksEnabled && <LocalCopy key={id} slot={`plan:${id}`} value={query.data}>
         {(plan) => <>
-          <p>Plan histórico {plan.id} · Evaluado el {limaDate(plan.evaluated_at)}</p>
-          <p>La disponibilidad del bloque en el servicio requiere una consulta.</p>
+          <p>{t('planning.planningPage.planHistorico')}{' '}{plan.id}{' '}{t('planning.planningPage.evaluadoEl')}{' '}{limaDate(plan.evaluated_at)}</p>
+          <p>{t('planning.planningPage.laDisponibilidadDelBloqueEn')}</p>
           <Results evaluation={plan.evaluation} />
         </>}
       </LocalCopy>}
-      {query.data && <section className="surface plan-editor"><h2>Evaluación guardada</h2>
-        <p>Identificador · {query.data.id}</p><p>Evaluado el {limaDate(query.data.evaluated_at)}</p>
-        <p>{query.data.snapshot_available ? 'El bloque histórico está cargado en el servicio de planificación.' : 'El bloque histórico no está cargado. Puedes consultar el resultado guardado.'}
-          {' '}Reproducir el cálculo requiere las entradas originales y la versión compatible del motor.</p>
+      {query.data && <section className="surface plan-editor"><h2>{t('planning.planningPage.evaluacionGuardada')}</h2>
+        <p>{t('planning.planningPage.identificador')}{' '}{query.data.id}</p><p>{t('planning.planningPage.evaluadoEl2')}{' '}{limaDate(query.data.evaluated_at)}</p>
+        <p>{query.data.snapshot_available ? t('planning.planningPage.elBloqueHistoricoEstaCargado') : t('planning.planningPage.elBloqueHistoricoNoEsta')}
+          {' '}{t('planning.planningPage.reproducirElCalculoRequiereLas')}</p>
         <Results evaluation={query.data.evaluation} />
       </section>}
     </>}

@@ -108,6 +108,23 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   await start()
   await point(-71.6048)
   await has('El dispositivo está dentro')
+  await run('document.querySelector(".language-disclosure summary").focus()')
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 })
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 })
+  await until(() => run('document.querySelector(".language-disclosure").open'), 'control de idioma por teclado')
+  for (const locale of ['quz-PE', 'es-PE']) {
+    await run(`(() => {
+      const quick = document.querySelector('#quick-language')
+      quick.focus()
+      quick.value = '${locale}'
+      quick.dispatchEvent(new Event('change', { bubbles: true }))
+    })()`)
+    await until(() => run(`Boolean(document.querySelector("#quick-language-status").textContent) === ${locale === 'quz-PE'}`), locale)
+    assert.equal(await run('document.activeElement.id'), 'quick-language')
+    assert.equal(await run('window.gpsStarts'), 1)
+    await has('El dispositivo está dentro')
+  }
+  await run('document.querySelector(".language-disclosure").open = false')
   await offline(false)
   const settings = await send('Target.createTarget', { url: base + '/ajustes', background: true })
   try {
@@ -128,7 +145,7 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   }
   await offline(true)
   await has('Último estado territorial confirmado')
-  await run("window.renderStarted = performance.now(); document.querySelector('summary').click()")
+  await run("window.renderStarted = performance.now(); document.querySelector('.geofence-panel summary').click()")
   await until(() => run('Boolean(document.querySelector(".leaflet-container"))'), 'mapa Leaflet offline')
   const renderMs = await run('Math.round(performance.now() - window.renderStarted)')
   await point(-71.60501, 20)
@@ -218,11 +235,13 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   await run(`[...document.querySelectorAll('a')].find(link => link.pathname === '/rebano/pasturas').click()`)
   await has('Puedes reanudar')
   await offline(false)
+  const reopenStarted = performance.now()
   send = await restartBrowser('-geofence')
   await setup()
   await offline(true)
   await navigate(route)
   await has('Puedes reanudar')
+  console.log('Reinicio de Chromium y reapertura offline de geocerca (ms):', Math.round(performance.now() - reopenStarted))
   await start('Reanudar supervisión')
   await point(-71.6052)
   await has('Cambio observado después de una interrupción')

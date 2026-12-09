@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { useEffect, useRef, useState } from 'react'
 import { Map, LngLatBounds, setWorkerCount, setWorkerUrl, type LngLatBoundsLike, type GeoJSONSource } from 'maplibre-gl'
 import type { FeatureCollection, Position } from 'geojson'
@@ -18,6 +19,8 @@ export type TerrainMapProps = {
 }
 
 export default function TerrainMap({ features, target, fallback }: TerrainMapProps) {
+  const { t } = useLocale()
+  const title = t('terrain.terrainMap.relieveTerritorialDelPiloto')
   const [ready, setReady] = useState(false)
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<Map | null>(null)
@@ -98,6 +101,10 @@ export default function TerrainMap({ features, target, fallback }: TerrainMapPro
     map.current?.getSource<GeoJSONSource>('traces')?.setData(features)
   }, [features])
 
+  useEffect(() => {
+    if (ready) map.current?.getCanvas().setAttribute('aria-label', title)
+  }, [ready, title])
+
   function center(selection = target) {
     const positions = selection?.filter(([lng, lat]) => pilot.contains([lng, lat]))
     if (!positions?.length) {
@@ -113,19 +120,19 @@ export default function TerrainMap({ features, target, fallback }: TerrainMapPro
 
   const outside = target?.some(([lng, lat]) => !pilot.contains([lng, lat]))
   return <>
-    <div className="herd-map" role="group" aria-label="Relieve territorial del piloto" aria-busy={!ready}>
+    <div className="herd-map" role="group" aria-label={title} aria-busy={!ready}>
       <div className="terrain-canvas" ref={container} />
     </div>
-    {outside && <p>Parte de la selección queda fuera del relieve del piloto. Consulta el trazo completo en 2D.</p>}
-    <div className="terrain-controls" role="group" aria-label="Controles del relieve">
-      <button type="button" className="button" onClick={() => map.current?.zoomIn({ duration: 0 })}>Acercar</button>
-      <button type="button" className="button" onClick={() => map.current?.zoomOut({ duration: 0 })}>Alejar</button>
-      <button type="button" className="button" onClick={() => map.current?.jumpTo({ bearing: map.current.getBearing() + 30 })}>Girar</button>
-      <button type="button" className="button" onClick={() => map.current?.jumpTo({ pitch: map.current.getPitch() ? 0 : 50 })}>Inclinar</button>
-      <button type="button" className="button" onClick={() => map.current?.jumpTo({ bearing: 0 })}>Norte</button>
-      <button type="button" className="button" onClick={() => center()}>Centrar relieve</button>
+    {outside && <p>{t('terrain.terrainMap.parteDeLaSeleccionQueda')}</p>}
+    <div className="terrain-controls" role="group" aria-label={t('terrain.terrainMap.controlesDelRelieve')}>
+      <button type="button" className="button" onClick={() => map.current?.zoomIn({ duration: 0 })}>{t('terrain.terrainMap.acercar')}</button>
+      <button type="button" className="button" onClick={() => map.current?.zoomOut({ duration: 0 })}>{t('terrain.terrainMap.alejar')}</button>
+      <button type="button" className="button" onClick={() => map.current?.jumpTo({ bearing: map.current.getBearing() + 30 })}>{t('terrain.terrainMap.girar')}</button>
+      <button type="button" className="button" onClick={() => map.current?.jumpTo({ pitch: map.current.getPitch() ? 0 : 50 })}>{t('terrain.terrainMap.inclinar')}</button>
+      <button type="button" className="button" onClick={() => map.current?.jumpTo({ bearing: 0 })}>{t('terrain.terrainMap.norte')}</button>
+      <button type="button" className="button" onClick={() => center()}>{t('terrain.terrainMap.centrarRelieve')}</button>
     </div>
-    <p>Altura 1× · Copernicus DEM GLO-30 (EGM2008)</p>
+    <p>{t('terrain.terrainMap.altura1CopernicusDemGlo')}</p>
     <p lang="en">Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
     <p>Las organizaciones a cargo del programa Copernicus por ley o delegación no asumen responsabilidad por el uso de Copernicus WorldDEM-30.</p>
   </>

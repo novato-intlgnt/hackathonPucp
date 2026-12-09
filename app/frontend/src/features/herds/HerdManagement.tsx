@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { limaFormatter } from '../../i18n/runtime'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -17,6 +18,7 @@ const labels = { name: 'Editar nombre', count: 'Registrar conteo', observation: 
 type ReviewRecord = { kind: 'count' | 'observation'; body: { observed_at: string; head_count?: number; text?: string } }
 
 export function HerdManagement({ herd, refresh, reviewRecord }: { herd: Herd; refresh: () => Promise<Herd | undefined>; reviewRecord?: ReviewRecord }) {
+  const { t } = useLocale()
   const reviewDraft = herd.archived_at ? undefined : reviewRecord
   const [action, setAction] = useState<Action | undefined>(reviewDraft?.kind)
   const [value, setValue] = useState(String(reviewDraft?.body.head_count ?? reviewDraft?.body.text ?? ''))
@@ -89,41 +91,42 @@ export function HerdManagement({ herd, refresh, reviewRecord }: { herd: Herd; re
       <button key={key} className="button" onClick={() => start(key)}>{labels[key]}</button>)}</div>}
     {action && <form className="herd-form" onSubmit={submit}>
       <h3>{labels[action]}</h3>
-      {action === 'archive' ? <p>El rebaño quedará archivado. Su detalle, historial y vínculos existentes seguirán disponibles.</p>
-        : <label>{action === 'name' ? 'Nombre del rebaño' : action === 'count' ? 'Total de animales observados' : 'Observación'}
+      {action === 'archive' ? <p>{t('herds.herdManagement.elRebanoQuedaraArchivadoSu')}</p>
+        : <label>{action === 'name' ? t('herds.herdManagement.nombreDelRebano') : action === 'count' ? t('herds.herdManagement.totalDeAnimalesObservados') : t('herds.herdManagement.observacion')}
           {action === 'observation' ? <textarea required value={value} readOnly={save.locked} onChange={(e) => setValue(e.target.value)} />
             : <input required value={value} readOnly={save.locked} inputMode={action === 'count' ? 'numeric' : undefined}
               aria-describedby={error ? 'herd-manage-error' : undefined} onChange={(e) => setValue(e.target.value)} />}
         </label>}
-      {(action === 'count' || action === 'observation') && <label>Fecha y hora observadas (Lima)
-        <input required type="datetime-local" value={observed} readOnly={save.locked} onChange={(e) => setObserved(e.target.value)} />
+      {(action === 'count' || action === 'observation') && <label>{t('herds.herdManagement.fechaYHoraObservadasLima')}{' '}<input required type="datetime-local" value={observed} readOnly={save.locked} onChange={(e) => setObserved(e.target.value)} />
       </label>}
       {error && <p role="alert" id="herd-manage-error">{error}</p>}
-      {save.error && <p role="alert">{domainFailure(save.error)} <Link to="/ajustes#trabajo-pendiente">Trabajo pendiente</Link></p>}
-      {herd.archived_at && <p role="status">Este rebaño ya está archivado.</p>}
+      {save.error && <p role="alert">{domainFailure(save.error, t)} <Link to="/ajustes#trabajo-pendiente">{t('herds.herdManagement.trabajoPendiente')}</Link></p>}
+      {herd.archived_at && <p role="status">{t('herds.herdManagement.esteRebanoYaEstaArchivado')}</p>}
       <div className="herd-form-actions">
         <button type="button" className="button" disabled={save.isPending || reviewing}
-          onClick={() => { save.review(); setAction(undefined) }}>Cancelar</button>
-        {save.rejected && <button type="button" className="button" disabled={reviewing} onClick={() => void review()}>Consultar registro y revisar borrador</button>}
+          onClick={() => { save.review(); setAction(undefined) }}>{t('herds.herdManagement.cancelar')}</button>
+        {save.rejected && <button type="button" className="button" disabled={reviewing} onClick={() => void review()}>{t('herds.herdManagement.consultarRegistroYRevisarBorrador')}</button>}
         {!save.rejected && <button className="button herd-primary" disabled={(!!herd.archived_at && !save.locked) || save.isPending || reviewing}>
-          {save.isPending ? 'Guardando…' : save.isError ? 'Repetir solicitud' : action === 'archive' ? 'Confirmar archivo' : 'Guardar'}
+          {save.isPending ? t('herds.herdManagement.guardando') : save.isError ? t('herds.herdManagement.repetirSolicitud') : action === 'archive' ? t('herds.herdManagement.confirmarArchivo') : t('herds.herdManagement.guardar')}
         </button>}
       </div>
     </form>}
     <section className="herd-history" aria-labelledby="herd-history">
-      <h3 id="herd-history">Historial de manejo</h3>
-      {history.isPending && <p role="status">Cargando historial…</p>}
-      {history.isError && <><p role="alert">{domainFailure(history.error)}</p><button className="button" onClick={() => void history.refetch()}>Volver a intentar</button></>}
-      {history.data?.records.length === 0 && <p>Aún no hay registros de manejo.</p>}
+      <h3 id="herd-history">{t('herds.herdManagement.historialDeManejo')}</h3>
+      {history.isPending && <p role="status">{t('herds.herdManagement.cargandoHistorial')}</p>}
+      {history.isError && <><p role="alert">{domainFailure(history.error, t)}</p><button className="button" onClick={() => void history.refetch()}>{t('herds.herdManagement.volverAIntentar')}</button></>}
+      {history.data?.records.length === 0 && <p>{t('herds.herdManagement.aunNoHayRegistrosDe')}</p>}
       <ul className="herd-list">{history.data?.records.map((item) => <li key={item.id}>
-        <strong>{item.kind === 'count' ? `Conteo · ${item.head_count.toLocaleString('es-PE')} animales` : 'Observación'}</strong>
+        <strong>{item.kind === 'count'
+          ? t(item.head_count === 1 ? 'herds.countOne' : 'herds.countOther', { count: item.head_count.toLocaleString('es-PE') })
+          : t('herds.herdManagement.observacion')}</strong>
         {item.kind === 'observation' && <p>{item.text}</p>}
-        <p>Observado el <time dateTime={item.observed_at}>{dateFormat.format(new Date(item.observed_at))}</time></p>
-        <p>Registrado el <time dateTime={item.created_at}>{dateFormat.format(new Date(item.created_at))}</time></p>
+        <p>{t('herds.herdManagement.observadoEl')}{' '}<time dateTime={item.observed_at}>{dateFormat.format(new Date(item.observed_at))}</time></p>
+        <p>{t('herds.herdManagement.registradoEl')}{' '}<time dateTime={item.created_at}>{dateFormat.format(new Date(item.created_at))}</time></p>
       </li>)}</ul>
       <div className="herd-form-actions">
-        {cursor && <button className="button" onClick={() => setCursor(null)}>Primera página</button>}
-        {history.data?.next_cursor && <button className="button" onClick={() => setCursor(history.data?.next_cursor ?? null)}>Siguiente</button>}
+        {cursor && <button className="button" onClick={() => setCursor(null)}>{t('herds.herdManagement.primeraPagina')}</button>}
+        {history.data?.next_cursor && <button className="button" onClick={() => setCursor(history.data?.next_cursor ?? null)}>{t('herds.herdManagement.siguiente')}</button>}
       </div>
     </section>
   </>

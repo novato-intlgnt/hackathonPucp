@@ -3,7 +3,7 @@ import { preference } from '../i18n/runtime'
 import { PendingWork } from './PendingWork'
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
-import { CalendarDays, House, Map, Mountain, Settings, Sprout, Wifi, WifiOff } from 'lucide-react'
+import { CalendarDays, Globe, House, Map, Mountain, Settings, Sprout, Wifi, WifiOff } from 'lucide-react'
 import { mocksEnabled } from '../api/http'
 import { WeatherHome } from '../features/weather/WeatherHome'
 import { scenarios } from '../features/weather/fixtures-config'
@@ -68,6 +68,10 @@ function AppShell() {
         <span>Pastoreo<span className="brand-accent"> Andino</span></span>
       </Link>
       <div className="mobile-connection"><ConnectivityIndicator /></div>
+      <details className="language-disclosure">
+        <summary className="button" aria-label={t('settings.language')}><Globe size={19} aria-hidden="true" /></summary>
+        <div className="language-panel surface"><LanguageChoice id="quick-language" /></div>
+      </details>
     </header>
     <nav className="navigation" aria-label={t('accessibility.navigation')}>
       {destinations.map(({ to, text, icon: Icon }) => (
@@ -94,8 +98,22 @@ function SectionPage({ title, description }: { title: string; description: strin
   </>
 }
 
-function Preferences() {
+function LanguageChoice({ id }: { id: string }) {
   const { t, locale, setLocale } = useLocale()
+  return <>
+    <label htmlFor={id}>{t('settings.language')}</label>
+    <select id={id} className="block mt-2 max-w-full min-h-11 text-base" value={locale}
+      onChange={event => setLocale(preference(event.target.value, mocksEnabled))} aria-describedby={id + '-status'}>
+      <option value="es-PE">{t('settings.spanish')}</option>
+      <option value="quz-PE">{t('settings.collao')}</option>
+      {mocksEnabled && <option value="es-XA">{t('settings.pseudo')}</option>}
+    </select>
+    <p id={id + '-status'} role="status">{locale === 'quz-PE' && t('settings.collaoFallback')}</p>
+  </>
+}
+
+function Preferences() {
+  const { t } = useLocale()
   const [offlineState, setOfflineState] = useState<'offline.unprepared' | 'offline.update' | 'offline.ready' | 'offline.error'>()
   async function checkOffline() {
     try {
@@ -114,22 +132,13 @@ function Preferences() {
   }
   return <>
     <h1>{t('navigation.settings')}</h1>
-    <section className="surface mt-6 p-6">
-      <label htmlFor="interface-language">{t('settings.language')}</label>
-      <select id="interface-language" className="block mt-2 max-w-full min-h-11 text-base" value={locale}
-        onChange={event => setLocale(preference(event.target.value))} aria-describedby="language-status">
-        <option value="es-PE">{t('settings.spanish')}</option>
-        <option value="quz-PE">{t('settings.collao')}</option>
-        {mocksEnabled && <option value="es-XA">{t('settings.pseudo')}</option>}
-      </select>
-      <p id="language-status" role="status">{locale === 'quz-PE' && t('settings.collaoFallback')}</p>
-    </section>
+    <section className="surface mt-6 p-6"><LanguageChoice id="interface-language" /></section>
     <section className="surface mt-6 p-6">
       <h2>{t('settings.data')}</h2>
       <p>{mocksEnabled ? t('settings.demoData') : t('settings.realData')}</p>
       {mocksEnabled && <ul className="scenario-links">
         {Object.entries(scenarios).map(([key, text]) => (
-          <li key={key}><Link className="button" to={`/?escenario=${key}`}>{text}</Link> <Link className="button" to={`/mapa?escenario=${key}`}>{t('navigation.map')}<span className="sr-only"> · {text}</span></Link></li>
+          <li key={key}><Link className="button" to={`/?escenario=${key}`}>{t(text)}</Link> <Link className="button" to={`/mapa?escenario=${key}`}>{t('navigation.map')}<span className="sr-only"> · {t(text)}</span></Link></li>
         ))}
       </ul>}
     </section>

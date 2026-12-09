@@ -1,4 +1,5 @@
-import { limaFormatter } from '../../i18n/runtime'
+import { useLocale } from '../../i18n/LocaleProvider'
+import { limaFormatter, type Message } from '../../i18n/runtime'
 import { Link } from 'react-router'
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
 import { checkFence, loadFence, prepare, removeFence, snapshot, startFence, stopFence, subscribe, verifySavedFence } from './controller'
@@ -8,37 +9,43 @@ import type { Polygon } from '../herds/geometry'
 const TerritoryMap = lazy(() => import('../herds/TerritoryMap'))
 const date = limaFormatter({ dateStyle: 'short', timeStyle: 'medium',})
 const messages = {
-  waiting: 'Esperando la ubicación del dispositivo.',
-  inside: 'El dispositivo está dentro de la pastura.',
-  outside: 'El dispositivo está fuera de la pastura.',
-  indeterminate: 'La ubicación es indeterminada respecto al límite.',
-  entryPending: 'Posible entrada. Esperando más posiciones.',
-  exitPending: 'Posible salida. Esperando más posiciones.',
-  signal: 'La señal GPS es insuficiente.',
-  interrupted: 'Supervisión interrumpida. Esperando una nueva referencia.',
-}
-const eventText: Record<Fence['events'][number]['type'], string> = {
-  started: 'Supervisión iniciada', stopped: 'Supervisión detenida', interrupted: 'Supervisión interrumpida',
-  revision: 'Revisión territorial incompatible', entry: 'Entrada del dispositivo confirmada',
-  exit: 'Salida del dispositivo confirmada', gap: 'Salto o intervalo sin posiciones utilizables',
-  signal: 'Señal GPS insuficiente', recovered: 'Referencia territorial recuperada',
-  changed: 'Cambio observado después de una interrupción',
-}
-const side = { inside: 'Dentro', outside: 'Fuera' }
+  waiting: 'geofence.status.waiting',
+  inside: 'geofence.status.inside',
+  outside: 'geofence.status.outside',
+  indeterminate: 'geofence.status.indeterminate',
+  entryPending: 'geofence.status.entryPending',
+  exitPending: 'geofence.status.exitPending',
+  signal: 'geofence.status.signal',
+  interrupted: 'geofence.status.interrupted',
+} as const
+const savedStatus = {
+  inactive: 'geofence.saved.inactive', interrupted: 'geofence.saved.interrupted',
+  revision: 'geofence.saved.revision', running: 'geofence.saved.running',
+} as const satisfies Record<Fence['status'], Message>
+const eventText = {
+  started: 'geofence.event.started', stopped: 'geofence.event.stopped', interrupted: 'geofence.event.interrupted',
+  revision: 'geofence.event.revision', entry: 'geofence.event.entry',
+  exit: 'geofence.event.exit', gap: 'geofence.event.gap',
+  signal: 'geofence.event.signal', recovered: 'geofence.event.recovered',
+  changed: 'geofence.event.changed',
+} as const satisfies Record<Fence['events'][number]['type'], Message>
+const side = { inside: 'geofence.side.inside', outside: 'geofence.side.outside' } as const
 
 export function GeofenceNotice() {
+  const { t } = useLocale()
   const { owner, state, fence } = useSyncExternalStore(subscribe, snapshot)
   if (!owner) return null
   const last = fence?.events.at(-1)
   return <p role="status" className="herd-notice">
-    {last?.type === 'entry' || last?.type === 'exit' ? eventText[last.type] + ' · ' : ''}
-    {messages[state.status]}{' '}
-    <Link to="/rebano/pasturas">Ver supervisión</Link>
+    {last?.type === 'entry' || last?.type === 'exit' ? t(eventText[last.type]) + ' · ' : ''}
+    {t(messages[state.status])}{' '}
+    <Link to="/rebano/pasturas">{t('geofence.geofence.verSupervision')}</Link>
   </p>
 }
 
 type Selection = Omit<Pasture, 'geometry'> & { geometry: { type: string } | Polygon; archived_at: string | null }
 export function Geofence({ pasture }: { pasture?: Selection }) {
+  const { t } = useLocale()
   const { fence, eventPoint, busy, owner, notice, state } = useSyncExternalStore(subscribe, snapshot)
   const [consent, setConsent] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -65,69 +72,65 @@ export function Geofence({ pasture }: { pasture?: Selection }) {
 
   return <section className="herd-panel geofence-panel" aria-labelledby="geofence-heading">
     <header className="herd-panel-header"><div>
-      <h2 id="geofence-heading">Supervisión de pastura</h2>
-      <p>Supervisa este dispositivo con la aplicación visible. Puedes usar el límite guardado sin conexión.</p>
+      <h2 id="geofence-heading">{t('geofence.geofence.supervisionDePastura')}</h2>
+      <p>{t('geofence.geofence.supervisaEsteDispositivoConLa')}</p>
     </div></header>
-    {notice && <p role="alert" className="herd-notice">{notice}</p>}
+    {notice && <p role="alert" className="herd-notice">{t(notice)}</p>}
     {!fence ? <div className="herd-form-actions">
       {pasture?.geometry.type === 'Polygon' && !pasture.archived_at
         ? <button className="button" disabled={busy} onClick={() => void prepare({
           id: pasture.id, name: pasture.name, version: pasture.version, geometry: pasture.geometry as Polygon,
-        })}>Preparar copia offline de {pasture.name}</button>
-        : <p>Selecciona una pastura activa del listado para preparar su límite.</p>}
+        })}>{t('geofence.prepare', { name: pasture.name })}</button>
+        : <p>{t('geofence.geofence.seleccionaUnaPasturaActivaDel')}</p>}
     </div> : <>
       <h3>{fence.pasture.name}</h3>
-      <p>Copia local de la revisión {fence.pasture.version} · {date.format(fence.createdAt)}</p>
+      <p>{t('geofence.copy', { revision: fence.pasture.version, date: date.format(fence.createdAt) })}</p>
       <div className="herd-notice" role="status">
-        {owner ? messages[state.status] : {
-          inactive: 'Supervisión inactiva.',
-          interrupted: 'Supervisión interrumpida. Puedes reanudar con una nueva referencia.',
-          revision: 'La revisión guardada ya no coincide con el registro. Revisa la pastura y prepara una copia nueva.',
-          running: 'Supervisión abierta en otra pestaña.',
-        }[fence.status]}
+        {t(owner ? messages[state.status] : savedStatus[fence.status])}
         {latest && (latest.type === 'entry' || latest.type === 'exit' || latest.type === 'changed')
-          && <p>{eventText[latest.type]} · {date.format(latest.at)}</p>}
+          && <p>{t(eventText[latest.type])} · {date.format(latest.at)}</p>}
       </div>
-      {fence.confirmed && <p>Último estado territorial confirmado: {side[fence.confirmed]}.</p>}
-      {location && <p>Última lectura admitida · precisión {Math.round(location.accuracy)} m · {date.format(location.acquiredAt)}</p>}
-      {owner ? <button className="button" onClick={stopFence}>Detener supervisión</button> : <>
+      {fence.confirmed && <p>{t('geofence.confirmedSide', { side: t(side[fence.confirmed]) })}</p>}
+      {location && <p>{t('geofence.latestPosition', { accuracy: Math.round(location.accuracy), unit: 'm', date: date.format(location.acquiredAt) })}</p>}
+      {owner ? <button className="button" onClick={stopFence}>{t('geofence.geofence.detenerSupervision')}</button> : <>
         {(fence.status === 'inactive' || fence.status === 'interrupted') && <>
           <label className="geofence-consent"><input type="checkbox" checked={consent}
             onChange={event => setConsent(event.target.checked)} />
-            <span>Acepto usar el GPS en primer plano. Los avisos guardan hora y precisión de las lecturas que los respaldan. Guardar un recorrido es una acción aparte.</span>
+            <span>{t('geofence.geofence.aceptoUsarElGpsEn')}</span>
           </label>
           <button className="button herd-primary" disabled={busy || !consent} onClick={() => void startFence()}>
-            {fence.status === 'interrupted' ? 'Reanudar supervisión' : 'Iniciar supervisión'}
+            {fence.status === 'interrupted' ? t('geofence.geofence.reanudarSupervision') : t('geofence.geofence.iniciarSupervision')}
           </button>
         </>}
         {fence.status !== 'running' && <div className="herd-form-actions">
           {deleting ? <>
-            <p>Se eliminarán la copia y su historial territorial de este navegador. Los recorridos se gestionan en su propia sección.</p>
-            <button className="button" onClick={() => setDeleting(false)}>Cancelar</button>
-            <button className="button" disabled={busy} onClick={() => { void removeFence().then(() => setDeleting(false)) }}>Confirmar eliminación local</button>
-          </> : <button className="button" disabled={busy} onClick={() => setDeleting(true)}>Eliminar copia e historial</button>}
+            <p>{t('geofence.geofence.seEliminaranLaCopiaY')}</p>
+            <button className="button" onClick={() => setDeleting(false)}>{t('geofence.geofence.cancelar')}</button>
+            <button className="button" disabled={busy} onClick={() => { void removeFence().then(() => setDeleting(false)) }}>{t('geofence.geofence.confirmarEliminacionLocal')}</button>
+          </> : <button className="button" disabled={busy} onClick={() => setDeleting(true)}>{t('geofence.geofence.eliminarCopiaEHistorial')}</button>}
         </div>}
       </>}
       <details className="herd-editor" onToggle={event => setMap(event.currentTarget.open)}>
-        <summary>Ver límite y ubicación en el mapa</summary>
-        {map && <Suspense fallback={<p role="status">Cargando mapa…</p>}>
+        <summary>{t('geofence.geofence.verLimiteYUbicacionEn')}</summary>
+        {map && <Suspense fallback={<p role="status">{t('geofence.geofence.cargandoMapa')}</p>}>
           <TerritoryMap geometry={fence.pasture.geometry} location={location} eventPoint={eventPoint} />
-          {eventPoint && <p>El marcador ocre ubica la lectura del último cambio registrado en esta supervisión.</p>}
+          {eventPoint && <p>{t('geofence.geofence.elMarcadorOcreUbicaLa')}</p>}
         </Suspense>}
       </details>
       <details className="herd-editor">
-        <summary>Historial local ({fence.events.length})</summary>
-        {!events?.length && <p>Aún no hay eventos de supervisión.</p>}
+        <summary>{t('geofence.history', { count: fence.events.length })}</summary>
+        {!events?.length && <p>{t('geofence.geofence.aunNoHayEventosDe')}</p>}
         <ol className="herd-list">{events?.map(event => <li key={event.id}>
-          <strong>{eventText[event.type]}</strong>
+          <strong>{t(eventText[event.type])}</strong>
           <p><time dateTime={new Date(event.at).toISOString()}>{date.format(event.at)}</time>
-            {event.after && ' · ' + side[event.after]}</p>
-          {event.evidence?.length && <p>{event.evidence.length === 3 ? 'Tres lecturas consecutivas durante al menos 10 segundos.' : 'Nueva referencia.'}
-            {' '}Última lectura {date.format(event.evidence.at(-1)!.acquiredAt)}.
-            {' '}Precisión de {Math.min(...event.evidence.map(item => item.accuracy))} a {Math.max(...event.evidence.map(item => item.accuracy))} m.</p>}
+            {event.after && ' · ' + t(side[event.after])}</p>
+          {event.evidence?.length && <p>{event.evidence.length === 3 ? t('geofence.geofence.tresLecturasConsecutivasDuranteAl') : t('geofence.geofence.nuevaReferencia')}
+            {' '}{t('geofence.latestEvidence', { date: date.format(event.evidence.at(-1)!.acquiredAt) })}
+            {' '}{t('geofence.accuracyRange', { min: Math.min(...event.evidence.map(item => item.accuracy)),
+              max: Math.max(...event.evidence.map(item => item.accuracy)), unit: 'm' })}</p>}
         </li>)}</ol>
         {fence.events.length > 8 && <button className="button" onClick={() => setExpanded(!expanded)}>
-          {expanded ? 'Ver ocho eventos recientes' : 'Ver todos los eventos conservados'}
+          {expanded ? t('geofence.geofence.verOchoEventosRecientes') : t('geofence.geofence.verTodosLosEventosConservados')}
         </button>}
       </details>
     </>}

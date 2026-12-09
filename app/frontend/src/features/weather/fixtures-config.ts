@@ -7,15 +7,15 @@ export const replayWindow: TimeRange = {
 }
 
 export const scenarios = {
-  demo: 'Demostración sintética',
-  historical: 'Replay histórico simulado',
-  'no-coverage': 'Sin cobertura',
-  'insufficient-context': 'Contexto temporal insuficiente',
-  'server-error': 'Error de servidor',
-  'interrupted': 'Conexión interrumpida',
-  partial: 'Cobertura parcial y celdas nulas',
-  pending: 'Pronóstico en preparación',
-  stale: 'Pronóstico desactualizado',
+  demo: 'scenario.demo',
+  historical: 'scenario.historical',
+  'no-coverage': 'weather.noCoverage',
+  'insufficient-context': 'weather.insufficientContext',
+  'server-error': 'scenario.serverError',
+  'interrupted': 'weather.interrupted',
+  partial: 'scenario.partial',
+  pending: 'weather.pending',
+  stale: 'weather.stale',
 } as const
 
 export type Scenario = keyof typeof scenarios

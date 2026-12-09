@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 import { peruvianNumber } from '../../i18n/runtime'
 import { useState } from 'react'
 import { limaDate } from '../weather/presentation'
@@ -26,21 +27,21 @@ function Indicators({ values }: { values: Metrics }) {
 }
 
 function Territory({ title, result, snapshot }: { title: string; result: TerritoryResult; snapshot: Evaluation['snapshot'] }) {
+  const { t } = useLocale()
   const [details, setDetails] = useState(false)
   return <section className="plan-territory">
     <h4>{title} · {states[result.status]}</h4>
-    <p>{result.footprint_covers_geometry ? 'La huella cubre toda la geometría.' : 'La geometría no está totalmente cubierta por la huella.'}
-      {' '}{result.cell_count} celdas intersectadas. {result.valid_pairs} de {result.expected_pairs} pares celda–instante válidos.
-      {' '}{result.valid_hours} instantes con muestras.</p>
-    {result.missing_hours.length > 0 && <p>Instantes ausentes · {result.missing_hours.map((hour) => limaDate(hour, true)).join(' · ')}</p>}
-    {result.metrics ? <Indicators values={result.metrics} /> : <p>Sin muestras para los indicadores.</p>}
-    {result.mean_wind_vector && <p>Vector medio del viento · {number(result.mean_wind_vector.speed_m_s)} m/s, dirección de origen {result.mean_wind_vector.direction_from_deg === null
-      ? 'indefinida' : number(result.mean_wind_vector.direction_from_deg) + '°'}.</p>}
+    <p>{result.footprint_covers_geometry ? t('planning.results.laHuellaCubreTodaLa') : t('planning.results.laGeometriaNoEstaTotalmente')}
+      {' '}{result.cell_count}{' '}{t('planning.results.celdasIntersectadas')}{' '}{result.valid_pairs}{' '}{t('planning.results.de')}{' '}{result.expected_pairs}{' '}{t('planning.results.paresCeldaInstanteValidos')}{' '}{' '}{result.valid_hours}{' '}{t('planning.results.instantesConMuestras')}</p>
+    {result.missing_hours.length > 0 && <p>{t('planning.results.instantesAusentes')}{' '}{result.missing_hours.map((hour) => limaDate(hour, true)).join(' · ')}</p>}
+    {result.metrics ? <Indicators values={result.metrics} /> : <p>{t('planning.results.sinMuestrasParaLosIndicadores')}</p>}
+    {result.mean_wind_vector && <p>{t('planning.results.vectorMedioDelViento')}{' '}{number(result.mean_wind_vector.speed_m_s)}{' '}{t('planning.results.mSDireccionDeOrigen')}{' '}{result.mean_wind_vector.direction_from_deg === null
+      ? t('planning.results.indefinida') : number(result.mean_wind_vector.direction_from_deg) + '°'}.</p>}
     <details onToggle={(event) => setDetails(event.currentTarget.open)}>
-      <summary>Resultados por instante</summary>
+      <summary>{t('planning.results.resultadosPorInstante')}</summary>
       {details && <ol className="plan-hours">{result.by_hour.map((hour) => <li key={hour.valid_at}>
-        <strong>{limaDate(hour.valid_at, true)} · {hour.valid_cells} celdas válidas</strong>
-        {hour.metrics ? <Indicators values={hour.metrics} /> : <p>Sin muestras válidas</p>}
+        <strong>{limaDate(hour.valid_at, true)} · {hour.valid_cells}{' '}{t('planning.results.celdasValidas')}</strong>
+        {hour.metrics ? <Indicators values={hour.metrics} /> : <p>{t('planning.results.sinMuestrasValidas')}</p>}
       </li>)}</ol>}
     </details>
     {result.cell_count > 0 && <Coverage snapshot={snapshot} cells={result.cells} hour={result.materialized_hours[0]} />}
@@ -50,53 +51,54 @@ function Territory({ title, result, snapshot }: { title: string; result: Territo
 export function Results({ evaluation, selected, choose }: {
   evaluation: Evaluation; selected?: string; choose?: (id: string) => void
 }) {
+  const { t } = useLocale()
   const { results, comparison, snapshot, request } = evaluation
   const label = (id: string) => 'Alternativa ' + (results.findIndex((result) => result.id === id) + 1)
   return <>
-    <p>Datos históricos · {snapshot.model} · {snapshot.source}</p>
-    <p>Medias aritméticas de las muestras consideradas, sin ponderación por área o longitud. Resolución nominal de {snapshot.grid.resolution_km} km.</p>
+    <p>{t('planning.results.datosHistoricos')}{' '}{snapshot.model} · {snapshot.source}</p>
+    <p>{t('planning.results.mediasAritmeticasDeLasMuestras')}{' '}{snapshot.grid.resolution_km}{' '}{t('planning.results.km')}</p>
     {results.map((result, index) => {
       const option = request.alternatives[index]
       return <article className="plan-result" key={result.id}>
         <h3>{label(result.id)} · {states[result.status]}</h3>
-        <p>{limaDate(option.from, true)} a {limaDate(option.to, true)} · {result.ticks.length} instantes</p>
-        <Territory title="Pastura" result={result.territories.zone} snapshot={snapshot} />
-        {result.territories.route && <Territory title="Recorrido declarado" result={result.territories.route} snapshot={snapshot} />}
-        <details><summary>Reglas y límites declarados</summary><ul>{result.rules.map((rule, i) => <li key={i}>
+        <p>{limaDate(option.from, true)}{' '}{t('planning.results.a')}{' '}{limaDate(option.to, true)} · {result.ticks.length}{' '}{t('planning.results.instantes')}</p>
+        <Territory title={t('planning.results.pastura')} result={result.territories.zone} snapshot={snapshot} />
+        {result.territories.route && <Territory title={t('planning.results.recorridoDeclarado')} result={result.territories.route} snapshot={snapshot} />}
+        <details><summary>{t('planning.results.reglasYLimitesDeclarados')}</summary><ul>{result.rules.map((rule, i) => <li key={i}>
           {rule.id === 'declared_limit'
             ? criterionLabel(rule.input) + ' · ' + operator[rule.input.operator] + ' ' + number(rule.input.limit) + ' ' + metrics[rule.input.metric].unit
               + ' ? valor observado ' + number(rule.value)
-            : rule.id === 'references_current' ? 'Referencias activas y vigentes' : 'Soporte meteorológico completo'}
+            : rule.id === 'references_current' ? t('planning.results.referenciasActivasYVigentes') : t('planning.results.soporteMeteorologicoCompleto')}
           {' · '}{outcomes[rule.outcome]}
         </li>)}</ul></details>
         {choose && <label className="plan-radio"><input type="radio" name="plan-choice" checked={selected === result.id}
-          onChange={() => choose(result.id)} /> Elegir {label(result.id).toLowerCase()} para guardar</label>}
+          onChange={() => choose(result.id)} />{' '}{t('planning.results.elegir')}{' '}{label(result.id).toLowerCase()}{' '}{t('planning.results.paraGuardar')}</label>}
       </article>
     })}
-    <section className="plan-result" aria-label="Comparación">
-      <h3>Comparación</h3>
-      <p>{comparison.status === 'incomparable' ? 'Las alternativas elegibles difieren en rebaño, duración o tipos de territorio. Compara los indicadores por separado.'
-        : comparison.status === 'pareto' ? 'El resultado compara los valores según tus preferencias declaradas.'
-          : 'Comparación descriptiva de las condiciones observadas.'}</p>
-      {comparison.selected && <p>Según tus preferencias, el cálculo identifica {label(comparison.selected).toLowerCase()}. Tú eliges qué guardar.</p>}
-      {comparison.frontier.length > 0 && <p>Alternativas no superadas en conjunto · {comparison.frontier.map(label).join(', ')}</p>}
-      {comparison.frontier.length > 1 && <p>Las preferencias dejan varias opciones por empate o compensaciones entre indicadores.</p>}
-      {comparison.dominates.length > 0 && <details><summary>Relaciones entre alternativas</summary><ul>
-        {comparison.dominates.map(([a, b]) => <li key={a + b}>{label(a)} supera a {label(b).toLowerCase()} según los criterios declarados.</li>)}
+    <section className="plan-result" aria-label={t('planning.results.comparacion')}>
+      <h3>{t('planning.results.comparacion')}</h3>
+      <p>{comparison.status === 'incomparable' ? t('planning.results.lasAlternativasElegiblesDifierenEn')
+        : comparison.status === 'pareto' ? t('planning.results.elResultadoComparaLosValores')
+          : t('planning.results.comparacionDescriptivaDeLasCondiciones')}</p>
+      {comparison.selected && <p>{t('planning.results.segunTusPreferenciasElCalculo')}{' '}{label(comparison.selected).toLowerCase()}{t('planning.results.tuEligesQueGuardar')}</p>}
+      {comparison.frontier.length > 0 && <p>{t('planning.results.alternativasNoSuperadasEnConjunto')}{' '}{comparison.frontier.map(label).join(', ')}</p>}
+      {comparison.frontier.length > 1 && <p>{t('planning.results.lasPreferenciasDejanVariasOpciones')}</p>}
+      {comparison.dominates.length > 0 && <details><summary>{t('planning.results.relacionesEntreAlternativas')}</summary><ul>
+        {comparison.dominates.map(([a, b]) => <li key={a + b}>{label(a)}{' '}{t('planning.results.superaA')}{' '}{label(b).toLowerCase()}{' '}{t('planning.results.segunLosCriteriosDeclarados')}</li>)}
       </ul></details>}
-      {Object.keys(comparison.excluded).length > 0 && <p>Fuera de la selección matemática por cobertura, datos o límites · {Object.keys(comparison.excluded).map(label).join(', ')}</p>}
+      {Object.keys(comparison.excluded).length > 0 && <p>{t('planning.results.fueraDeLaSeleccionMatematica')}{' '}{Object.keys(comparison.excluded).map(label).join(', ')}</p>}
       {comparison.criteria.map((item, index) => <section key={index}>
         <h4>{criterionLabel(item)} ({metrics[item.metric].unit})</h4>
         <p>{direction[item.direction]}</p>
         <dl>{results.map(({ id }) => <div key={id}><dt>{label(id)}</dt><dd>{number(comparison.values[id]?.[index])}</dd></div>)}</dl>
       </section>)}
     </section>
-    <details className="plan-disclosure"><summary>Procedencia y referencias de esta evaluación</summary>
-      <dl><dt>Huella del artefacto</dt><dd>{snapshot.forecast_id}</dd><dt>Procedencia GFS</dt><dd>{snapshot.snapshot_id}</dd>
-        <dt>Motor y reglas</dt><dd>{evaluation.algorithm} · {evaluation.rules_version}</dd></dl>
+    <details className="plan-disclosure"><summary>{t('planning.results.procedenciaYReferenciasDeEsta')}</summary>
+      <dl><dt>{t('planning.results.huellaDelArtefacto')}</dt><dd>{snapshot.forecast_id}</dd><dt>{t('planning.results.procedenciaGfs')}</dt><dd>{snapshot.snapshot_id}</dd>
+        <dt>{t('planning.results.motorYReglas')}</dt><dd>{evaluation.algorithm} · {evaluation.rules_version}</dd></dl>
       {request.alternatives.map((item) => <div key={item.id}><h4>{label(item.id)}</h4>
-        <ul><li>Rebaño {item.herd.id} · revisión {item.herd.version}</li><li>Pastura {item.zone.id} · revisión {item.zone.version}</li>
-          {item.route && <li>Recorrido {item.route.id} · revisión {item.route.version}</li>}</ul></div>)}
+        <ul><li>{t('planning.results.rebano')}{' '}{item.herd.id}{' '}{t('planning.results.revision')}{' '}{item.herd.version}</li><li>{t('planning.results.pastura')}{' '}{item.zone.id}{' '}{t('planning.results.revision')}{' '}{item.zone.version}</li>
+          {item.route && <li>{t('planning.results.recorrido')}{' '}{item.route.id}{' '}{t('planning.results.revision')}{' '}{item.route.version}</li>}</ul></div>)}
     </details>
   </>
 }

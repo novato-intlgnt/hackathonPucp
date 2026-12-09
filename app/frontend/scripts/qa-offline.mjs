@@ -13,17 +13,19 @@ const output = resolve(frontend, '../../.local-runs/f05-offline')
 const executable = process.env.F05_CHROME
 const sync = process.env.F05_SYNC === '1'
 const mobility = process.env.F05_GPS === '1'
+const pseudo = process.env.F055_DEMO_BUILD
 const kbps = Number(process.env.F05_KBPS ?? 0)
 if (!executable) throw new Error('Define F05_CHROME con la ruta de Chromium.')
 await mkdir(output, { recursive: true })
 const profile = await mkdtemp(join(output, 'profile-'))
 const terrain = process.env.F05_TERRAIN === '1'
 const geofence = process.env.F054_GEOFENCE === '1'
-const port = terrain ? String(18356 + [0, 128, 512, 2000].indexOf(kbps)) : '18351'
+const port = pseudo ? String(18450 + [0, 128, 512, 2000].indexOf(kbps))
+  : terrain ? String(18356 + [0, 128, 512, 2000].indexOf(kbps)) : '18351'
 const previewBase = 'http://127.0.0.1:' + port
 assert.equal(await fetch(previewBase, { signal: AbortSignal.timeout(1000) }).then(() => true, () => false), false, 'El puerto de QA debe estar libre')
-const fixture = kbps ? join(frontend, 'dist') : await mkdtemp(join(output, 'build-'))
-if (!kbps) await cp(join(frontend, 'dist'), fixture, { recursive: true })
+const fixture = pseudo ? resolve(pseudo) : kbps ? join(frontend, 'dist') : await mkdtemp(join(output, 'build-'))
+if (!kbps && !pseudo) await cp(join(frontend, 'dist'), fixture, { recursive: true })
 if (mobility && !kbps) await cp(join(frontend, 'scripts/fixtures/terrain-lab.html'), join(fixture, 'terrain-lab.html'))
 const preview = spawn(process.execPath, [join(frontend, 'node_modules/vite/bin/vite.js'), 'preview', '--port', port, '--strictPort', '--outDir', fixture], {
   cwd: frontend, stdio: 'inherit', windowsHide: true,
@@ -92,7 +94,7 @@ try {
   if (relay) await restartObservedDomain()
   await until(async () => {
     if (preview.exitCode !== null) throw new Error('Preview terminó')
-    return (await fetch(base + '/pastoreo-worker.js')).ok
+    return (await fetch(base + (pseudo ? '/' : '/pastoreo-worker.js'))).ok
   }, 'preview')
   let send = await connect()
   const run = async (expression, target = send) => {
@@ -107,6 +109,20 @@ try {
       button.click();
       return true;
     })()`), text)
+  }
+  async function keepStateChangingLanguage(probe) {
+    const before = await run(probe)
+    await run('document.querySelector(".language-disclosure").open = true')
+    for (const locale of ['quz-PE', 'es-PE']) {
+      await run(`(() => {
+        const select = document.querySelector('#quick-language')
+        select.value = '${locale}'
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })()`)
+      await until(() => run(`Boolean(document.querySelector("#quick-language-status").textContent) === ${locale === 'quz-PE'}`), locale)
+      assert.deepEqual(await run(probe), before, 'El cambio de idioma conserva el estado actual')
+    }
+    await run('document.querySelector(".language-disclosure").open = false')
   }
   const navigate = (path) => send('Page.navigate', { url: base + path })
   await send('Network.enable')
@@ -137,7 +153,72 @@ try {
     return send
   }
 
-  if (geofence) {
+  if (pseudo) {
+    await send('Performance.enable')
+    const metrics = async () => Object.fromEntries((await send('Performance.getMetrics')).metrics
+      .map(({ name, value }) => [name, value]))
+    const boot = performance.now()
+    await navigate('/ajustes')
+    await until(() => run('Boolean(document.querySelector("#interface-language option[value=es-XA]"))'), 'selector demo')
+    const startupMs = Math.round(performance.now() - boot)
+    const changes = []
+    for (const locale of ['es-XA', 'es-PE', 'es-XA', 'es-PE', 'es-XA']) {
+      const before = await metrics()
+      const start = performance.now()
+      await run(`(() => {
+        const select = document.querySelector('#interface-language')
+        select.focus()
+        select.value = ${JSON.stringify(locale)}
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })()`)
+      await until(() => run(`document.querySelector('h1').textContent.startsWith('［') === ${locale === 'es-XA'}`), locale)
+      assert.equal(await run('document.activeElement.id'), 'interface-language')
+      const elapsedMs = Math.round(performance.now() - start)
+      const after = await metrics()
+      changes.push({ locale, elapsedMs, layoutMs: Math.round((after.LayoutDuration - before.LayoutDuration) * 1000),
+        scriptMs: Math.round((after.ScriptDuration - before.ScriptDuration) * 1000), heapBytes: after.JSHeapUsedSize })
+    }
+    console.log(JSON.stringify({ profile, kbps, startupMs, changes }))
+    if (!kbps) {
+      const layouts = []
+      for (const route of ['/', '/mapa', '/planificador', '/rebano', '/rebano/pasturas', '/rebano/recorridos', '/ajustes']) {
+        await navigate(route)
+        await until(() => run("document.querySelector('h1')?.textContent.includes('［')"), route)
+        assert.equal(await run('document.documentElement.lang'), 'es-PE')
+        for (const [width, height] of [[390, 844], [844, 390], [768, 1024]]) {
+          await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true })
+          for (const scale of [100, 125, 200]) {
+            await run(`document.documentElement.style.fontSize = '${scale}%'`)
+            const overflow = await run('Math.max(0, document.documentElement.scrollWidth - innerWidth)')
+            if (overflow) layouts.push({ route, width, height, scale, overflow })
+          }
+        }
+        if (route === '/' || route === '/mapa') {
+          await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })
+          await saveShot(route === '/' ? 'f055-pseudo-home' : 'f055-pseudo-map')
+          if (route === '/') {
+            await run('document.querySelector(".language-disclosure").open = true')
+            assert.equal(await run('document.documentElement.scrollWidth <= innerWidth'), true)
+            await saveShot('f055-pseudo-language')
+          }
+        }
+      }
+      await navigate('/mapa')
+      await until(() => run('document.querySelector(".leaflet-control-zoom-in")?.title.startsWith("［")'), 'zoom localizado')
+      await run('void (window.f055Map = document.querySelector(".leaflet-container"))')
+      const { targetId } = await send('Target.createTarget', { url: base + '/ajustes', background: true })
+      const tab = await connect(targetId)
+      await until(() => run('document.querySelector("#interface-language")?.value === "es-XA"', tab), 'preferencia demo entre pestañas')
+      await run(`const select = document.querySelector('#interface-language')
+        select.value = 'es-PE'
+        select.dispatchEvent(new Event('change', { bubbles: true }))`, tab)
+      await until(() => run('document.querySelector(".leaflet-control-zoom-in")?.title === "Acercar"'), 'zoom tras cambio de idioma')
+      assert.equal(await run('window.f055Map === document.querySelector(".leaflet-container")'), true, 'Leaflet conserva su instancia')
+      await send('Target.closeTarget', { targetId })
+      console.log(JSON.stringify({ layouts, leafletPreserved: true }))
+      assert.deepEqual(layouts, [], 'La expansión excede el ancho visible')
+    }
+  } else if (geofence) {
     await verifyGeofence({ send, run, navigate, button, until, saveShot, connect, base, restartBrowser })
     console.log(profile)
   } else if (terrain) {
@@ -164,6 +245,10 @@ try {
     assert.equal(await run('document.body.innerText.includes("Relieve no disponible")'), false)
 
     const readyMs = await run('Math.round(performance.now() - window.terrainStart)')
+    if (!kbps) {
+      await run('void (window.f055Terrain = document.querySelector(".terrain-canvas canvas"))')
+      await keepStateChangingLanguage('window.f055Terrain === document.querySelector(".terrain-canvas canvas")')
+    }
     const resources = await run(`performance.getEntriesByType("resource")
       .filter(entry => /TerrainMap-|maplibre-gl-worker-|terrain-pilot/.test(entry.name))
       .map(entry => ({ resource: new URL(entry.name).pathname.split('/').at(-1), bytes: entry.transferSize, endMs: Math.round(entry.responseEnd - window.terrainStart) }))`)
@@ -285,6 +370,7 @@ try {
   await until(() => run('document.body.innerText.includes("Borrador guardado en este dispositivo")'), 'guardado')
   console.log('Confirmación de guardado local (ms):', Math.round(performance.now() - started))
   if (sync) {
+    await keepStateChangingLanguage('document.querySelector("#herd-name").value')
     const persisted = await run(`new Promise((resolve, reject) => {
       const opening = indexedDB.open('pastoreo-real')
       opening.onerror = () => reject(opening.error)
@@ -327,6 +413,7 @@ try {
     assert.equal(commit.status, 201)
     await navigate('/ajustes')
     await until(() => run('document.body.innerText.includes("Resultado por confirmar")'), 'estado incierto')
+    await keepStateChangingLanguage('document.querySelector("#trabajo-pendiente .pending-list").innerText')
     await saveShot('resultado-incierto')
   }
   if (!kbps) {
@@ -417,6 +504,7 @@ try {
       await button('Registrar pastura')
       await setField('form input[required]', name)
       await setField('form textarea', vertices.map(pair => pair.join(', ')).join('\n'))
+      await keepStateChangingLanguage('[...document.querySelectorAll("form input, form textarea")].map(field => field.value)')
       await button('Revisar trazo')
       await button('Guardar')
       let zone
@@ -470,6 +558,7 @@ try {
           select.dispatchEvent(new Event('change', { bubbles: true }))
         })()`)
       }
+      await keepStateChangingLanguage('[...document.querySelectorAll(".plan-alternative select")].map(field => field.value)')
       await button('Evaluar alternativa')
       await until(() => run('Boolean(document.querySelector("#plan-results"))'), 'evaluación real')
       await run('document.querySelector("#plan-results").parentElement.querySelector("input[type=radio]")?.click()')

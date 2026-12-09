@@ -1,3 +1,4 @@
+import { useLocale } from '../../i18n/LocaleProvider'
 ﻿import { useEffect, useRef, useState } from 'react'
 import { domainUrl, request } from '../../api/http'
 import { LinkChoice } from '../herds/RealTerritory'
@@ -8,6 +9,7 @@ type Choice = 'herd' | 'zone'
 type Selection = NonNullable<ObservedConsent['herd']> & { name: string }
 
 export default function ObservedSync({ id }: { id: string }) {
+  const { t } = useLocale()
   const [op, setOp] = useState<Awaited<ReturnType<typeof observedOperation>>>()
   const [loaded, setLoaded] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -51,43 +53,41 @@ export default function ObservedSync({ id }: { id: string }) {
 
   const retryable = op && ['pending', 'sending', 'uncertain'].includes(op.state)
   const revisable = !op || (['failed', 'conflict'].includes(op.state) && !['observed_deleted', 'id_conflict'].includes(op.failure?.code ?? ''))
-  return <section aria-label="Sincronización del recorrido observado">
-    <h4>Sincronización con el servidor</h4>
+  return <section aria-label={t('mobility.observedSync.sincronizacionDelRecorridoObservado')}>
+    <h4>{t('mobility.observedSync.sincronizacionConElServidor')}</h4>
     {error && <p role="alert">{error}</p>}
     <p role="status">{progress || (op && {
       pending: 'Preparado para enviar.', sending: 'Falta confirmar el último envío.', uncertain: 'Respuesta incierta.',
       confirmed: 'Confirmado por el servidor.', failed: 'Envío rechazado.', conflict: 'Conflicto al sincronizar.',
     }[op.state])}</p>
     {op?.failure?.code && <p>{op.failure.code}</p>}
-    {op?.receipt && <p>Recibo {op.receipt.id} · <time dateTime={op.receipt.confirmed_at}>{op.receipt.confirmed_at}</time></p>}
+    {op?.receipt && <p>{t('mobility.observedSync.recibo')}{' '}{op.receipt.id} · <time dateTime={op.receipt.confirmed_at}>{op.receipt.confirmed_at}</time></p>}
     {op && !editing && (['herd', 'zone'] as const).map(kind => {
       const ref = op.selection[kind]
-      return ref && <p key={kind}>{kind === 'herd' ? 'Rebaño' : 'Pastura'} {ref.id} · revisión {ref.version}</p>
+      return ref && <p key={kind}>{kind === 'herd' ? t('mobility.observedSync.rebano') : t('mobility.observedSync.pastura')} {ref.id}{' '}{t('mobility.observedSync.revision')}{' '}{ref.version}</p>
     })}
     {loaded && revisable && !editing && <button className="button" disabled={!!progress} onClick={() => {
       setConsent(false); setReferences({}); setEditing(true)
-    }}>Preparar sincronización…</button>}
+    }}>{t('mobility.observedSync.prepararSincronizacion')}</button>}
     {editing && <fieldset disabled={!!progress}>
-      <legend>Referencias y consentimiento</legend>
+      <legend>{t('mobility.observedSync.referenciasYConsentimiento')}</legend>
       <LinkChoice collection="herds" value={references.herd?.id ?? ''} onChange={value => choose('herd', value)} />
-      {references.herd && <p>{references.herd.name} · revisión {references.herd.version}</p>}
+      {references.herd && <p>{references.herd.name}{' '}{t('mobility.observedSync.revision')}{' '}{references.herd.version}</p>}
       <LinkChoice collection="zones" value={references.zone?.id ?? ''} onChange={value => choose('zone', value)} />
-      {references.zone && <p>{references.zone.name} · revisión {references.zone.version}</p>}
-      <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
-        Autorizo el envío de las posiciones del dispositivo y las referencias elegidas al servidor.
-      </label>
+      {references.zone && <p>{references.zone.name}{' '}{t('mobility.observedSync.revision')}{' '}{references.zone.version}</p>}
+      <label><input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />{t('mobility.observedSync.autorizoElEnvioDeLas')}{' '}</label>
       <button className="button" disabled={!consent} onClick={() => void run(async () => {
         await prepareObserved(id, { consent: true, ...references })
         setEditing(false)
-      }, 'Preparando el envío…')}>Guardar intención de envío</button>
-      <button className="button" onClick={() => setEditing(false)}>Volver</button>
+      }, 'Preparando el envío…')}>{t('mobility.observedSync.guardarIntencionDeEnvio')}</button>
+      <button className="button" onClick={() => setEditing(false)}>{t('mobility.observedSync.volver')}</button>
     </fieldset>}
     {retryable && <button className="button" disabled={!!progress} onClick={() => void run(
       signal => sendObserved(id, signal, setProgress), 'Comprobando la intención…',
-    )}>{op.state === 'pending' ? 'Enviar al servidor' : 'Reintentar y recuperar recibo'}</button>}
+    )}>{op.state === 'pending' ? t('mobility.observedSync.enviarAlServidor') : t('mobility.observedSync.reintentarYRecuperarRecibo')}</button>}
     {op?.state === 'pending' && !progress && <button className="button" onClick={() => void run(
       () => cancelObserved(id), 'Cancelando la preparación…',
-    )}>Cancelar preparación</button>}
-    {progress && retryable && <button className="button" onClick={() => controller.current?.abort()}>Cancelar espera local</button>}
+    )}>{t('mobility.observedSync.cancelarPreparacion')}</button>}
+    {progress && retryable && <button className="button" onClick={() => controller.current?.abort()}>{t('mobility.observedSync.cancelarEsperaLocal')}</button>}
   </section>
 }

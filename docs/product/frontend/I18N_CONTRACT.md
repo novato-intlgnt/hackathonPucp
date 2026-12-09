@@ -2,7 +2,7 @@
 
 Idioma inicial y fallback de contenido: español de Perú, `es-PE`. La preferencia preparatoria `quz-PE` apunta a Cusco-Collao. Mientras toda la interfaz use el fallback, `html[lang]` permanece en `es-PE`. Al aprobar recursos parciales, marcar cada fragmento según el idioma realmente mostrado. `es-XA` es un diagnóstico visual del perfil demo.
 
-Las claves de `src/i18n/es-PE.ts` son semánticas por dominio. TypeScript valida clave e interpolaciones. El runtime devuelve texto español legible para una clave desconocida. React escapa los valores interpolados en nodos de texto. Las variantes de plural español usan Intl.PluralRules y la cantidad se formatea en es-PE.
+Las claves de `src/i18n/es-PE.ts` se agrupan por dominio. TypeScript valida claves e interpolaciones en cada llamada. El runtime devuelve texto español legible para una clave desconocida. React escapa los valores interpolados en nodos de texto. Las variantes de plural mantienen los mismos parámetros. Los contadores de Outbox y recorridos usan Intl.PluralRules y formatos es-PE.
 
 La preferencia vive en localStorage con claves separadas por perfil. Un cambio propaga la selección entre pestañas del mismo origen. Mantener el proveedor por encima de las rutas y evitar claves React por idioma. La preferencia queda fuera de peticiones, consultas, IndexedDB, revisiones, cuerpos y huellas.
 
@@ -12,4 +12,8 @@ Presentación: Intl es-PE y America/Lima para las fechas territoriales. UTC y WG
 
 Node 26 reconoce quz-PE en DateTimeFormat y NumberFormat por alias qu-PE, pero no en PluralRules. Para quy-PE ninguna de las tres APIs devolvió un locale compatible. Mantener fallback regional explícito y repetir la medición en navegadores físicos.
 
-La integración actual cubre navegación, Ajustes, avisos del shell, cuenta pendiente y constructores regionales existentes. La validación cruzada de catálogos comienza al incorporar un segundo catálogo efectivo.
+El catálogo español contiene textos de Inicio, meteorología, mapas, planificación, rebaños, territorio, recorridos, geocercas, sincronización, PWA y relieve. `es-XA` se deriva en demo de cada entrada española. Las tres entradas a la preferencia (lectura, selección y cambios entre pestañas) restringen el pseudoidioma al perfil demo. El recurso quechua sigue en preparación, con cero claves aprobadas y fallback íntegro a español.
+
+Desde `app/frontend`, ejecutar `npm run audit:i18n` y `npm run typecheck`. Usar `npm run audit:i18n -- --json` para ver candidatos con archivo y línea. El análisis usa el AST de TypeScript y tipos de argumentos de `t`. Detecta claves duplicadas, inexistentes, sin referencia estática, recursos vacíos, llaves de interpolación inválidas y discordancias en pares One/Other. Vitest recorre las claves con fallback y pseudolocalización.
+
+Los candidatos son literales de JSX, ramas de expresiones y atributos de presentación. La auditoría omite atributos técnicos, fixtures, pruebas, logs, topónimos listados, marca, unidades y avisos legales de Copernicus. Las cadenas provenientes del servicio y las generadas por helpers, estados o controles de terceros requieren revisión manual. El conteo por módulo mide claves referenciadas y puede contar la misma clave en varios módulos.

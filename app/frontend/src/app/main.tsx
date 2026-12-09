@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter } from 'react-router'
 import { mocksEnabled } from '../api/http'
 import { App } from './App'
+import { LocaleProvider, useLocale } from '../i18n/LocaleProvider'
 import './styles.css'
 
 const root = createRoot(document.getElementById('root')!)
@@ -38,12 +39,13 @@ async function mount() {
   }
 }
 
-mount().catch(() => {
-  root.render(
-    <main className="startup">
-      <h1>Pastoreo Andino</h1>
-      <p role="alert">No se pudo iniciar la simulación. Abre la aplicación en localhost o HTTPS y vuelve a intentar.</p>
-      <button className="button" onClick={() => window.location.reload()}>Volver a intentar</button>
-    </main>,
-  )
-})
+function StartupFailure() {
+  const { t } = useLocale()
+  return <main className="startup">
+    <h1>Pastoreo Andino</h1>
+    <p role="alert">{t('errors.demoStartup')}</p>
+    <button className="button" onClick={() => window.location.reload()}>{t('weather.retry')}</button>
+  </main>
+}
+
+mount().catch(() => root.render(<LocaleProvider><StartupFailure /></LocaleProvider>))

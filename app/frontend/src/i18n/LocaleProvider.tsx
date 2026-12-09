@@ -7,7 +7,7 @@ const LocaleContext = createContext({ locale: 'es-PE' as Locale, setLocale: (_lo
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>(() => {
-    try { return preference(localStorage.getItem(key)) }
+    try { return preference(localStorage.getItem(key), mocksEnabled) }
     catch { return 'es-PE' }
   })
 
@@ -19,7 +19,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key === key || event.key === null) setLocale(preference(event.newValue))
+      if (event.key === key || event.key === null) setLocale(preference(event.newValue, mocksEnabled))
     }
     window.addEventListener('storage', sync)
     return () => window.removeEventListener('storage', sync)
