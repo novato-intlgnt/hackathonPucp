@@ -108,6 +108,25 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   await start()
   await point(-71.6048)
   await has('El dispositivo está dentro')
+  await offline(false)
+  const settings = await send('Target.createTarget', { url: base + '/ajustes', background: true })
+  try {
+    const tab = await connect(settings.targetId)
+    await until(() => run('Boolean(document.querySelector("#interface-language"))', tab), 'selector de idioma')
+    const changedAt = performance.now()
+    await run(`const select = document.querySelector('#interface-language')
+      select.value = 'quz-PE'
+      select.dispatchEvent(new Event('change', { bubbles: true }))`, tab)
+    await until(() => includes('Los textos siguen en español', tab), 'fallback de idioma')
+    console.log('Cambio de idioma y aviso (ms):', Math.round(performance.now() - changedAt))
+    assert.equal(await run('document.documentElement.lang'), 'es-PE')
+    assert.equal(await run('window.gpsStarts'), 1)
+    await has('El dispositivo está dentro')
+    await saveShot('f055-language-active-geofence')
+  } finally {
+    await send('Target.closeTarget', { targetId: settings.targetId })
+  }
+  await offline(true)
   await has('Último estado territorial confirmado')
   await run("window.renderStarted = performance.now(); document.querySelector('summary').click()")
   await until(() => run('Boolean(document.querySelector(".leaflet-container"))'), 'mapa Leaflet offline')
@@ -220,5 +239,10 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   await button('Eliminar copia e historial')
   await button('Confirmar eliminación local')
   await has('Selecciona una pastura activa')
+  await offline(true)
+  await navigate('/ajustes')
+  await until(() => run('document.querySelector("#interface-language")?.value === "quz-PE"'), 'preferencia offline tras reinicio')
+  await has('Los textos siguen en español')
+  await saveShot('f055-language-offline')
   console.log('F05.4 Chromium: API real, cuota, GPS compartido, exclusión, cruce, recuperación y revisión.')
 }
