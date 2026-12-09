@@ -26,6 +26,27 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
     ` })
   }
   await setup()
+  await navigate('/pastoreo-worker.js')
+  await until(() => run('location.pathname === "/pastoreo-worker.js"'), 'origen IndexedDB v3')
+  const priorRows = {
+    drafts: { slot: 'f054-draft', payload: { name: 'Borrador v3' } },
+    outbox: { id: 'f054-pending', state: 'unknown', body: '{"schema":1}', baseRevision: 2 },
+    mobility: { sessionId: 'f054-route', acquiredAt: 1000, state: 'stopped', coordinates: [-71.6, -13.5] },
+  }
+  await run(`new Promise((resolve, reject) => {
+    const opening = indexedDB.open('pastoreo-real', 3)
+    opening.onupgradeneeded = () => {
+      const db = opening.result
+      const rows = ${JSON.stringify(priorRows)}
+      db.createObjectStore('drafts', { keyPath: 'slot' }).add(rows.drafts)
+      db.createObjectStore('outbox', { keyPath: 'id' }).add(rows.outbox)
+      const mobility = db.createObjectStore('mobility', { keyPath: ['sessionId', 'acquiredAt'] })
+      mobility.createIndex('state', 'state')
+      mobility.add(rows.mobility)
+    }
+    opening.onerror = () => reject(opening.error)
+    opening.onsuccess = () => { opening.result.close(); resolve() }
+  })`)
   await navigate(route)
   await has('Supervisión de pastura')
   const pasture = await run(`(async () => {
@@ -50,6 +71,23 @@ export async function verifyGeofence({ send, run, navigate, button, until, saveS
   await run('IDBObjectStore.prototype.put = window.savedPut')
   await button(prepare)
   await has('Copia local de la revisión')
+  const migrated = await run(`(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const opening = indexedDB.open('pastoreo-real')
+      opening.onsuccess = () => resolve(opening.result)
+      opening.onerror = () => reject(opening.error)
+    })
+    const names = ['drafts', 'outbox', 'mobility']
+    const tx = db.transaction(names)
+    const rows = await Promise.all(names.map(name => new Promise((resolve, reject) => {
+      const request = tx.objectStore(name).getAll()
+      request.onsuccess = () => resolve([name, request.result])
+      request.onerror = () => reject(request.error)
+    })))
+    db.close()
+    return { version: db.version, rows: Object.fromEntries(rows) }
+  })()`)
+  assert.deepEqual(migrated, { version: 4, rows: Object.fromEntries(Object.entries(priorRows).map(([name, row]) => [name, [row]])) })
   await until(() => run('Boolean(navigator.serviceWorker.controller)'), 'control PWA')
   assert.equal(await run('window.gpsStarts'), 0)
   const offline = enabled => send('Network.emulateNetworkConditions', {

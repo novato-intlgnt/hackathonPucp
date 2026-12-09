@@ -13,6 +13,19 @@ const fix = (x: number, t: number, accuracy = 3, y = .005): Position => ({
 })
 
 describe('Polygon geofencing', () => {
+  it('prepares and evaluates the contractual limit of 2,000 positions including closure', () => {
+    const edge: Polygon['coordinates'][number] = Array.from({ length: 1999 }, (_, index) => {
+      const angle = index / 1999 * 2 * Math.PI
+      return [.01 * Math.cos(angle), .01 * Math.sin(angle)]
+    })
+    const shape: Polygon = { type: 'Polygon', coordinates: [[...edge, edge[0]!]] }
+    expect(validPolygon(shape)).toBe(true)
+    expect(boundary([0, 0], shape).side).toBe('inside')
+    expect(boundary([.02, 0], shape).side).toBe('outside')
+    expect(boundary(edge[0]!, shape).side).toBe('boundary')
+    expect(validPolygon({ ...shape, coordinates: [[...edge, [.01, -.00001], edge[0]!]] })).toBe(false)
+  })
+
   it('matches GEOS membership for a concave shell and a hole, either orientation', () => {
     const concave: Polygon = { type: 'Polygon', coordinates: [
       [[0, 0], [.01, 0], [.01, .01], [.005, .005], [0, .01], [0, 0]],
