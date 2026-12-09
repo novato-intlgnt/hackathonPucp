@@ -60,3 +60,5 @@ I04 integra sincronización y consulta de recorridos observados de forma local. 
 I04 supera las comprobaciones técnicas locales en Windows. F05.4 mantiene el alcance propuesto sin iniciar. F06 conserva la preparación topográfica offline como opción condicionada por permisos de derivados y cuota.
 
 El responsable aprobó el cierre técnico local de I04 y abrió F05.4. La fase de geocercas queda en revisión local. Por decisión del responsable, F06 conserva teléfonos físicos, Safari/iOS, paquete topográfico offline, mediciones físicas de batería, GPU y rendimiento, operación exterior, suspensión y QA completo de PWA/WebGL en Firefox. La causa histórica de WinError 10053 sigue abierta. F05.5 y F06 mantienen sus puertas de autorización. [Informe F05.4](frontend/phases/F05_4_geofencing.md)
+
+F05.5 desarrolla catálogo, selección local y QA de internacionalización. La variante Cusco-Collao y el alcance F06 quedan sujetos a revisión. [Informe F05.5](frontend/phases/F05_5_internationalization.md)
