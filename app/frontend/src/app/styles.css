@@ -47,7 +47,7 @@ svg { flex: none; }
   padding: max(.75rem, env(safe-area-inset-top)) 1rem .75rem;
   background: var(--color-surface); border-bottom: 1px solid var(--color-line);
 }
-.brand { display: inline-flex; align-items: center; min-height: var(--touch-target); max-width: 100%; }
+.brand { display: inline-flex; align-items: center; width: 10rem; min-height: var(--touch-target); max-width: 100%; }
 .brand img { display: block; width: min(10rem, 100%); height: auto; }
 .language-disclosure { margin-inline-start: auto; }
 .language-disclosure summary.button { min-width: 48px; padding: .5rem; justify-content: center; cursor: pointer; }
