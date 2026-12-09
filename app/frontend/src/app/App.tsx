@@ -1,5 +1,5 @@
 import { LocaleProvider, useLocale } from '../i18n/LocaleProvider'
-import { preference, type Message } from '../i18n/runtime'
+import { preference } from '../i18n/runtime'
 import { PendingWork } from './PendingWork'
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
@@ -96,7 +96,7 @@ function SectionPage({ title, description }: { title: string; description: strin
 
 function Preferences() {
   const { t, locale, setLocale } = useLocale()
-  const [offlineState, setOfflineState] = useState<Message>()
+  const [offlineState, setOfflineState] = useState<'offline.unprepared' | 'offline.update' | 'offline.ready' | 'offline.error'>()
   async function checkOffline() {
     try {
       const registration = await navigator.serviceWorker?.getRegistration()

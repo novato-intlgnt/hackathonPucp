@@ -17,6 +17,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     catch { /* La selección sigue disponible durante esta sesión. */ }
   }, [locale])
 
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === key || event.key === null) setLocale(preference(event.newValue))
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [])
+
   return <LocaleContext.Provider value={{ locale, setLocale }}>{children}</LocaleContext.Provider>
 }
 
