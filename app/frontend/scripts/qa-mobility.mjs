@@ -300,7 +300,7 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
     assert.ok(long.id)
     console.log('Preparación de ruta extensa en Chromium:', long)
     await button('Consultar servidor')
-    await until(() => run(`(() => {
+    const openLong = () => until(() => run(`(() => {
       const row = [...document.querySelectorAll('section[aria-label="Recorridos observados en el servidor"] .herd-row')]
         .find(button => button.textContent.includes('6000 puntos'));
       if (!row) return false;
@@ -308,6 +308,25 @@ export async function verifyMobility({ send, run, navigate, button, until, saveS
       row.click();
       return true;
     })()`), 'sesión de 6.000 posiciones')
+    await run(`window.cancelProbe = true;
+      window.recordingFetch = window.fetch;
+      window.fetch = (...args) => {
+        if (!cancelProbe || !String(args[0]).includes('/observed-routes/' + longFixture.id + '?'))
+          return recordingFetch(...args);
+        cancelProbe = false;
+        window.detailStarted = true;
+        return new Promise((_, reject) => args[1].signal.addEventListener('abort', () => {
+          window.detailAborted = true;
+          reject(args[1].signal.reason);
+        }, { once: true }));
+      }`)
+    await openLong()
+    await until(() => run('window.detailStarted'), 'consulta extensa en vuelo')
+    await openSaved()
+    await until(() => run('window.detailAborted'), 'abort de consulta al salir del visor')
+    await button('Volver a recorridos locales')
+    await button('Consultar servidor')
+    await openLong()
     await until(() => run('pages.length === 12 && document.querySelectorAll(".leaflet-overlay-pane path").length === 3'), '12 páginas y tres tramos')
     const longCheck = await run(`({
       exact: JSON.stringify(pages.flatMap(page => page.positions.map(point => [point.segment_id, point.id]))) === JSON.stringify(longFixture.expected),
