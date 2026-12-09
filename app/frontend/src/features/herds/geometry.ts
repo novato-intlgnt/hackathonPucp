@@ -1,16 +1,16 @@
 import type { LonLat } from '../../api/contracts'
 
 export type TerritoryKind = 'pastures' | 'routes'
-type Polygon = { type: 'Polygon'; coordinates: LonLat[][] }
+export type Polygon = { type: 'Polygon'; coordinates: LonLat[][] }
 type Line = { type: 'LineString'; coordinates: LonLat[] }
 
-const same = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1]
+export const same = (a: LonLat, b: LonLat) => a[0] === b[0] && a[1] === b[1]
 const cross = (a: LonLat, b: LonLat, c: LonLat) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
 const between = (a: number, b: number, x: number) => x >= Math.min(a, b) && x <= Math.max(a, b)
-const onSegment = (a: LonLat, b: LonLat, p: LonLat) => cross(a, b, p) === 0
+export const onSegment = (a: LonLat, b: LonLat, p: LonLat) => cross(a, b, p) === 0
   && between(a[0], b[0], p[0]) && between(a[1], b[1], p[1])
 
-function intersects(a: LonLat, b: LonLat, c: LonLat, d: LonLat) {
+export function intersects(a: LonLat, b: LonLat, c: LonLat, d: LonLat) {
   return onSegment(a, b, c) || onSegment(a, b, d) || onSegment(c, d, a) || onSegment(c, d, b)
     || (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0)
 }
