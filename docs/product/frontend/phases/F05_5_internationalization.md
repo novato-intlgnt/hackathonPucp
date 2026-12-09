@@ -16,3 +16,10 @@ Prueba contractual con 2.000 posiciones, incluidos cierre y clasificación inter
 - Faltan paridad, obsolescencia y cobertura multilingüe, QA exhaustivo de cambio de idioma por flujo, expansión al 125 % y 200 %, actualización con preferencia, mediciones de red y memoria y validación por hablantes.
 
 F06 propuesto: validación física autorizada en campo, GPS, señal y suspensión, batería y GPU, Safari/iOS y Firefox PWA/WebGL. Terreno offline sujeto a procedencia, permiso y capacidad comprobada. Mantener WinError 10053 abierto y P07 condicionado.
+
+## Evidencia de la primera entrega F05.5
+
+- Builds real y demo, TypeScript estricto y smoke aprobados. JavaScript inicial real 102,05 kB gzip (+1,27 kB frente a F05.4). Shell de 24 recursos: 643.011 B en disco, 212.986 B como suma de gzip por recurso. MapLibre y su worker quedan fuera de ese inventario.
+- Chromium compilado con proxy y dominio real, perfil privado profile-kzKvu0. El cambio en Ajustes se hizo durante una supervisión activa en otra pestaña y mostró el aviso a los 32 ms, incluida la detección del DOM por el arnés. La pestaña con geocerca mantuvo un watcher GPS y el estado dentro. La actualización del worker pasó al estado de espera, se reinició Chromium y Ajustes abrió offline con la selección conservada. Mediciones emuladas de escritorio, una corrida. [Captura Ajustes offline](../../../../.local-runs/f05-offline/profile-kzKvu0/f055-language-offline.png) · [Captura supervisión activa](../../../../.local-runs/f05-offline/profile-kzKvu0/f055-language-active-geofence.png)
+- Regresión combinada profile-RT5EJR: PWA, Outbox, GPS, recuperación remota y recorrido extenso. Primera apertura y control del shell: 1.370 ms en esa corrida. Las mediciones de 128, 512 y 2.000 kbps de ese perfil corresponden a mutaciones chicas, no al coste i18n. Pendiente aislar memoria y renderizado atribuibles a i18n.
+- Diff vacío en backend y núcleo científico entre la base integrada y F05.5. Replay HTTP del NPZ existente. Sin nuevas inferencias.
