@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
-import { MapPin } from 'lucide-react'
 import { checkFence, loadFence, prepare, removeFence, snapshot, startFence, stopFence, subscribe, verifySavedFence } from './controller'
 import type { Fence, Pasture } from './storage'
 import type { Polygon } from '../herds/geometry'
@@ -67,7 +66,7 @@ export function Geofence({ pasture }: { pasture?: Selection }) {
     <header className="herd-panel-header"><div>
       <h2 id="geofence-heading">Supervisión de pastura</h2>
       <p>Supervisa este dispositivo con la aplicación visible. Puedes usar el límite guardado sin conexión.</p>
-    </div><MapPin aria-hidden="true" /></header>
+    </div></header>
     {notice && <p role="alert" className="herd-notice">{notice}</p>}
     {!fence ? <div className="herd-form-actions">
       {pasture?.geometry.type === 'Polygon' && !pasture.archived_at
@@ -90,12 +89,6 @@ export function Geofence({ pasture }: { pasture?: Selection }) {
       </div>
       {fence.confirmed && <p>Último estado territorial confirmado: {side[fence.confirmed]}.</p>}
       {location && <p>Última lectura admitida · precisión {Math.round(location.accuracy)} m · {date.format(location.acquiredAt)}</p>}
-      <details className="herd-editor" onToggle={event => setMap(event.currentTarget.open)}>
-        <summary>Ver límite y ubicación en el mapa</summary>
-        {map && <Suspense fallback={<p role="status">Cargando mapa…</p>}>
-          <TerritoryMap geometry={fence.pasture.geometry} location={location} />
-        </Suspense>}
-      </details>
       {owner ? <button className="button" onClick={stopFence}>Detener supervisión</button> : <>
         {(fence.status === 'inactive' || fence.status === 'interrupted') && <>
           <label className="geofence-consent"><input type="checkbox" checked={consent}
@@ -114,6 +107,12 @@ export function Geofence({ pasture }: { pasture?: Selection }) {
           </> : <button className="button" disabled={busy} onClick={() => setDeleting(true)}>Eliminar copia e historial</button>}
         </div>}
       </>}
+      <details className="herd-editor" onToggle={event => setMap(event.currentTarget.open)}>
+        <summary>Ver límite y ubicación en el mapa</summary>
+        {map && <Suspense fallback={<p role="status">Cargando mapa…</p>}>
+          <TerritoryMap geometry={fence.pasture.geometry} location={location} />
+        </Suspense>}
+      </details>
       <details className="herd-editor">
         <summary>Historial local ({fence.events.length})</summary>
         {!events?.length && <p>Aún no hay eventos de supervisión.</p>}
