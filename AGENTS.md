@@ -32,3 +32,5 @@ I03 completó el cierre técnico local. F05.1 está integrada en develop. F05.2 
 I04 mantiene la sincronización observada en integration/i04 hasta completar la aceptación. Preservar el orden de locks movilidad → Outbox, el consentimiento explícito y la huella de los bytes JSON antes de reintentar. [Informe I04](docs/product/phases/I04_mobility_integration.md)
 
 I04 limita el backend local a ocho solicitudes activas y dos subidas observadas. Mantener los plazos escalonados de backend, proxy y navegador, y la validación física como puerta de despliegue. F06 conserva el terreno offline condicionado.
+
+I04 cuenta con cierre técnico local aprobado. F05.4 queda en revisión local en develop-frontend. Preservar una revisión territorial inmutable por copia, pruebas de incertidumbre y continuidad, consentimiento en primer plano y separación entre eventos del dispositivo y recorridos. IndexedDB v4 es aditiva y su lock de geocerca es independiente de Movilidad y Outbox. F05.5, F06 e integración de F05.4 requieren autorización propia. [Contrato](docs/product/GEOFENCE_CONTRACT.md)

@@ -22,3 +22,5 @@ I03 verificó la compilación real en preview con los listeners locales. El plan
 
 
 F05.3 considera jornadas a pie, conexión intermitente y uso al sol como hipótesis. La emulación ejercita tamaños y estados. La prueba de campo requiere HTTPS controlado, consentimiento y equipos autorizados. [Informe GPS](phases/F05_3_gps.md)
+
+La supervisión territorial se refiere al dispositivo de la aplicación en primer plano. La revisión de geocercas utiliza escenarios sintéticos y conserva los ensayos de uso exterior y teléfonos económicos para F06. [Geocercas](phases/F05_4_geofencing.md)

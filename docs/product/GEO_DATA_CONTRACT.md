@@ -22,3 +22,5 @@ P03 implementa evaluación de Polygon y LineString guardados por intersección c
 
 
 F05.3 conserva observaciones WGS84 como longitud/latitud, en tramos discretos y con precisión reportada en metros. MultiLineString es la derivación local de tramos de dos o más puntos. Para relieve conservar metadatos de datum vertical y escala en un catálogo distinto del DEM meteorológico. [Movilidad](frontend/phases/F05_3_gps.md) · [Relieve](frontend/phases/F05_3_terrain.md)
+
+F05.4 evalúa Polygon WGS84 con huecos en el dispositivo. Distancia métrica local, margen explícito y estado confirmado independiente de la representación y del relieve. [Contrato de geocercas](GEOFENCE_CONTRACT.md)

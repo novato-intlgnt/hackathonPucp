@@ -35,3 +35,5 @@ Los tres endpoints de planificación en la tabla se limitan a la propuesta y al 
 I04 reutiliza IndexedDB v3 y conserva solo la intención y el recibo observado en Outbox. Las sesiones guardadas conservan los puntos. La sincronización verifica la huella antes de transmitir y requiere acción explícita. [Informe I04](../phases/I04_mobility_integration.md)
 
 I04 mantiene Blob gzip monolítico, con plazos exclusivos de 225 s para lectura backend, 240 s en el proxy y 245 s en el navegador. Leaflet sigue disponible y MapLibre se carga bajo demanda.
+
+F05.4 guarda una revisión territorial inmutable y un historial acotado en IndexedDB v4. Las reglas deterministas requieren margen de precisión y permanencia. Por decisión del responsable, F06 conserva teléfonos físicos, Safari/iOS, paquete topográfico offline, mediciones físicas de batería, GPU y rendimiento, operación exterior, suspensión y QA completo de PWA/WebGL en Firefox. La causa histórica de WinError 10053 sigue abierta. [Contrato](../GEOFENCE_CONTRACT.md)

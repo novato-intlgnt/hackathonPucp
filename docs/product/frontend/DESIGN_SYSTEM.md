@@ -34,3 +34,5 @@ Dentro del planificador, usar un selector etiquetado y una lista de filas con se
 
 
 En Recorridos, usar acciones explícitas, precisión en metros, fecha de captura y estados de sesión en texto. Conservar los controles táctiles del sistema y dejar el centrado a la persona. Marcar los puntos aislados y dibujar cada tramo independiente. [Movilidad](phases/F05_3_gps.md)
+
+En Pasturas, mantener el estado territorial en texto, la precisión en metros, el mapa opcional y el historial en hora de Lima. Las acciones distinguen preparación, consentimiento, parada y eliminación local. [Geocercas](phases/F05_4_geofencing.md)

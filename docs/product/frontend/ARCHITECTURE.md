@@ -29,3 +29,5 @@ I03 comprob? en preview la configuraci?n real de origen com?n con P02 y P03/P09 
 
 
 F05.3 incorpora movilidad en Recorridos e IndexedDB v3 con puntos por sesión y tiempo. Los cierres se recuperan como interrupciones y el visor Leaflet carga bajo demanda sin teselas. El candidato 3D permanece aislado. [Arquitectura GPS](phases/F05_3_gps.md) · [Relieve](phases/F05_3_terrain.md)
+
+F05.4 comparte adquisición GPS en primer plano con Recorridos y ejecuta una máquina de estados local independiente de Leaflet y MapLibre. IndexedDB v4 agrega un registro transaccional limitado por perfil y un Web Lock protege configuraciones y eventos. [Contrato](../GEOFENCE_CONTRACT.md)
