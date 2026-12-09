@@ -241,7 +241,9 @@ function Planner() {
   const frozen = active || saving || Boolean(saveOperation.current)
   return <div className="planner">
     <header className="plan-header"><h1>{t('planning.planningPage.planificador')}</h1>
-      <p>{t('planning.planningPage.comparaHorariosYTerritoriosCon')}</p></header>
+      <p>{t('planning.planningPage.comparaHorariosYTerritoriosCon')}</p>
+      <a className="button mt-3" href="#plan-alternatives">{t('planning.planningPage.prepararAlternativas')}</a>
+    </header>
     <SavedPlans fixture={fixture} />
     <OpenPlan />
     {mocksEnabled && <details className="plan-disclosure"><summary>{t('planning.planningPage.demostracionConDatosSinteticos')}</summary>
@@ -251,7 +253,7 @@ function Planner() {
     </details>}
     <form className="surface plan-editor" noValidate aria-describedby={error ? 'plan-error' : undefined} onSubmit={compare}>
       <fieldset disabled={frozen}>
-        <legend><h2>{t('planning.planningPage.prepararAlternativas')}</h2></legend>
+        <legend><h2 id="plan-alternatives" tabIndex={-1}>{t('planning.planningPage.prepararAlternativas')}</h2></legend>
         <LocalDraftControls key={fixture ?? 'real'} slot={`planner:${fixture ?? 'real'}`}
           value={{ block: snapshot?.forecast_id ?? block, drafts, preferences }}
           restore={(saved) => {

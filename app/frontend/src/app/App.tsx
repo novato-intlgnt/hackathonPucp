@@ -102,7 +102,7 @@ function LanguageChoice({ id }: { id: string }) {
   const { t, locale, setLocale } = useLocale()
   return <>
     <label htmlFor={id}>{t('settings.language')}</label>
-    <select id={id} className="block mt-2 max-w-full min-h-11 text-base" value={locale}
+    <select id={id} className="language-select" value={locale}
       onChange={event => setLocale(preference(event.target.value, mocksEnabled))} aria-describedby={id + '-status'}>
       <option value="es-PE">{t('settings.spanish')}</option>
       <option value="quz-PE">{t('settings.collao')}</option>

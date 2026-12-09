@@ -44,6 +44,11 @@ svg { flex: none; }
 .language-disclosure summary.button { min-width: 48px; padding: .5rem; justify-content: center; cursor: pointer; }
 .language-panel { position: absolute; z-index: 4; inset-block-start: 100%; inset-inline-end: 1rem; width: min(20rem, calc(100vw - 2rem)); padding: .75rem; overflow-wrap: anywhere; }
 .language-panel p:empty { display: none; }
+.language-select {
+  display: block; width: min(100%, 22rem); min-height: 48px; margin-top: .5rem; padding: .5rem .75rem;
+  border: 1px solid var(--color-land); border-radius: var(--radius-control); background: var(--color-surface);
+  font-size: 1rem;
+}
 .connection {
   display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .65rem;
   border-radius: 1rem; background: var(--color-moss); color: var(--color-land); font-size: .85rem; font-weight: 700;
@@ -60,7 +65,10 @@ svg { flex: none; }
   border-radius: var(--radius-control); min-height: 56px; padding: .35rem .15rem; text-align: center;
   font-weight: 650; font-size: .775rem; line-height: 1.2; overflow-wrap: normal;
 }
-.nav-link:hover, .nav-link[aria-current="page"], .button:hover { background: var(--color-moss); color: var(--color-land); }
+.nav-link[aria-current="page"] { background: var(--color-moss); color: var(--color-land); }
+@media (hover: hover) {
+  .nav-link:hover, .button:hover { background: var(--color-moss); color: var(--color-land); }
+}
 .nav-link[aria-current="page"] { box-shadow: inset 0 -3px var(--color-land); }
 .content { max-width: 75rem; margin: 0 auto; padding: 1.5rem 1rem calc(7rem + env(safe-area-inset-bottom)); overflow-wrap: anywhere; }
 html { scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
@@ -138,6 +146,7 @@ html { scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
 @media (width < 48rem) and (height < 28rem) {
   .navigation { position: static; }
   .content { padding-bottom: 2rem; }
+  html { scroll-padding-bottom: 1rem; }
 }
 
 @media (min-width: 48rem) {
@@ -160,6 +169,7 @@ html { scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom)); }
   .brand-bar { padding-inline: 1.15rem; }
   .workspace { padding-inline: clamp(2rem, 4vw, 4.5rem); }
   .dashboard-grid { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
+  .warnings { align-self: start; }
   .weather-heading, .weather-body, .warnings { padding: 1.35rem; }
   .shortcut { padding: 1rem; }
 }
