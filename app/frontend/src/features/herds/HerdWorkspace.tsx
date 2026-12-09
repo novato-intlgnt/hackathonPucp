@@ -1,3 +1,4 @@
+import { limaFormatter } from '../../i18n/runtime'
 import { OutboxError, submitOperation } from '../../app/outbox'
 import { LocalDraftControls } from '../../app/local-drafts'
 import { lazy, Suspense, useRef, useState, type FormEvent } from 'react'
@@ -97,7 +98,7 @@ function HerdDetail() {
       {herd && <dl className="herd-facts">
         <div><dt>Cantidad</dt><dd>{countText(herd.head_count)}</dd></div>
         <div><dt>Estado</dt><dd>{herd.archived_at ? 'Archivado' : 'Activo'}</dd></div>
-        <div><dt>Registro</dt><dd><time dateTime={herd.created_at}>{new Intl.DateTimeFormat('es-PE', { dateStyle: 'long', timeZone: 'America/Lima' }).format(new Date(herd.created_at))}</time></dd></div>
+        <div><dt>Registro</dt><dd><time dateTime={herd.created_at}>{limaFormatter({ dateStyle: 'long',}).format(new Date(herd.created_at))}</time></dd></div>
       </dl>}
       {herd && !mocksEnabled && <HerdManagement key={herd.id} herd={herd} reviewRecord={state?.reviewRecord} refresh={async () => { const result = await query.refetch(); return result.isSuccess ? result.data : undefined }} />}
     </>}

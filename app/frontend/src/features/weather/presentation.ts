@@ -1,13 +1,12 @@
+import { limaFormatter, peruvianNumber } from '../../i18n/runtime'
 import type { Fields } from '../../api/contracts'
 
-const localDate = new Intl.DateTimeFormat('es-PE', {
-  timeZone: 'America/Lima', dateStyle: 'long', timeStyle: 'short',
+const localDate = limaFormatter({dateStyle: 'long', timeStyle: 'short',
 })
-const localSelection = new Intl.DateTimeFormat('es-PE', {
-  timeZone: 'America/Lima', year: 'numeric', month: 'short', day: 'numeric',
+const localSelection = limaFormatter({year: 'numeric', month: 'short', day: 'numeric',
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 })
-const number = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 })
+const number = peruvianNumber({ maximumFractionDigits: 1 })
 
 export function limaDate(utc: string, compact = false) {
   const date = new Date(utc)

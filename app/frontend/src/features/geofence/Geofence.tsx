@@ -1,3 +1,4 @@
+import { limaFormatter } from '../../i18n/runtime'
 import { Link } from 'react-router'
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from 'react'
 import { checkFence, loadFence, prepare, removeFence, snapshot, startFence, stopFence, subscribe, verifySavedFence } from './controller'
@@ -5,7 +6,7 @@ import type { Fence, Pasture } from './storage'
 import type { Polygon } from '../herds/geometry'
 
 const TerritoryMap = lazy(() => import('../herds/TerritoryMap'))
-const date = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/Lima' })
+const date = limaFormatter({ dateStyle: 'short', timeStyle: 'medium',})
 const messages = {
   waiting: 'Esperando la ubicación del dispositivo.',
   inside: 'El dispositivo está dentro de la pastura.',

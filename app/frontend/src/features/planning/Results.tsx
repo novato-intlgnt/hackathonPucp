@@ -1,3 +1,4 @@
+import { peruvianNumber } from '../../i18n/runtime'
 import { useState } from 'react'
 import { limaDate } from '../weather/presentation'
 import type { Evaluation, Metrics, Metric, TerritoryResult } from './contracts'
@@ -12,7 +13,7 @@ const states = {
   constraint_unmet: 'Límite declarado incumplido',
 }
 const outcomes = { met: 'Cumplida', violated: 'Incumplida', not_evaluable: 'Sin datos suficientes para verificar' }
-const format = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 })
+const format = peruvianNumber({ maximumFractionDigits: 2 })
 const number = (value: number | null | undefined) => value == null ? 'Sin datos' : format.format(value)
 const indicators = Object.keys(metrics) as Metric[]
 

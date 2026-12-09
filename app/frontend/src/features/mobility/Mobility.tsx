@@ -1,3 +1,4 @@
+import { limaFormatter } from '../../i18n/runtime'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { OutboxError } from '../../app/outbox'
 import { LocalDatabaseBlocked } from '../../app/local-db'
@@ -13,7 +14,7 @@ import type { MapTarget } from './MobilityMap'
 const MobilityMap = lazy(() => import('./MobilityMap'))
 const labels = { active: 'Registro activo', paused: 'En pausa', interrupted: 'Interrumpido', finished: 'Finalizado para revisar', saved: 'Guardado en este dispositivo' }
 const errors = { 1: 'Permiso denegado. Puedes cambiarlo en los ajustes del navegador.', 2: 'No se pudo obtener la ubicación.', 3: 'Se agotó el tiempo de espera.' }
-const date = new Intl.DateTimeFormat('es-PE', { dateStyle: 'short', timeStyle: 'medium', timeZone: 'America/Lima' })
+const date = limaFormatter({ dateStyle: 'short', timeStyle: 'medium',})
 const minutes = (ms: number) => Math.round(ms / 6000) / 10
 const countLabel = (count: number, label: string) => `${count} ${label}${count === 1 ? '' : 's'}`
 

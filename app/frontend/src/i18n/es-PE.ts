@@ -29,4 +29,7 @@
   'offline.update': 'Actualización disponible. Guarda los borradores, cierra todas las pestañas de Pastoreo Andino y vuelve a abrir la aplicación.',
   'offline.ready': 'Aplicación preparada para abrir sin conexión. Los servicios se comprueban al consultar datos.',
   'offline.error': 'No se pudo consultar si hay actualizaciones. Vuelve a intentar cuando tengas conexión.',
+  'sync.pendingOne': '{count} operación sin confirmar',
+  'sync.pendingOther': '{count} operaciones sin confirmar',
+  'sync.pendingHeading': 'Trabajo pendiente',
 } as const

@@ -1,3 +1,4 @@
+import { limaFormatter } from '../../i18n/runtime'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -10,7 +11,7 @@ type RecordItem = {
   id: string; observed_at: string; created_at: string
 } & ({ kind: 'count'; head_count: number } | { kind: 'observation'; text: string })
 type RecordPage = { records: RecordItem[]; next_cursor: string | null }
-const dateFormat = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' })
+const dateFormat = limaFormatter({ dateStyle: 'medium', timeStyle: 'short',})
 const labels = { name: 'Editar nombre', count: 'Registrar conteo', observation: 'Añadir observación', archive: 'Archivar rebaño' }
 
 type ReviewRecord = { kind: 'count' | 'observation'; body: { observed_at: string; head_count?: number; text?: string } }

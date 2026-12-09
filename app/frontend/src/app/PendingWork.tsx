@@ -1,3 +1,5 @@
+import { limaFormatter, pendingCount } from '../i18n/runtime'
+import { useLocale } from '../i18n/LocaleProvider'
 ﻿import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -21,9 +23,10 @@ const reasons: Record<string, string> = {
   invalid_input: 'Revisa los datos ingresados.',
   not_found: 'El servicio no encontró una referencia requerida.',
 }
-const date = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Lima' })
+const date = limaFormatter({ dateStyle: 'medium', timeStyle: 'short',})
 
 export function PendingWork() {
+  const { t } = useLocale()
   const client = useQueryClient()
   const [items, setItems] = useState<Operation[]>()
   const [message, setMessage] = useState('')
@@ -73,9 +76,9 @@ export function PendingWork() {
   }
 
   return <section id="trabajo-pendiente" className="surface mt-6 p-6" aria-labelledby="pending-heading">
-    <h2 id="pending-heading">Trabajo pendiente</h2>
+    <h2 id="pending-heading">{t('sync.pendingHeading')}</h2>
     <p>Las operaciones quedan en este perfil del navegador. Envía o concilia cada registro cuando tengas conexión.</p>
-    {items && <p>{items.filter((item) => !['confirmed', 'cancelled'].includes(item.state)).length} sin confirmar</p>}
+    {items && <p>{pendingCount(t, items.filter((item) => !['confirmed', 'cancelled'].includes(item.state)).length)}</p>}
     <p role="status">{message}</p>
     {error && <p role="alert">{error}</p>}
     <button type="button" className="button" onClick={() => {
